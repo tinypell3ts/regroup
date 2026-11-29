@@ -1,8 +1,8 @@
 # Phase 01. Sync spike
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-11-29
-- **Finished:** —
+- **Finished:** 2026-11-29
 
 ## Goal
 
@@ -37,7 +37,7 @@ The code it leaves behind (the workspace, `packages/core`, the Worker and the ap
 ## Acceptance criteria
 
 - [x] `bun run check` passes, and the clock and merge tests cover every case listed in steps 2 and 3. *(145 tests; each rule was also broken on purpose to check a test fails.)*
-- [ ] The app builds and runs on macOS and on Android (a real phone, not only the emulator). *(macOS and the Android emulator, Android 17: yes. A real phone: not tried yet.)*
+- [x] The app builds and runs on macOS and on Android (a real phone, not only the emulator). *(macOS, the Android 17 emulator, and a Nothing phone on Android 16 over USB: as a fresh install it pulled every item and the whole document, an item added on it reached the Mac in under a second, and one added just before force-stopping it was saved and synced.)*
 - [x] With two devices online, an item added or edited on one appears on the other within a second. *(About 6ms between simulated devices in `sync-e2e`; under half a second from the emulator to the Mac app, by screenshot.)*
 - [x] Both offline, different fields of the same item edited on each, then reconnected: both changes are kept on both devices. *(`sync-e2e` against the Worker, and the store's tests.)*
 - [x] Both offline, the same field edited on each, then reconnected: the edit with the later clock wins on both devices, whichever device reconnects first. *(`sync-e2e`, both orders.)*
@@ -57,7 +57,7 @@ The code it leaves behind (the workspace, `packages/core`, the Worker and the ap
 
 ## Outcome
 
-**Every risky part of the design works**, so the stack stays as planned: Tauri on macOS and Android, SQLite on the device, per-field merging by hybrid logical clock, one WebSocket to a Durable Object per space, and TipTap on Yjs over the same connection. Ten of the eleven criteria pass; the one left is running on a real phone rather than the emulator.
+**Every risky part of the design works**, so the stack stays as planned: Tauri on macOS and Android, SQLite on the device, per-field merging by hybrid logical clock, one WebSocket to a Durable Object per space, and TipTap on Yjs over the same connection. All eleven criteria pass, on macOS, the Android emulator and a real Android phone.
 
 **Built** (kept and built on): the Bun workspace and `bun run check`; in `packages/core`, the clock, the change format, per-field merging, the server's checks on each change, the sync protocol, UUIDv7 ids, the device's local store with migrations, and the sync client with reconnecting and documents; the Worker and its Durable Object; the app shell with the Linear theme, a list of items with editable titles and statuses, and a shared document. The smoke and `sync-e2e` scripts check the Worker end to end.
 
@@ -69,6 +69,8 @@ The code it leaves behind (the workspace, `packages/core`, the Worker and the ap
 - **Radix menus lock scrolling by resetting `<body>`'s padding**, which pushed the page under Android's status bar; the safe-area padding lives on `#root`.
 - **Core and TipTap each bring a copy of Yjs**, and two copies in one bundle break its type checks; Vite dedupes it.
 - On this Mac, typing into the app from a script needs Accessibility permission, which wasn't given, so edits were driven on the emulator with `adb` and checked on the Mac by screenshot and by reading its SQLite.
+
+**Left for later:** Android's launch screen still shows Tauri's default icon, until the app has icons of its own.
 
 **Changed from the plan:**
 

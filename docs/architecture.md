@@ -8,7 +8,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 
 | Part | Status |
 |---|---|
-| Tauri app shell (`apps/app`) | Built and run on macOS and on an Android emulator; not yet on a real phone or on Windows |
+| Tauri app shell (`apps/app`) | Built and run on macOS, an Android 17 emulator and an Android 16 phone; not yet on Windows |
 | Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/lib.rs`) | Built for the spike's `item` table (title, status, deleted_at; no common columns yet), on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)) |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
