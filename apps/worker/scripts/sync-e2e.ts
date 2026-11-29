@@ -36,7 +36,11 @@ async function until(what: string, ready: () => boolean | Promise<boolean>, ms =
 }
 
 const synced = (...devices: Device[]) => until("synced", () => devices.every((d) => d.status() === "synced"));
-const itemOn = async (d: Device, id: string) => (await d.store.items()).find((i) => i.id === id);
+// The fields these scenarios edit.
+const itemOn = async (d: Device, id: string) => {
+  const item = (await d.store.items()).find((i) => i.id === id);
+  return item && { id: item.id, title: item.title, status: item.status };
+};
 const pause = () => Bun.sleep(20); // so edits made one after the other get later clock readings
 
 let failures = 0;

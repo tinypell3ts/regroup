@@ -25,7 +25,12 @@ export interface Sql {
 // newer schema, say) is skipped, and nothing outside this list is ever
 // put into SQL as a name.
 export const SYNCED_FIELDS = {
-  item: ["title", "status", "deleted_at"],
+  project: ["title", "status", "sort_key", "deleted_at"],
+  item: ["title", "status", "deleted_at", "project_id", "parent_item_id", "priority", "sort_key"],
+  label: ["name", "color", "deleted_at"],
+  // An item's labels: one row per item and label. Two devices adding the
+  // same label offline make two rows, which read as one.
+  item_label: ["item_id", "label_id", "deleted_at"],
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
@@ -58,14 +63,55 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
   // When each row was made and last changed, and by whom: worked out from
   // its changes rather than synced (`COMMON_COLUMNS`).
   COMMON_COLUMNS.map((column) => `ALTER TABLE item ADD COLUMN ${column} TEXT`),
+  [
+    `CREATE TABLE project (id TEXT PRIMARY KEY, title TEXT, status TEXT, sort_key TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `ALTER TABLE item ADD COLUMN project_id TEXT`,
+    `ALTER TABLE item ADD COLUMN parent_item_id TEXT`,
+    `ALTER TABLE item ADD COLUMN priority INTEGER`,
+    `ALTER TABLE item ADD COLUMN sort_key TEXT`,
+    `CREATE INDEX item_by_project ON item (project_id, parent_item_id)`,
+    `CREATE TABLE label (id TEXT PRIMARY KEY, name TEXT, color TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE TABLE item_label (id TEXT PRIMARY KEY, item_id TEXT, label_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX item_label_by_item ON item_label (item_id, label_id)`,
+  ],
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
 export const ITEM_STATUSES = ["backlog", "todo", "in_progress", "done", "cancelled"] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
 
-export const Item = z.object({ id: z.string(), title: z.string().nullable(), status: z.string().nullable() });
-export type Item = z.infer<typeof Item>;
+export const PROJECT_STATUSES = ["planned", "in_progress", "paused", "completed", "cancelled"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+// Stored as numbers so they sort: no priority, then most to least urgent.
+export const PRIORITIES = { none: 0, urgent: 1, high: 2, medium: 3, low: 4 } as const;
+
+const text = z.string().nullable();
+
+export const Item = z
+  .object({ id: z.string(), title: text, status: text, project_id: text, parent_item_id: text, priority: z.number().nullable(), sort_key: text })
+  .transform((r) => ({
+    id: r.id,
+    title: r.title,
+    status: r.status,
+    projectId: r.project_id,
+    parentItemId: r.parent_item_id,
+    priority: r.priority,
+    sortKey: r.sort_key,
+  }));
+export type Item = z.output<typeof Item>;
+
+export const Project = z
+  .object({ id: z.string(), title: text, status: text, sort_key: text })
+  .transform((r) => ({ id: r.id, title: r.title, status: r.status, sortKey: r.sort_key }));
+export type Project = z.output<typeof Project>;
+
+export const Label = z.object({ id: z.string(), name: text, color: text });
+export type Label = z.infer<typeof Label>;
+
+const ITEM_COLUMNS = "id, title, status, project_id, parent_item_id, priority, sort_key";
+// The order rows show in: by sort key, then id, with rows without a key last (as compareBySortKey).
+const BY_SORT_KEY = "ORDER BY sort_key IS NULL, sort_key, id";
 
 const isSynced = (table: string, field: string): table is SyncedTable =>
   (SYNCED_FIELDS as Record<string, readonly string[]>)[table]?.includes(field) === true;
@@ -245,8 +291,76 @@ export class LocalStore {
     ]);
   }
 
+  /** Every item that isn't deleted, in creation order. */
   async items(): Promise<Item[]> {
-    const rows = await this.sql.select("SELECT id, title, status FROM item WHERE deleted_at IS NULL ORDER BY id");
+    const rows = await this.sql.select(`SELECT ${ITEM_COLUMNS} FROM item WHERE deleted_at IS NULL ORDER BY id`);
     return rows.map((row) => Item.parse(row));
+  }
+
+  /** A project's items, not its subtasks, in their order. Null is items in no project. */
+  async projectItems(projectId: string | null): Promise<Item[]> {
+    const rows = await this.sql.select(
+      `SELECT ${ITEM_COLUMNS} FROM item WHERE deleted_at IS NULL AND parent_item_id IS NULL AND project_id IS ? ${BY_SORT_KEY}`,
+      [projectId],
+    );
+    return rows.map((row) => Item.parse(row));
+  }
+
+  /** An item's subtasks, in their order. */
+  async subtasks(parentId: string): Promise<Item[]> {
+    const rows = await this.sql.select(`SELECT ${ITEM_COLUMNS} FROM item WHERE deleted_at IS NULL AND parent_item_id = ? ${BY_SORT_KEY}`, [
+      parentId,
+    ]);
+    return rows.map((row) => Item.parse(row));
+  }
+
+  /**
+   * Adds a subtask to an item. There's one level only: a subtask can't
+   * have subtasks.
+   */
+  async createSubtask(parentId: string, fields: Readonly<Record<string, FieldValue>>): Promise<string> {
+    const [parent] = await this.sql.select("SELECT project_id, parent_item_id FROM item WHERE id = ? AND deleted_at IS NULL", [parentId]);
+    if (!parent) throw new Error("no such item");
+    if (parent["parent_item_id"] !== null) throw new Error("a subtask can't have subtasks");
+    const projectId = parent["project_id"];
+    return this.create("item", { ...fields, parent_item_id: parentId, project_id: typeof projectId === "string" ? projectId : null });
+  }
+
+  async projects(): Promise<Project[]> {
+    const rows = await this.sql.select(`SELECT id, title, status, sort_key FROM project WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
+    return rows.map((row) => Project.parse(row));
+  }
+
+  async labels(): Promise<Label[]> {
+    const rows = await this.sql.select("SELECT id, name, color FROM label WHERE deleted_at IS NULL ORDER BY name, id");
+    return rows.map((row) => Label.parse(row));
+  }
+
+  /** Which labels each item has, as item id → label ids. */
+  async itemLabels(): Promise<Map<string, string[]>> {
+    const rows = await this.sql.select(
+      `SELECT DISTINCT item_label.item_id, item_label.label_id FROM item_label
+       JOIN label ON label.id = item_label.label_id AND label.deleted_at IS NULL
+       WHERE item_label.deleted_at IS NULL ORDER BY item_label.item_id, label.name`,
+    );
+    const byItem = new Map<string, string[]>();
+    for (const row of rows) {
+      const itemId = String(row["item_id"]);
+      byItem.set(itemId, [...(byItem.get(itemId) ?? []), String(row["label_id"])]);
+    }
+    return byItem;
+  }
+
+  /** Gives an item a label, unless it has it already. */
+  async addLabel(itemId: string, labelId: string): Promise<void> {
+    const existing = await this.sql.select("SELECT 1 FROM item_label WHERE item_id = ? AND label_id = ? AND deleted_at IS NULL", [itemId, labelId]);
+    if (existing.length === 0) await this.create("item_label", { item_id: itemId, label_id: labelId });
+  }
+
+  /** Takes a label off an item: every row linking them, in case two devices added it. */
+  async removeLabel(itemId: string, labelId: string): Promise<void> {
+    const rows = await this.sql.select("SELECT id FROM item_label WHERE item_id = ? AND label_id = ? AND deleted_at IS NULL", [itemId, labelId]);
+    const now = new Date(this.now()).toISOString();
+    for (const row of rows) await this.edit("item_label", String(row["id"]), { deleted_at: now });
   }
 }

@@ -9,7 +9,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Part | Status |
 |---|---|
 | Tauri app shell (`apps/app`) | Built and run on macOS, an Android 17 emulator and an Android 16 phone; not yet on Windows |
-| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/lib.rs`) | Built for the spike's `item` table (title, status, deleted_at; no common columns yet), on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)) |
+| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/lib.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns. Not yet: items' dates, dependencies, documents per project or item, attachments, comments |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
@@ -138,7 +138,8 @@ file_cache     which files are downloaded, pinned, last opened
 - **Blocked isn't a status.** An item is blocked while any item it depends on isn't Done or Cancelled. It's worked out, never set by hand.
 - **Project status:** Planned, In Progress, Paused, Completed, Cancelled.
 - **Priority:** No priority, Urgent, High, Medium, Low, stored as 0 to 4.
-- **Labels** have a name and colour, belong to a space, and link to items through `item_label`, so two people adding different labels offline both keep theirs.
+- **Labels** have a name and colour, belong to a space, and link to items through `item_label`, so two people adding different labels offline both keep theirs. Two people adding the *same* label offline make two link rows, which read as one; taking a label off deletes every row linking them.
+- **Subtasks** are one level: `createSubtask` refuses a parent that is itself a subtask, and a subtask is in its parent's project.
 
 ### Dates
 

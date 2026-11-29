@@ -70,7 +70,7 @@ describe("local edits", () => {
   test("a new item is in the list and in the outbox, one change per field", async () => {
     const { store } = await device();
     const id = await store.create("item", { title: "Get quotes", status: "todo" });
-    expect(await store.items()).toEqual([{ id, title: "Get quotes", status: "todo" }]);
+    expect(await store.items()).toMatchObject([{ id, title: "Get quotes", status: "todo" }]);
     const outbox = await store.outbox();
     expect(outbox.map((c) => [c.rowId, c.field, c.value])).toEqual([
       [id, "title", "Get quotes"],
@@ -122,8 +122,8 @@ describe("changes from the server", () => {
     await deliver(a.store, b.store);
     await deliver(b.store, a.store);
     const expected = [{ id, title: "Get three quotes", status: "in_progress" }];
-    expect(await a.store.items()).toEqual(expected);
-    expect(await b.store.items()).toEqual(expected);
+    expect(await a.store.items()).toMatchObject(expected);
+    expect(await b.store.items()).toMatchObject(expected);
   });
 
   test.each([
@@ -273,5 +273,96 @@ describe("when rows were made and changed", () => {
     await store.edit("item", "0193f6c2-7a1e-7c3d-9f00-000000000001", { status: "todo" });
     expect(await times(sql, "0193f6c2-7a1e-7c3d-9f00-000000000001")).toEqual({ created_at: iso(0), created_by: "user_a", updated_at: iso(0), updated_by: "user_a" });
     expect((await store.items())[0]?.title).toBe("From the spike");
+  });
+});
+
+describe("projects, items and labels", () => {
+  test("upgrading the spike's store keeps its items, in no project", async () => {
+    const db = new Database(":memory:");
+    for (const migration of MIGRATIONS.slice(0, 3)) for (const statement of migration) db.run(statement);
+    db.run("PRAGMA user_version = 3");
+    db.run("INSERT INTO item (id, title, status) VALUES ('0193f6c2-7a1e-7c3d-9f00-000000000001', 'From the spike', 'todo')");
+    const { store } = await device("user_a", clock(), bunSql(db));
+    expect(await store.projectItems(null)).toMatchObject([{ title: "From the spike", status: "todo", projectId: null, sortKey: null }]);
+    expect(await store.projects()).toEqual([]);
+    expect(await store.labels()).toEqual([]);
+  });
+
+  test("projects are listed in their order, without deleted ones", async () => {
+    const { store } = await device();
+    await store.create("project", { title: "Kitchen", status: "planned", sort_key: "k" });
+    await store.create("project", { title: "Wedding", status: "in_progress", sort_key: "V" });
+    const gone = await store.create("project", { title: "Old", sort_key: "a" });
+    await store.edit("project", gone, { deleted_at: "2026-11-29T10:00:00.000Z" });
+    expect((await store.projects()).map((p) => [p.title, p.status])).toEqual([
+      ["Wedding", "in_progress"],
+      ["Kitchen", "planned"],
+    ]);
+  });
+
+  test("a project's items are its top-level items in their order, with their fields", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Kitchen" });
+    await store.create("item", { title: "Second", project_id: project, sort_key: "k", priority: 2 });
+    const first = await store.create("item", { title: "First", project_id: project, sort_key: "V" });
+    await store.create("item", { title: "Elsewhere", sort_key: "a" });
+    await store.createSubtask(first, { title: "A subtask" });
+    expect((await store.projectItems(project)).map((i) => [i.title, i.priority])).toEqual([
+      ["First", null],
+      ["Second", 2],
+    ]);
+    expect((await store.projectItems(null)).map((i) => i.title)).toEqual(["Elsewhere"]);
+    expect(await store.subtasks(first)).toMatchObject([{ title: "A subtask", parentItemId: first, projectId: project }]);
+  });
+
+  test("a subtask can't have subtasks", async () => {
+    const { store } = await device();
+    const item = await store.create("item", { title: "Get quotes" });
+    const subtask = await store.createSubtask(item, { title: "Call builders" });
+    await expect(store.createSubtask(subtask, { title: "Too deep" })).rejects.toThrow("a subtask can't have subtasks");
+    await expect(store.createSubtask("0193f6c2-7a1e-7c3d-9f00-00000000dead", { title: "Orphan" })).rejects.toThrow("no such item");
+  });
+
+  test("two devices adding different labels to an item offline both keep both", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const item = await a.store.create("item", { title: "Paint hall" });
+    const urgent = await a.store.create("label", { name: "Urgent", color: "#eb5757" });
+    const garden = await a.store.create("label", { name: "Garden", color: "#27a644" });
+    await deliver(a.store, b.store);
+    await a.store.addLabel(item, urgent);
+    await b.store.addLabel(item, garden);
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    for (const { store } of [a, b]) expect((await store.itemLabels()).get(item)).toEqual([garden, urgent]);
+  });
+
+  test("the same label added on two devices offline shows once, and removing it removes it everywhere", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const item = await a.store.create("item", { title: "Paint hall" });
+    const urgent = await a.store.create("label", { name: "Urgent", color: "#eb5757" });
+    await deliver(a.store, b.store);
+    await a.store.addLabel(item, urgent);
+    await b.store.addLabel(item, urgent);
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    expect((await a.store.itemLabels()).get(item)).toEqual([urgent]);
+    await a.store.removeLabel(item, urgent);
+    await deliver(a.store, b.store);
+    for (const { store } of [a, b]) expect((await store.itemLabels()).get(item)).toBeUndefined();
+  });
+
+  test("adding a label an item already has adds nothing, and a deleted label disappears from items", async () => {
+    const { store } = await device();
+    const item = await store.create("item", { title: "Paint hall" });
+    const urgent = await store.create("label", { name: "Urgent", color: "#eb5757" });
+    await store.addLabel(item, urgent);
+    const before = (await store.outbox()).length;
+    await store.addLabel(item, urgent);
+    expect((await store.outbox()).length).toBe(before);
+    await store.edit("label", urgent, { deleted_at: "2026-11-29T10:00:00.000Z" });
+    expect((await store.itemLabels()).get(item)).toBeUndefined();
+    expect(await store.labels()).toEqual([]);
   });
 });
