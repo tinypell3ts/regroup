@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { Change } from "./change";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
-import { LocalStore } from "./store";
+import { LocalStore, MIGRATIONS } from "./store";
 import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -51,7 +51,18 @@ describe("opening", () => {
     const db = new Database(":memory:");
     await device("user_a", clock(), bunSql(db));
     await device("user_a", clock(), bunSql(db));
-    expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: 1 });
+    expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: MIGRATIONS.length });
+  });
+
+  test("upgrades a store made by an older version, keeping its data", async () => {
+    const db = new Database(":memory:");
+    for (const statement of MIGRATIONS[0] ?? []) db.run(statement);
+    db.run("PRAGMA user_version = 1");
+    db.run("INSERT INTO item (id, title) VALUES ('0193f6c2-7a1e-7c3d-9f00-000000000001', 'Kept')");
+    const { store } = await device("user_a", clock(), bunSql(db));
+    expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: MIGRATIONS.length });
+    expect((await store.items()).map((i) => i.title)).toEqual(["Kept"]);
+    expect(await store.loadDoc("notes")).toBeUndefined();
   });
 });
 
@@ -186,5 +197,16 @@ describe("changes from the server", () => {
     const [ahead] = await deliver(a.store, b.store);
     const [mine] = await b.store.edit("item", id, { title: "Mine" });
     expect(compare(readingOf(mine), readingOf(ahead))).toBeGreaterThan(0);
+  });
+});
+
+describe("documents", () => {
+  test("a document's state is saved and replaced", async () => {
+    const { store } = await device();
+    expect(await store.loadDoc("notes")).toBeUndefined();
+    await store.saveDoc("notes", new Uint8Array([1, 2, 3]));
+    await store.saveDoc("notes", new Uint8Array([4, 5]));
+    expect(await store.loadDoc("notes")).toEqual(new Uint8Array([4, 5]));
+    expect(await store.loadDoc("other")).toBeUndefined();
   });
 });

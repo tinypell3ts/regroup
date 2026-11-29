@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fromBase64, toBase64 } from "./bytes";
 import { Change, SCHEMA_VERSION, type FieldValue } from "./change";
 import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
@@ -41,6 +42,12 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     )`,
     // Changes made here that the server hasn't acknowledged, oldest first.
     `CREATE TABLE outbox (id TEXT PRIMARY KEY, change TEXT NOT NULL, refused TEXT)`,
+  ],
+  [
+    // Each document's whole Yjs state, base64 encoded. Documents need no
+    // outbox: on connecting, the device and the server swap whatever the
+    // other is missing.
+    `CREATE TABLE doc_state (doc_id TEXT PRIMARY KEY, state TEXT NOT NULL)`,
   ],
 ];
 
@@ -197,6 +204,23 @@ export class LocalStore {
   /** The last sequence number of the server's log this device has, or 0. */
   async lastSeq(): Promise<number> {
     return Number((await readMeta(this.sql, "last_seq")) ?? 0);
+  }
+
+  /** A document's saved Yjs state, or undefined if it has none yet. */
+  async loadDoc(docId: string): Promise<Uint8Array | undefined> {
+    const [row] = await this.sql.select("SELECT state FROM doc_state WHERE doc_id = ?", [docId]);
+    const state = row?.["state"];
+    return typeof state === "string" ? fromBase64(state) : undefined;
+  }
+
+  /** Saves a document's whole Yjs state, replacing what was saved. */
+  async saveDoc(docId: string, state: Uint8Array): Promise<void> {
+    await this.sql.batch([
+      {
+        sql: "INSERT INTO doc_state (doc_id, state) VALUES (?, ?) ON CONFLICT (doc_id) DO UPDATE SET state = excluded.state",
+        params: [docId, toBase64(state)],
+      },
+    ]);
   }
 
   async items(): Promise<Item[]> {
