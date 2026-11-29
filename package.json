@@ -1,0 +1,14 @@
+{
+  "name": "tiny-planner",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "check": "bun run typecheck && bun test --pass-with-no-tests",
+    "typecheck": "bun run --workspaces typecheck"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

@@ -96,17 +96,31 @@ Current:
 ├── AGENTS.md            # this file (CLAUDE.md points here)
 ├── CLAUDE.md
 ├── .gitignore
+├── package.json         # Bun workspaces (apps/*, packages/*) and the root scripts: check, typecheck
+├── bun.lock
+├── tsconfig.base.json   # strict, noUncheckedIndexedAccess; every package's tsconfig extends it
+├── packages/
+│   └── core/            # the rules every device and the server apply the same way (pure TypeScript)
 └── docs/
     ├── architecture.md  # the design: stack, sync, data model, and what's built
     ├── adrs/            # Architecture Decision Records (NNNN-title.md), from template.md
     └── phases/          # one file per phase (NN-title.md), from template.md
 ```
 
-The planned layout (an app, a Worker and a shared core package) is in [docs/architecture.md](docs/architecture.md#repo-layout). Update this section when a folder lands.
+The planned layout (adding the app and the Worker) is in [docs/architecture.md](docs/architecture.md#repo-layout). Update this section when a folder lands.
 
 ## Commands
 
-None yet. The first phase that adds code picks the package manager and defines one **check command** (typecheck, then all tests) that must pass before every commit, and lists it here.
+Bun runs everything ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)).
+
+```bash
+bun install            # install dependencies for every package
+bun run check          # everything that must pass before every commit: typecheck, then all tests
+bun run typecheck      # tsc in every workspace package that has a typecheck script
+bun test               # all tests (*.test.ts)
+```
+
+Every package has a `typecheck` script (`tsc -p .`), so `bun run typecheck` reaches it.
 
 ## Conventions
 
