@@ -9,7 +9,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Part | Status |
 |---|---|
 | Tauri app shell (`apps/app`) | Built and run on macOS and on an Android emulator; not yet on a real phone or on Windows |
-| Local SQLite and migrations | Not built |
+| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/lib.rs`) | Built for the spike's `item` table (title, status, deleted_at; no common columns yet), on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)) |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
@@ -117,8 +117,9 @@ attachment     id, owner_type (project|item), owner_id,
 comment        id, owner_type (project|item), owner_id, body
 
 -- Local only (each device)
-outbox         changes not yet acknowledged by the server
-sync_state     per space: last change seen, schema version
+field_version  tbl, row_id, field, hlc: the clock reading of each field's current value
+outbox         id, change (JSON), refused: changes not yet acknowledged by the server
+meta           key, value: the device id, its clock, and the last sequence number of the server's log it has
 file_cache     which files are downloaded, pinned, last opened
 ```
 
@@ -163,6 +164,15 @@ Every edit becomes one change per field (`Change` in `packages/core/src/change.t
 - The change is written to local SQLite and the `outbox` in one transaction, so an edit survives the app being killed.
 - **Merging is per field, last write wins by `hlc`** (`packages/core/src/merge.ts`). If you change an item's title and your partner changes its due date, both survive. If you both change the title, the later one wins on every device. A change with the same reading as the field's current one is the same change arriving again, and changes nothing, so changes can arrive in any order, late or twice, and every device ends up with the same rows.
 - The same merge code (`packages/core`) runs on the devices and in the Durable Object.
+
+### On the device
+
+The device's SQLite (`packages/core/src/store.ts`, [ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)) holds the rows, each field's clock reading, the outbox and the `meta` values above. Its schema comes from numbered migrations, tracked in SQLite's `user_version`; a migration that has shipped is never edited.
+
+- **A local edit** ticks the device's clock, makes one change per field, and in one transaction writes the row, the fields' readings, the outbox entries and the clock. If any of it fails, none of it happens.
+- **Changes from the server** go through the same SQL: a field's reading moves only to a later one, and its value changes only if this change now owns it. Encoded readings compare as text in clock order, so SQLite applies the same rule as `merge.ts`. The device's clock moves past each reading it sees, and its place in the server's log is saved in the same transaction.
+- A change to a table or field this version doesn't know is skipped, but still counts towards the device's place in the log. Only names in `SYNCED_FIELDS` ever go into SQL.
+- The Tauri shell runs the SQL on one `rusqlite` connection, with SQLite bundled and the database in write-ahead-log mode, so a committed edit survives the app being killed.
 
 ### Online
 

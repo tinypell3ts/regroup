@@ -101,12 +101,12 @@ Current:
 ├── tsconfig.base.json   # strict, noUncheckedIndexedAccess; every package's tsconfig extends it
 ├── packages/
 │   └── core/            # the rules every device and the server apply the same way (pure TypeScript)
-│       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages); tests beside each
+│       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages), id (uuidv7), store (the device's SQLite: migrations, local edits, merging the server's changes); tests beside each
 ├── apps/
 │   ├── app/             # the Tauri app: React front end (src/), Rust shell (src-tauri/), on macOS and Android
-│   │   ├── src/         # main.tsx, App.tsx, index.css (Tailwind, the Linear tokens and shadcn's theme variables), components/ui/ (shadcn), lib/utils.ts (cn)
+│   │   ├── src/         # main.tsx, App.tsx, index.css (Tailwind, the Linear tokens and shadcn's theme variables), components/ui/ (shadcn), lib/ (utils.ts: cn; sql.ts: the store's SQL through the Tauri shell; store.ts: opens the store once)
 │   │   ├── components.json  # shadcn: style radix-nova, components in src/components/ui
-│   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.tinyplanner.planner), capabilities/, icons/
+│   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.tinyplanner.planner), capabilities/, icons/, src/lib.rs (db_batch and db_select on the device's SQLite)
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
 │       ├── src/         # index.ts (the Worker), space.ts (the Durable Object: change log, field versions, passing changes on)
