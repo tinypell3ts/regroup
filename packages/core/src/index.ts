@@ -17,3 +17,12 @@ export {
 } from "./protocol";
 export { uuidv7 } from "./id";
 export { Item, LocalStore, MIGRATIONS, SYNCED_FIELDS, type Sql, type SqlValue, type Statement, type SyncedTable } from "./store";
+export {
+  SyncClient,
+  webSocketConnect,
+  type Connect,
+  type Socket,
+  type SocketEvents,
+  type SyncOptions,
+  type SyncStatus,
+} from "./sync";
