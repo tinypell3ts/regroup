@@ -13,6 +13,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
+| Sync client (`packages/core/src/sync.ts`, started by `apps/app/src/lib/sync.ts`) | Built; syncing macOS and an Android emulator live through `wrangler dev`, with the development token |
 | Worker and per-space Durable Object (`apps/worker`) | Built for one development space and token; runs locally with `wrangler dev`, not deployed |
 | Accounts, spaces and invites | Not built |
 | Projects and items: list view | Not built |
@@ -206,9 +207,15 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 
 ### Offline and reconnecting
 
+The sync client (`packages/core/src/sync.ts`) runs beside the UI and never blocks it.
+
 - Edits queue in the `outbox`.
-- On reconnect, the device sends its outbox and asks for every change after the last sequence number it saw. The same merge rules apply.
-- It reconnects when the app opens or regains focus, when the network comes back, and with backoff while it's disconnected.
+- **On connecting**, the device asks for every change after the last sequence number it saw (`pull`), then sends its outbox (`push`). Once it's `caught_up` and every change it sent is acknowledged, it shows **Synced**. The same merge rules apply to everything that arrives.
+- **While connected**, local edits are sent as they're made, and changes sent but not yet acknowledged aren't sent again. Messages are handled one at a time, in order.
+- **A lost connection** is retried after 1 second, then 2, 4 and so on up to 30, with jitter so devices don't all retry at once. Coming back to the foreground, the window regaining focus or the network returning reconnects at once and starts the backoff again.
+- **A connection that dies without closing**, as phones' do after sleeping, is caught by a `ping` every 20 seconds: one silent for 45 seconds is dropped and replaced. Anything sent on it but not acknowledged goes again; the server ignores duplicates.
+- **Go offline** stops the client until **Go online**: edits keep saving locally and queue in the outbox.
+- The status is one of **Offline** (stopped), **Connecting…**, **Syncing…** and **Synced**.
 
 ### Conflicts
 

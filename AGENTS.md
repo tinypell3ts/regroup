@@ -104,8 +104,9 @@ Current:
 │       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages), id (uuidv7), store (the device's SQLite: migrations, local edits, merging the server's changes); tests beside each
 ├── apps/
 │   ├── app/             # the Tauri app: React front end (src/), Rust shell (src-tauri/), on macOS and Android
-│   │   ├── src/         # main.tsx, App.tsx, index.css (Tailwind, the Linear tokens and shadcn's theme variables), components/ui/ (shadcn), lib/ (utils.ts: cn; sql.ts: the store's SQL through the Tauri shell; store.ts: opens the store once)
+│   │   ├── src/         # main.tsx, App.tsx, index.css (Tailwind, the Linear tokens and shadcn's theme variables), components/ui/ (shadcn), lib/ (utils.ts: cn; sql.ts: the store's SQL through the Tauri shell; store.ts: opens the store once; sync.ts: starts the sync client once and wakes it on focus or a returning network), env.d.ts
 │   │   ├── components.json  # shadcn: style radix-nova, components in src/components/ui
+│   │   ├── .env.example # VITE_DEV_TOKEN, VITE_SYNC_URL (copy to .env; never commit .env)
 │   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.tinyplanner.planner), capabilities/, icons/, src/lib.rs (db_batch and db_select on the device's SQLite)
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
@@ -134,6 +135,7 @@ bun run --cwd apps/worker dev    # the Worker at http://127.0.0.1:8787 (wrangler
 bun run --cwd apps/worker smoke  # with the Worker running: checks it end to end over real WebSockets
 bun run --cwd apps/worker sync-e2e  # with the Worker running: simulated devices (own SQLite, own sync client) run the sync scenarios against it
 bun run --cwd apps/app tauri dev        # the app on macOS, reloading as you edit (Vite on http://localhost:1420)
+adb reverse tcp:8787 tcp:8787           # let a running emulator or USB-connected phone reach the local Worker at its own 127.0.0.1:8787
 bun run --cwd apps/app tauri android dev  # the app on a running emulator or a connected phone
 bun run --cwd apps/app tauri build --debug --bundles app  # a macOS .app in src-tauri/target/debug/bundle/macos/
 bun run --cwd apps/app tauri android build --debug --apk --target aarch64  # an APK in src-tauri/gen/android/app/build/outputs/apk/
@@ -143,6 +145,8 @@ adb install -r <apk>                     # install that APK on the running emula
 Every package has a `typecheck` script, so `bun run typecheck` reaches it. The Worker's first runs `wrangler types`, which writes `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc` and the secret names in `.env.example`.
 
 **The app** needs Rust (`rustup`, with the Android targets `aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`), and for Android: Android Studio's SDK, the NDK (30.0.16248370), and `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME` set (in `~/.zshrc` on this Mac). The first Rust build takes a few minutes; later ones are quick. `bun run check` typechecks the front end but doesn't build the Rust side: after changing anything under `src-tauri/`, build it.
+
+To sync, the app needs `apps/app/.env` with `VITE_DEV_TOKEN` set to the Worker's `DEV_TOKEN`, and the Worker running. Vite builds the token into the app, so it's only ever a development token. On Android, run `adb reverse tcp:8787 tcp:8787` first: Android 17 blocks apps from other machines on the local network (such as the emulator's `10.0.2.2`) without a permission, but not from the phone's own loopback, which `adb reverse` forwards to this computer.
 
 **The Worker** needs `apps/worker/.env` with `DEV_TOKEN` set before it will accept a connection: copy `.env.example` and put a long random string in it (`openssl rand -hex 32`). `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script, and sync end to end by `sync-e2e`. Run both after any change to `apps/worker` or to the sync code in core.
 

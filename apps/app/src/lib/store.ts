@@ -3,7 +3,7 @@ import { tauriSql } from "./sql";
 
 // Until accounts and spaces exist, every device uses the one development
 // space (it must match DEV_SPACE_ID in apps/worker/wrangler.jsonc) and one user.
-const DEV_SPACE_ID = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
+export const DEV_SPACE_ID = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
 const DEV_USER_ID = "dev";
 
 let opening: Promise<LocalStore> | undefined;

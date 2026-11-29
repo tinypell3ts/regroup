@@ -1,11 +1,22 @@
-import type { Item, LocalStore } from "@tiny-planner/core";
+import type { Item, LocalStore, SyncClient, SyncStatus } from "@tiny-planner/core";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { openStore } from "@/lib/store";
+import { onRemoteChanges, onSyncStatus, startSync } from "@/lib/sync";
+import { cn } from "@/lib/utils";
+
+const statusLabel: Record<SyncStatus, string> = {
+  offline: "Offline",
+  connecting: "Connecting…",
+  syncing: "Syncing…",
+  synced: "Synced",
+};
 
 export function App() {
   const [store, setStore] = useState<LocalStore>();
+  const [sync, setSync] = useState<SyncClient>();
+  const [status, setStatus] = useState<SyncStatus>("offline");
   const [items, setItems] = useState<Item[]>([]);
   const [waiting, setWaiting] = useState(0);
   const [title, setTitle] = useState("");
@@ -17,12 +28,31 @@ export function App() {
   }
 
   useEffect(() => {
+    const fail = (e: unknown) => setError(String(e));
     openStore()
       .then(async (opened) => {
         setStore(opened);
         await refresh(opened);
       })
-      .catch((e: unknown) => setError(String(e)));
+      .catch(fail);
+    startSync()
+      .then((client) => {
+        setSync(client);
+        setStatus(client.status);
+      })
+      .catch(fail);
+    // Acknowledgements empty the outbox and other devices' changes arrive:
+    // read the store again either way.
+    const reread = () => void openStore().then(refresh).catch(fail);
+    const stopStatus = onSyncStatus((s) => {
+      setStatus(s);
+      reread();
+    });
+    const stopChanges = onRemoteChanges(reread);
+    return () => {
+      stopStatus();
+      stopChanges();
+    };
   }, []);
 
   async function add(event: FormEvent) {
@@ -31,6 +61,7 @@ export function App() {
     if (!store || !text) return;
     try {
       await store.create("item", { title: text, status: "todo" });
+      sync?.changed();
       setTitle("");
       await refresh(store);
     } catch (e) {
@@ -40,9 +71,23 @@ export function App() {
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 p-6">
-      <header className="flex items-baseline justify-between">
+      <header className="flex items-center justify-between gap-2">
         <h1 className="text-lg font-medium">Tiny Planner</h1>
-        <span className="text-muted-foreground">{waiting} waiting to send</span>
+        <div className="flex items-center gap-3 text-muted-foreground">
+          <span className="flex items-center gap-1.5" aria-live="polite">
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                status === "synced" ? "bg-[var(--success)]" : status === "offline" ? "bg-muted-foreground" : "bg-primary",
+              )}
+            />
+            {statusLabel[status]}
+          </span>
+          <span>{waiting} waiting</span>
+          <Button variant="outline" size="sm" disabled={!sync} onClick={() => (status === "offline" ? sync?.start() : sync?.stop())}>
+            {status === "offline" ? "Go online" : "Go offline"}
+          </Button>
+        </div>
       </header>
       <form onSubmit={add} className="flex gap-2">
         <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New item" aria-label="New item" />
