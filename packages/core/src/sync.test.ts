@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import * as Y from "yjs";
+import { fromBase64, toBase64 } from "./bytes";
 import { SUBPROTOCOL, type ClientMessage, type ServerMessage } from "./protocol";
 import { LocalStore } from "./store";
 import { MAX_RETRY_MS, PING_EVERY_MS, SILENT_LIMIT_MS, SyncClient, type Connect, type Schedule, type SyncStatus } from "./sync";
@@ -306,5 +308,100 @@ describe("stopping", () => {
     await client.settled();
     expect(sockets).toHaveLength(1);
     expect(await store.outbox()).toHaveLength(1);
+  });
+});
+
+describe("documents", () => {
+  const textOf = (doc: Y.Doc) => doc.getText("body").toString();
+  const docWith = (text: string) => {
+    const doc = new Y.Doc();
+    doc.getText("body").insert(0, text);
+    return doc;
+  };
+  const docMessages = (socket: FakeSocket) =>
+    socket.sent.flatMap((m) => (m !== "ping" && (m.type === "doc_sync" || m.type === "doc_update") ? [m] : []));
+
+  test("on connecting, says what it has of each attached document", async () => {
+    const { client, socket } = await setup();
+    const doc = docWith("Kitchen plan");
+    client.attachDoc("notes", doc);
+    client.start();
+    socket().open();
+    expect(docMessages(socket())).toEqual([{ type: "doc_sync", docId: "notes", stateVector: toBase64(Y.encodeStateVector(doc)) }]);
+  });
+
+  test("applies what the server sends, and sends back what the server is missing", async () => {
+    const { client, socket } = await setup();
+    const mine = docWith("Mine. ");
+    const servers = docWith("Theirs.");
+    client.attachDoc("notes", mine);
+    client.start();
+    socket().open();
+    socket().reply({
+      type: "doc_sync",
+      docId: "notes",
+      update: toBase64(Y.encodeStateAsUpdate(servers, Y.encodeStateVector(mine))),
+      stateVector: toBase64(Y.encodeStateVector(servers)),
+    });
+    await client.settled();
+    const sent = docMessages(socket()).find((m) => m.type === "doc_update");
+    if (sent?.type !== "doc_update") throw new Error("nothing sent back");
+    Y.applyUpdate(servers, fromBase64(sent.update));
+    expect(textOf(mine)).toBe(textOf(servers));
+    expect(textOf(mine)).toContain("Mine. ");
+    expect(textOf(mine)).toContain("Theirs.");
+  });
+
+  test("sends nothing back when the server already has everything", async () => {
+    const { client, socket } = await setup();
+    const doc = docWith("Same");
+    client.attachDoc("notes", doc);
+    client.start();
+    socket().open();
+    socket().reply({ type: "doc_sync", docId: "notes", update: toBase64(new Uint8Array([0, 0])), stateVector: toBase64(Y.encodeStateVector(doc)) });
+    await client.settled();
+    expect(docMessages(socket()).filter((m) => m.type === "doc_update")).toEqual([]);
+  });
+
+  test("sends local edits as they're made, but not edits it received", async () => {
+    const { client, socket } = await setup();
+    const doc = new Y.Doc();
+    client.attachDoc("notes", doc);
+    client.start();
+    socket().open();
+    doc.getText("body").insert(0, "Typed here");
+    socket().reply({ type: "doc_update", docId: "notes", update: toBase64(Y.encodeStateAsUpdate(docWith("Typed there"))) });
+    await client.settled();
+    const updates = docMessages(socket()).filter((m) => m.type === "doc_update");
+    expect(updates).toHaveLength(1);
+    expect(textOf(doc)).toContain("Typed there");
+  });
+
+  test("edits made offline go on the next connection", async () => {
+    const { client, socket } = await setup();
+    const doc = new Y.Doc();
+    client.attachDoc("notes", doc);
+    client.start();
+    doc.getText("body").insert(0, "Written offline");
+    expect(docMessages(socket())).toEqual([]);
+    socket().open();
+    socket().reply({ type: "doc_sync", docId: "notes", update: toBase64(new Uint8Array([0, 0])), stateVector: toBase64(new Uint8Array([0])) });
+    await client.settled();
+    const sent = docMessages(socket()).find((m) => m.type === "doc_update");
+    if (sent?.type !== "doc_update") throw new Error("nothing sent");
+    const server = new Y.Doc();
+    Y.applyUpdate(server, fromBase64(sent.update));
+    expect(textOf(server)).toBe("Written offline");
+  });
+
+  test("a detached document is left alone", async () => {
+    const { client, socket } = await setup();
+    const doc = new Y.Doc();
+    const detach = client.attachDoc("notes", doc);
+    detach();
+    client.start();
+    socket().open();
+    doc.getText("body").insert(0, "Not synced");
+    expect(docMessages(socket())).toEqual([]);
   });
 });

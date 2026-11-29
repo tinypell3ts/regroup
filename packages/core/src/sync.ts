@@ -1,9 +1,12 @@
+import * as Y from "yjs";
+import { fromBase64, toBase64 } from "./bytes";
 import { BATCH_SIZE, SUBPROTOCOL, parseServerMessage, type ClientMessage, type ServerMessage } from "./protocol";
 import type { LocalStore } from "./store";
 
 // Keeps a device's local store in step with its space's Durable Object
-// over one WebSocket: sends the outbox, applies what comes back, and
-// reconnects by itself. The UI never waits on it.
+// over one WebSocket: sends the outbox, applies what comes back, keeps
+// attached Yjs documents in step, and reconnects by itself. The UI never
+// waits on it.
 
 export type SyncStatus =
   // Stopped on purpose: nothing is sent until it's started again.
@@ -30,6 +33,9 @@ export const webSocketConnect: Connect = (url, protocols, on) => {
   ws.addEventListener("close", () => on.close());
   return { send: (data) => ws.send(data), close: () => ws.close() };
 };
+
+// The origin given to updates applied from the server, so they aren't sent back.
+const FROM_SERVER = Symbol("from the server");
 
 const realSchedule: Schedule = (ms, run) => {
   const timer = setTimeout(run, ms);
@@ -73,6 +79,7 @@ export class SyncClient {
   // Every message and push runs in order, one at a time.
   private work: Promise<void> = Promise.resolve();
   private current: SyncStatus = "offline";
+  private readonly docs = new Map<string, Y.Doc>();
 
   private readonly connectTo: Connect;
   private readonly schedule: Schedule;
@@ -126,6 +133,25 @@ export class SyncClient {
     this.enqueue(() => this.push());
   }
 
+  /**
+   * Keeps a Yjs document in step with the server's copy: edits are sent
+   * as they're made while connected, and on every connection the device
+   * and the server swap whatever the other is missing, which covers edits
+   * made offline. Returns a function that detaches it.
+   */
+  attachDoc(docId: string, doc: Y.Doc): () => void {
+    const onUpdate = (update: Uint8Array, origin: unknown) => {
+      if (origin !== FROM_SERVER && this.opened) this.send({ type: "doc_update", docId, update: toBase64(update) });
+    };
+    doc.on("update", onUpdate);
+    this.docs.set(docId, doc);
+    if (this.opened) this.syncDoc(docId, doc);
+    return () => {
+      doc.off("update", onUpdate);
+      this.docs.delete(docId);
+    };
+  }
+
   /** Waits for everything queued so far to finish. For tests. */
   settled(): Promise<void> {
     return this.work;
@@ -144,6 +170,7 @@ export class SyncClient {
         this.caughtUp = false;
         this.heard();
         this.setStatus("syncing");
+        for (const [docId, doc] of this.docs) this.syncDoc(docId, doc);
         this.enqueue(async () => {
           this.send({ type: "pull", after: await this.store.lastSeq() });
           await this.push();
@@ -180,6 +207,20 @@ export class SyncClient {
         this.caughtUp = true;
         await this.push();
         return;
+      case "doc_sync": {
+        const doc = this.docs.get(message.docId);
+        if (!doc) return;
+        Y.applyUpdate(doc, fromBase64(message.update), FROM_SERVER);
+        // Send back whatever the server is missing, such as edits made offline.
+        const missing = Y.encodeStateAsUpdate(doc, fromBase64(message.stateVector));
+        if (!isEmptyUpdate(missing)) this.send({ type: "doc_update", docId: message.docId, update: toBase64(missing) });
+        return;
+      }
+      case "doc_update": {
+        const doc = this.docs.get(message.docId);
+        if (doc) Y.applyUpdate(doc, fromBase64(message.update), FROM_SERVER);
+        return;
+      }
       case "error":
         this.options.onError?.(new Error(`the server couldn't read a message: ${message.message}`));
         return;
@@ -197,6 +238,10 @@ export class SyncClient {
       for (const change of batch) this.inFlight.add(change.id);
     }
     this.setStatus(this.caughtUp && this.inFlight.size === 0 ? "synced" : "syncing");
+  }
+
+  private syncDoc(docId: string, doc: Y.Doc): void {
+    this.send({ type: "doc_sync", docId, stateVector: toBase64(Y.encodeStateVector(doc)) });
   }
 
   private send(message: ClientMessage | "ping"): void {
@@ -256,4 +301,9 @@ export class SyncClient {
     this.current = status;
     this.options.onStatus?.(status);
   }
+}
+
+// An update with no insertions and no deletions encodes as two zero bytes.
+function isEmptyUpdate(update: Uint8Array): boolean {
+  return update.length === 2 && update[0] === 0 && update[1] === 0;
 }
