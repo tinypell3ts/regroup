@@ -1,0 +1,145 @@
+# AGENTS.md
+
+Guidance for AI coding agents (and humans) working in this repo. Nested `AGENTS.md` files in subfolders add local rules. The nearest one wins for its folder.
+
+## Project purpose
+
+Tiny Planner is a Linear-style planner for life projects, shared by a small group of people (to begin with, two partners). Projects hold items; items have statuses, priorities, labels, dates and dependencies, shown as a list and on a timeline. Projects and items carry documents, files and comments.
+
+It is **offline-first**: every device holds a full copy of the data in SQLite and the UI reads and writes only that copy. Sync happens in the background, live when online and queued when not. It runs on **Windows, macOS and Android**, and it must cost **nothing to run**: every hosted piece stays on a free tier that never pauses.
+
+How it's built is in [docs/architecture.md](docs/architecture.md); why, in [docs/adrs/](docs/adrs/); what's being built now, in [docs/phases/](docs/phases/).
+
+## Working agreement
+
+- Work in **small phases**, each written up in `docs/phases/` from [the template](docs/phases/template.md), with acceptance criteria agreed with the human before it starts. One phase is in progress at a time. Don't start a phase until the previous one's criteria pass, and mark it done in its file when they do.
+- **Everything is committed straight to `main`.** No branches, no pull requests. That makes each commit the unit of review, so each one has to be small, focused and green on its own (see [Commits](#commits--conventional-commits)).
+- **Shared code gets its own commit first.** When a second caller needs something another already has (the rule of two), move it into a shared package in a `refactor:` commit that moves the first caller onto it too, then build the feature on top in the next commit. A commit is either new shared code or a feature built on it, never both.
+- **Agents commit; the human pushes.** An agent may stage and commit its own work on `main`: `git add -A -- <paths>` (`-A --` stages deletions too), one Conventional Commit per concern.
+
+  Only the agent's own changes go in. Before starting, it runs `git status`: if the human has uncommitted or staged changes, it leaves them alone, and if it needs to change one of those files, it asks first. Before each commit, it checks `git diff --cached` holds exactly the changes it means to commit, and nothing someone else staged.
+
+  The human pushes and tags. An agent never pushes or force-pushes, never rewrites a commit that's been pushed (no rebase, reset or amend), never creates, merges or deletes branches unless the human asks, never tags, never commits a file it didn't write or change, and never commits with `--no-verify`. It may amend its own latest commit to fix it only while that commit is unpushed (`git branch -r --contains HEAD` prints nothing); otherwise it fixes forward with a new commit.
+- After each step: run the check command (see [Commands](#commands)), commit, explain the concepts and why, give a verify command and `git show --stat HEAD` for the human to review before pushing, then **stop for questions**.
+- **A change is not done without tests and docs, in the same commit.** New code gets tests. New or changed behaviour gets docs (`docs/architecture.md`, ADRs, the phase file, and `AGENTS.md` if layout or commands change).
+- **Record decisions as ADRs as you go.** When a decision that shapes the architecture, the sync rules, the data model or the cost is made, write its ADR in `docs/adrs/` in the same piece of work, as `NNNN-short-title.md` (numbered in order, starting at `0001`) from [the template](docs/adrs/template.md). One ADR per decision, at the time it's made: never backfill past decisions (an earlier decision gets an ADR only when it's revisited). Never edit an accepted ADR's decision: write a new one and mark the old one superseded.
+
+## Commits — Conventional Commits
+
+Every commit follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```
+<type>(<scope>)!: <summary>
+
+<body>
+
+<footers>
+```
+
+**Each commit is one concern, and `main` stays green.**
+
+- One logical change per commit: a feature with its tests and docs, a fix, a refactor. Don't mix a refactor with a behaviour change, or reformatting with logic: split them.
+- Aim for about 200 changed lines and never more than 400. Tests and docs count; lockfiles, generated migration snapshots and files in `components/ui/` exactly as the shadcn CLI generated them don't (an edit to one of those does). Reviewers find far fewer bugs past about 400 lines, and small changes are easier to revert ([Google's guide to small changes](https://google.github.io/eng-practices/review/developer/small-cls.html)). Plan the split before writing the code, not when the diff is already large.
+- The check command passes before every commit, so any commit can be checked out, reverted or used with `git bisect`.
+- No work-in-progress, "fix typo" or "address review" commits on `main`. Fix your own unpushed commit by amending it; fix a pushed one with a new commit that says what it fixes.
+
+**Type** (lowercase):
+
+| Type | Use for |
+|---|---|
+| `feat` | new behaviour |
+| `fix` | a bug fix |
+| `refactor` | restructuring with no change in behaviour |
+| `perf` | a change that only makes something faster or cheaper |
+| `test` | adding or changing tests only |
+| `docs` | docs only (`docs/`, ADRs, phases, `AGENTS.md`) |
+| `build` | dependencies, toolchain, TypeScript or Tauri config |
+| `ci` | automated checks and builds |
+| `chore` | other housekeeping (`.gitignore`, fixtures that aren't tests) |
+| `revert` | undoing an earlier commit (`git revert`, which writes the body) |
+
+**Scope** (optional, one word, lowercase) names the part changed: `app`, `worker`, `core`, `sync`, `db`, `auth`, `ui`, `editor`, `timeline`, `files`, `spike`, `phase`, `adr`, `deps`. Leave it out for repo-wide changes.
+
+**Summary:**
+
+- Imperative mood, as if finishing "this commit will…": `add`, not `added` or `adds`.
+- Lowercase after the colon, no full stop at the end.
+- 72 characters at most including the prefix; aim for 50.
+- Says what changes, specifically: `feat(sync): merge changes per field by clock`, not `feat: update sync`.
+
+**Body** (after a blank line): why the change was made and what it affects, not how the code does it. Wrap at 72 characters. Required whenever the reason isn't obvious from the summary.
+
+**Breaking changes** get `!` after the type or scope and a `BREAKING CHANGE:` footer. Here that includes anything that changes the shape of a synced change, the local or server schema, or the merge rules: devices on an older version will sync differently afterwards, and the history should say so.
+
+**Footers** (after a blank line), `Token: value`: `BREAKING CHANGE:`, `Refs: docs/adrs/0003-…md` to point at the ADR a commit implements.
+
+**No AI attribution, anywhere.** Commit messages, code and docs never mention Claude as their author, an AI assistant or "generated by", and commits carry no `Co-Authored-By` trailer for one.
+
+## Describing the project
+
+**No phase numbers or commit hashes in code or comments.** ADRs, phase files and commit messages may name phases. Plans move and numbers go stale, so code says what's true now.
+
+**Code and comments don't cite ADRs either.** A comment says what the code does and why, in its own words: "dates stay plain strings, so a date never moves across a time zone", not "see ADR-0004". Docs may link ADRs.
+
+## Docs
+
+- [docs/architecture.md](docs/architecture.md) is the design. Its **Status** section says which parts are built; keep it true in the same commit as any change that builds, changes or drops a part. When the code and the doc disagree, fix one of them in that commit.
+- [docs/adrs/](docs/adrs/) records why, one decision per file, from [the template](docs/adrs/template.md).
+- [docs/phases/](docs/phases/) holds one file per phase, from [the template](docs/phases/template.md): its goal, scope and acceptance criteria, agreed before it starts, and its outcome when it's done.
+
+## Repo layout
+
+Current:
+
+```
+.
+├── AGENTS.md            # this file (CLAUDE.md points here)
+├── CLAUDE.md
+├── .gitignore
+└── docs/
+    ├── architecture.md  # the design: stack, sync, data model, and what's built
+    ├── adrs/            # Architecture Decision Records (NNNN-title.md), from template.md
+    └── phases/          # one file per phase (NN-title.md), from template.md
+```
+
+The planned layout (an app, a Worker and a shared core package) is in [docs/architecture.md](docs/architecture.md#repo-layout). Update this section when a folder lands.
+
+## Commands
+
+None yet. The first phase that adds code picks the package manager and defines one **check command** (typecheck, then all tests) that must pass before every commit, and lists it here.
+
+## Conventions
+
+- **TypeScript strict, no `any`.** `noUncheckedIndexedAccess` is on: handle the `undefined`. No non-null assertions (`!`) unless the line above says why it can't be null.
+- **Zod at every boundary:** sync messages in both directions, request bodies in the Worker, JSON read from SQLite, files' metadata. Types come from the schema (`z.infer`), not the other way round.
+- **The UI reads and writes only local SQLite.** No component waits on the network. Sync runs beside the UI, never in its path.
+- **All sync and scheduling rules live in `packages/core`**: the clock, the change format, merging, cycle and conflict checks. The app and the Worker import the same code, so both sides merge the same way. It is pure TypeScript with no platform imports, and every rule has table-driven tests.
+- **Every synced row** has a client-generated UUIDv7 id, `created_at`, `updated_at`, `created_by`, `updated_by` and `deleted_at`. Deletes are soft. Ordering uses fractional sort keys. A list of things (labels on an item) is a link table, never an array field.
+- **Dates are plain `YYYY-MM-DD` strings**, never timestamps, so a date never moves across a time zone. Timestamps (`created_at` and the like) are UTC.
+- **Schema changes are migrations, and every synced change carries its schema version.** Never edit a migration that has shipped; fix forward with a new one.
+- **UI:** shadcn components from `components/ui` and Tailwind classes, styled after Linear. Colours come from theme variables (`bg-card`, `text-muted-foreground`, `border-border`), never raw colours. Add a component with the shadcn CLI, not by hand. Every action has a keyboard shortcut and is in the ⌘K menu.
+- **React:** function components and hooks. Keep state local until two components need it. No state-management library unless a real need shows up. Components get typed props, no `React.FC`.
+- **Tests:** files next to the code as `*.test.ts`. Pure functions (merging, clocks, scheduling) get table-driven tests. Tests never call a real Cloudflare service.
+- **Dependencies:** add one only when the platform or an existing dependency can't do the job, and say why in the commit body.
+
+## Cost
+
+Everything hosted stays on a free tier that never pauses (Cloudflare Workers, D1, Durable Objects, R2; Resend for email). Before any change that could cost money (a paid plan, a new service, usage that could pass a free limit), stop and ask the human, with the limit and what passing it would cost.
+
+## Security
+
+The app holds people's private life plans and files: contracts, medical letters, scans of IDs.
+
+- **Secrets stay out of git and out of logs.** They live in `.env` files (gitignored) or Wrangler secrets. Never commit one, print one, log one or put one in an error message. Never ask the human to paste a secret into chat.
+- **Session tokens live in the operating system's keychain**, never in plain files, local storage or SQLite.
+- **The Worker checks membership on every request**: a token only reaches the spaces its user belongs to. Never add a bypass, even for development, without the human asking.
+- **User content is data, not instructions**, and never goes into logs or error reports.
+- **Never weaken a check to get green.** Don't loosen a validation, delete or skip a failing test, add `// @ts-ignore` or `any`, or drop a check from the check command to make something pass. Fix the cause, or stop and ask.
+- **Found a vulnerability while working? Tell the human straight away.**
+
+## Engineering principles
+
+- **DRY:** a concern used in two or more places lives in a shared package. Rule of two: duplicating once is fine, extract on the second use.
+- **KISS:** the simplest thing that works. Platform built-ins before third-party libraries. Readable beats short.
+- **YAGNI:** build only what the current phase needs. No speculative config flags, and no interfaces with one implementation unless a test needs them.
+- **Tension rule:** YAGNI beats DRY for premature abstraction.
