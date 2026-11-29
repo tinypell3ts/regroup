@@ -107,3 +107,13 @@ export function placeAt(rows: readonly Sortable[], index: number): Placement {
   }
   return { key, rekey };
 }
+
+/**
+ * The keys that move row `id` to position `toIndex` among `rows` (in
+ * display order, including the row being moved): where it ends up.
+ */
+export function moveTo(rows: readonly Sortable[], id: string, toIndex: number): Placement {
+  const others = rows.filter((row) => row.id !== id);
+  if (others.length === rows.length) throw new RangeError(`no row ${id}`);
+  return placeAt(others, toIndex);
+}

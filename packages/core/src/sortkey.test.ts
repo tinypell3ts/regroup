@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { compareBySortKey, isSortKey, keyBetween, placeAt, type Sortable } from "./sortkey";
+import { compareBySortKey, isSortKey, keyBetween, moveTo, placeAt, type Sortable } from "./sortkey";
 
 describe("keyBetween", () => {
   test.each([
@@ -132,5 +132,35 @@ describe("placeAt", () => {
   test("refuses a position outside the list", () => {
     expect(() => placeAt(rows("V"), 2)).toThrow(RangeError);
     expect(() => placeAt(rows("V"), -1)).toThrow(RangeError);
+  });
+});
+
+describe("moveTo", () => {
+  const list: Sortable[] = [
+    { id: "a", sortKey: "F" },
+    { id: "b", sortKey: "V" },
+    { id: "c", sortKey: "V" },
+    { id: "d", sortKey: null },
+  ];
+  const after = (id: string, toIndex: number) => {
+    const { key, rekey } = moveTo(list, id, toIndex);
+    const keys = new Map([...rekey.map((r): [string, string] => [r.id, r.key]), [id, key]]);
+    return list
+      .map((r) => ({ id: r.id, sortKey: keys.get(r.id) ?? r.sortKey }))
+      .sort(compareBySortKey)
+      .map((r) => r.id);
+  };
+
+  test.each([
+    ["the first row to the end", "a", 3, ["b", "c", "d", "a"]],
+    ["the last row to the start", "d", 0, ["d", "a", "b", "c"]],
+    ["a row between two that share a key", "a", 1, ["b", "a", "c", "d"]],
+    ["a row to where it already is", "b", 1, ["a", "b", "c", "d"]],
+  ])("moves %s", (_, id, toIndex, expected) => {
+    expect(after(id, toIndex)).toEqual(expected);
+  });
+
+  test("refuses a row that isn't in the list", () => {
+    expect(() => moveTo(list, "z", 0)).toThrow(RangeError);
   });
 });
