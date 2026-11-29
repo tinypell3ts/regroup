@@ -10,6 +10,9 @@ import { decode } from "./hlc";
 // old to read.
 export const SCHEMA_VERSION = 1;
 
+// The oldest schema version the server still reads.
+export const MIN_SCHEMA_VERSION = 1;
+
 const identifier = z.string().regex(/^[a-z][a-z0-9_]*$/);
 
 // Fields hold plain values only: text (dates are `YYYY-MM-DD` text),
