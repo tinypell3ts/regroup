@@ -31,22 +31,22 @@ The code it leaves behind (the workspace, `packages/core`, the Worker and the ap
 - Projects, labels, dependencies, the timeline, files, comments and search.
 - Styling beyond shadcn's defaults.
 - Snapshots and compaction: a new device replays the whole log, which is fine at this size.
-- A migration framework: the spike's schema is created once. Changes carry `schema_version`, but nothing reads it yet.
+- A migration framework: the spike's schema is created once. Changes carry `schema_version`, but nothing reads it yet. *(Built after all: see the outcome.)*
 - Deploying to Cloudflare. Devices on the same Wi-Fi reach `wrangler dev` on the Mac. Deploying needs a Cloudflare account and the human's OK.
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, and the clock and merge tests cover every case listed in steps 2 and 3.
-- [ ] The app builds and runs on macOS and on Android (a real phone, not only the emulator).
-- [ ] With two devices online, an item added or edited on one appears on the other within a second.
-- [ ] Both offline, different fields of the same item edited on each, then reconnected: both changes are kept on both devices.
-- [ ] Both offline, the same field edited on each, then reconnected: the edit with the later clock wins on both devices, whichever device reconnects first.
-- [ ] An edit made after a device has received another device's change to the same field always wins over that change, even when the second device's clock is behind.
-- [ ] Two devices typing in the TipTap document at the same time: the text merges and nothing is lost. The same after editing it on both while offline.
-- [ ] The Android app sent to the background for 10 minutes (screen off), then opened: it reconnects and catches up with no manual refresh.
-- [ ] The app killed straight after an edit: the edit is still there when it restarts, and it syncs.
-- [ ] A device installed fresh after the others have made changes gets all of them.
-- [ ] Restarting `wrangler dev`: no data is lost, and the devices reconnect by themselves.
+- [x] `bun run check` passes, and the clock and merge tests cover every case listed in steps 2 and 3. *(145 tests; each rule was also broken on purpose to check a test fails.)*
+- [ ] The app builds and runs on macOS and on Android (a real phone, not only the emulator). *(macOS and the Android emulator, Android 17: yes. A real phone: not tried yet.)*
+- [x] With two devices online, an item added or edited on one appears on the other within a second. *(About 6ms between simulated devices in `sync-e2e`; under half a second from the emulator to the Mac app, by screenshot.)*
+- [x] Both offline, different fields of the same item edited on each, then reconnected: both changes are kept on both devices. *(`sync-e2e` against the Worker, and the store's tests.)*
+- [x] Both offline, the same field edited on each, then reconnected: the edit with the later clock wins on both devices, whichever device reconnects first. *(`sync-e2e`, both orders.)*
+- [x] An edit made after a device has received another device's change to the same field always wins over that change, even when the second device's clock is behind. *(The clock's, merge's and store's tests, with clocks set behind by seconds and a minute.)*
+- [x] Two devices typing in the TipTap document at the same time: the text merges and nothing is lost. The same after editing it on both while offline. *(`sync-e2e` for both. In the apps: text typed on the emulator appeared live on the Mac; typed on the emulator while offline as another device added a paragraph, both paragraphs ended up on every device.)*
+- [x] The Android app sent to the background for 10 minutes (screen off), then opened: it reconnects and catches up with no manual refresh. *(Emulator: sent home with the screen off for 10 minutes; at minute 9 another device added a paragraph to the document, and edits made on the Mac changed four items. On opening, the app showed Synced with all of it. Its process stayed alive throughout.)*
+- [x] The app killed straight after an edit: the edit is still there when it restarts, and it syncs. *(Android emulator: force-stopped 0.3 seconds after Enter; the item was there on restart and reached the Mac once sync was built.)*
+- [x] A device installed fresh after the others have made changes gets all of them. *(`sync-e2e`, items and the document.)*
+- [x] Restarting `wrangler dev`: no data is lost, and the devices reconnect by themselves. *(With both apps open: they showed Connecting… while it was down, an item added on the emulator meanwhile reached the Mac after the restart with no help, and a fresh device got the whole document from the restarted server.)*
 
 ## Risks and open questions
 
@@ -57,4 +57,24 @@ The code it leaves behind (the workspace, `packages/core`, the Worker and the ap
 
 ## Outcome
 
-Filled in when the phase ends.
+**Every risky part of the design works**, so the stack stays as planned: Tauri on macOS and Android, SQLite on the device, per-field merging by hybrid logical clock, one WebSocket to a Durable Object per space, and TipTap on Yjs over the same connection. Ten of the eleven criteria pass; the one left is running on a real phone rather than the emulator.
+
+**Built** (kept and built on): the Bun workspace and `bun run check`; in `packages/core`, the clock, the change format, per-field merging, the server's checks on each change, the sync protocol, UUIDv7 ids, the device's local store with migrations, and the sync client with reconnecting and documents; the Worker and its Durable Object; the app shell with the Linear theme, a list of items with editable titles and statuses, and a shared document. The smoke and `sync-e2e` scripts check the Worker end to end.
+
+**Learnt:**
+
+- **Tauri's SQL plugin can't hold a transaction across calls** (it uses a connection pool), so the app runs SQLite through two commands of its own on one `rusqlite` connection ([ADR-0003](../adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)).
+- **Android 17 blocks apps from other machines on the local network** without a new permission, which includes the emulator's `10.0.2.2` for this computer. In development, `adb reverse` forwards the phone's own `127.0.0.1` to the Mac instead; a deployed Worker on the internet isn't affected.
+- **A device clock running far ahead would drag every clock forward for good**, so the server refuses changes stamped over an hour ahead of it ([ADR-0002](../adrs/0002-refuse-changes-stamped-far-ahead-of-the-server.md)).
+- **Radix menus lock scrolling by resetting `<body>`'s padding**, which pushed the page under Android's status bar; the safe-area padding lives on `#root`.
+- **Core and TipTap each bring a copy of Yjs**, and two copies in one bundle break its type checks; Vite dedupes it.
+- On this Mac, typing into the app from a script needs Accessibility permission, which wasn't given, so edits were driven on the emulator with `adb` and checked on the Mac by screenshot and by reading its SQLite.
+
+**Changed from the plan:**
+
+- Windows left out, for want of disk space for a VM.
+- The spike's `item` table has no common columns (`created_at` and the rest); the next phase adds them.
+- Sync connects over `adb reverse` rather than the Mac's address on the Wi-Fi, because of Android 17's local network rule.
+- A migration framework was built after all, since documents needed a second migration.
+
+**ADRs:** [0001](../adrs/0001-use-bun-for-packages-scripts-and-tests.md) (Bun), [0002](../adrs/0002-refuse-changes-stamped-far-ahead-of-the-server.md) (refusing clocks far ahead), [0003](../adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md) (our own SQLite commands).
