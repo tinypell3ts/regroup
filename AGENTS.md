@@ -101,7 +101,7 @@ Current:
 ├── tsconfig.base.json   # strict, noUncheckedIndexedAccess; every package's tsconfig extends it
 ├── packages/
 │   └── core/            # the rules every device and the server apply the same way (pure TypeScript)
-│       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages), id (uuidv7), bytes (base64), store (the device's SQLite: migrations, local edits, merging the server's changes, documents' state), sync (the sync client: items and Yjs documents, reconnecting); tests beside each
+│       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages), id (uuidv7), bytes (base64), sortkey (fractional sort keys: the order you choose), store (the device's SQLite: migrations, local edits, merging the server's changes, documents' state), sync (the sync client: items and Yjs documents, reconnecting); tests beside each
 ├── apps/
 │   ├── app/             # the Tauri app: React front end (src/), Rust shell (src-tauri/), on macOS and Android
 │   │   ├── src/         # main.tsx, App.tsx, index.css (Tailwind, the Linear tokens and shadcn's theme variables), components/ui/ (shadcn), components/ItemRow.tsx (an item's title edited in place and its status menu), components/SharedDoc.tsx (TipTap on a Yjs document), lib/ (utils.ts: cn; doc.ts: opens the shared document once, saves it locally after every edit, attaches it to sync; sql.ts: the store's SQL through the Tauri shell; store.ts: opens the store once; sync.ts: starts the sync client once and wakes it on focus or a returning network), env.d.ts

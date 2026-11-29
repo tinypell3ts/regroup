@@ -33,3 +33,4 @@ export {
   type SyncStatus,
 } from "./sync";
 export { fromBase64, toBase64 } from "./bytes";
+export { compareBySortKey, isSortKey, keyBetween, placeAt, type Placement, type Sortable } from "./sortkey";

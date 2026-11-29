@@ -87,7 +87,7 @@ If Tauri on Android falls short in the spike, the fallback is Electron on deskto
 
 ## Data model
 
-Every synced table also has a synced `deleted_at`, and `created_at`, `created_by`, `updated_at` and `updated_by`, which aren't synced: each device works them out from the row's changes, `created_*` from the earliest and `updated_*` from the latest, keeping the readings they came from in `created_hlc` and `updated_hlc` ([ADR-0004](adrs/0004-derive-the-common-columns-from-each-rows-changes.md)). Ids are UUIDv7, generated on the device, so something made offline already has its permanent id. Deletes are soft. `sort_key` is a fractional index, so two devices reordering offline both keep their order.
+Every synced table also has a synced `deleted_at`, and `created_at`, `created_by`, `updated_at` and `updated_by`, which aren't synced: each device works them out from the row's changes, `created_*` from the earliest and `updated_*` from the latest, keeping the readings they came from in `created_hlc` and `updated_hlc` ([ADR-0004](adrs/0004-derive-the-common-columns-from-each-rows-changes.md)). Ids are UUIDv7, generated on the device, so something made offline already has its permanent id. Deletes are soft. `sort_key` is a fractional index (`packages/core/src/sortkey.ts`): a base-62 fraction written as text, so keys sort as plain text and there's always one between any two. Moving a row is one change to its key. Two devices can pick the same key in the same gap while offline; rows with the same key are ordered by id, so every device still shows the same order, and placing a row between two rows that share a key gives those rows new keys too, so it lands exactly where it was put.
 
 ```
 -- D1 (server only)
