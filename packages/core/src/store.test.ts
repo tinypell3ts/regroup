@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { Change } from "./change";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
-import { LocalStore, MIGRATIONS } from "./store";
+import { LocalStore, MIGRATIONS, type Sql } from "./store";
 import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -208,5 +208,70 @@ describe("documents", () => {
     await store.saveDoc("notes", new Uint8Array([4, 5]));
     expect(await store.loadDoc("notes")).toEqual(new Uint8Array([4, 5]));
     expect(await store.loadDoc("other")).toBeUndefined();
+  });
+});
+
+describe("when rows were made and changed", () => {
+  const times = async (sql: Sql, id: string) =>
+    (await sql.select("SELECT created_at, created_by, updated_at, updated_by FROM item WHERE id = ?", [id]))[0];
+  const iso = (offset: number) => new Date(1_764_460_800_000 + offset).toISOString();
+
+  test("a new item was made and last changed by its maker, at the time of the edit", async () => {
+    const { store, sql } = await device("user_a");
+    const id = await store.create("item", { title: "Get quotes", status: "todo" });
+    expect(await times(sql, id)).toEqual({ created_at: iso(0), created_by: "user_a", updated_at: iso(0), updated_by: "user_a" });
+  });
+
+  test("a later edit by someone else moves only the updated columns", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const id = await a.store.create("item", { title: "Get quotes" });
+    await deliver(a.store, b.store);
+    b.time.advance(60_000);
+    await b.store.edit("item", id, { status: "done" });
+    await deliver(b.store, a.store);
+    for (const { sql } of [a, b]) {
+      expect(await times(sql, id)).toEqual({ created_at: iso(0), created_by: "user_a", updated_at: iso(60_000), updated_by: "user_b" });
+    }
+  });
+
+  test("changes arriving out of order give the same answer", async () => {
+    const a = await device("user_a");
+    const id = await a.store.create("item", { title: "First" });
+    a.time.advance(5000);
+    await a.store.edit("item", id, { title: "Second" });
+    const changes = await a.store.outbox();
+    const b = await device("user_b");
+    await b.store.applyRemote([...changes].reverse().map((change, i) => ({ seq: i + 1, change })));
+    expect(await times(b.sql, id)).toEqual(await times(a.sql, id));
+    expect(await times(b.sql, id)).toEqual({ created_at: iso(0), created_by: "user_a", updated_at: iso(5000), updated_by: "user_a" });
+    expect((await b.store.items())[0]?.title).toBe("Second");
+  });
+
+  test("a change that loses its field still counts as an edit at its time", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const id = await a.store.create("item", { title: "Get quotes" });
+    await deliver(a.store, b.store);
+    b.time.advance(1000);
+    await b.store.edit("item", id, { title: "B's, earlier" });
+    a.time.advance(2000);
+    await a.store.edit("item", id, { title: "A's, later" });
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    expect((await a.store.items())[0]?.title).toBe("A's, later");
+    expect(await times(a.sql, id)).toEqual({ created_at: iso(0), created_by: "user_a", updated_at: iso(2000), updated_by: "user_a" });
+  });
+
+  test("an item from before these columns existed fills them in at its next change", async () => {
+    const db = new Database(":memory:");
+    for (const migration of MIGRATIONS.slice(0, 2)) for (const statement of migration) db.run(statement);
+    db.run("PRAGMA user_version = 2");
+    db.run("INSERT INTO item (id, title) VALUES ('0193f6c2-7a1e-7c3d-9f00-000000000001', 'From the spike')");
+    const { store, sql } = await device("user_a", clock(), bunSql(db));
+    expect(await times(sql, "0193f6c2-7a1e-7c3d-9f00-000000000001")).toEqual({ created_at: null, created_by: null, updated_at: null, updated_by: null });
+    await store.edit("item", "0193f6c2-7a1e-7c3d-9f00-000000000001", { status: "todo" });
+    expect(await times(sql, "0193f6c2-7a1e-7c3d-9f00-000000000001")).toEqual({ created_at: iso(0), created_by: "user_a", updated_at: iso(0), updated_by: "user_a" });
+    expect((await store.items())[0]?.title).toBe("From the spike");
   });
 });

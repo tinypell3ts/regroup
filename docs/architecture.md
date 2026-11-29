@@ -87,7 +87,7 @@ If Tauri on Android falls short in the spike, the fallback is Electron on deskto
 
 ## Data model
 
-Every synced table also has `created_at`, `updated_at`, `created_by`, `updated_by` and `deleted_at`. Ids are UUIDv7, generated on the device, so something made offline already has its permanent id. Deletes are soft. `sort_key` is a fractional index, so two devices reordering offline both keep their order.
+Every synced table also has a synced `deleted_at`, and `created_at`, `created_by`, `updated_at` and `updated_by`, which aren't synced: each device works them out from the row's changes, `created_*` from the earliest and `updated_*` from the latest, keeping the readings they came from in `created_hlc` and `updated_hlc` ([ADR-0004](adrs/0004-derive-the-common-columns-from-each-rows-changes.md)). Ids are UUIDv7, generated on the device, so something made offline already has its permanent id. Deletes are soft. `sort_key` is a fractional index, so two devices reordering offline both keep their order.
 
 ```
 -- D1 (server only)

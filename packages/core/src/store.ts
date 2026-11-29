@@ -29,6 +29,12 @@ export const SYNCED_FIELDS = {
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
+// Every synced table has these, set by the statement that applies a
+// change to a row: created_* from its earliest change, updated_* from its
+// latest, so changes arriving in any order give every device the same
+// values. *_hlc are the readings they came from.
+export const COMMON_COLUMNS = ["created_hlc", "created_at", "created_by", "updated_hlc", "updated_at", "updated_by"] as const;
+
 // Each entry upgrades the schema by one version. Never edit one that has
 // shipped: add another.
 export const MIGRATIONS: readonly (readonly string[])[] = [
@@ -49,6 +55,9 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     // other is missing.
     `CREATE TABLE doc_state (doc_id TEXT PRIMARY KEY, state TEXT NOT NULL)`,
   ],
+  // When each row was made and last changed, and by whom: worked out from
+  // its changes rather than synced (`COMMON_COLUMNS`).
+  COMMON_COLUMNS.map((column) => `ALTER TABLE item ADD COLUMN ${column} TEXT`),
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
@@ -64,10 +73,15 @@ const isSynced = (table: string, field: string): table is SyncedTable =>
 // The statements that merge one change into the tables: the field's clock
 // moves only to a later reading, and the row's value changes only if this
 // change now owns the field. Encoded readings compare as text in clock
-// order, so SQLite applies the same rule as `wins`.
+// order, so SQLite applies the same rule as `wins`. The same statement
+// moves the row's created_* earlier or updated_* later.
 function applyStatements(change: Change): Statement[] {
-  if (!isSynced(change.table, change.field)) return [];
-  const { table, rowId, field, value, hlc } = change;
+  const reading = decode(change.hlc);
+  if (!isSynced(change.table, change.field) || !reading) return [];
+  const { table, rowId, field, value, hlc, userId } = change;
+  const at = new Date(reading.wall).toISOString();
+  const earlier = "created_hlc IS NULL OR excluded.created_hlc < created_hlc";
+  const later = "updated_hlc IS NULL OR excluded.updated_hlc > updated_hlc";
   return [
     {
       sql: `INSERT INTO field_version (tbl, row_id, field, hlc) VALUES (?, ?, ?, ?)
@@ -75,10 +89,18 @@ function applyStatements(change: Change): Statement[] {
       params: [table, rowId, field, hlc],
     },
     {
-      sql: `INSERT INTO ${table} (id, ${field}) VALUES (?, ?)
-            ON CONFLICT (id) DO UPDATE SET ${field} = excluded.${field}
-            WHERE (SELECT hlc FROM field_version WHERE tbl = ? AND row_id = ? AND field = ?) = ?`,
-      params: [rowId, value, table, rowId, field, hlc],
+      sql: `INSERT INTO ${table} (id, ${field}, created_hlc, created_at, created_by, updated_hlc, updated_at, updated_by)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET
+              ${field} = CASE WHEN (SELECT hlc FROM field_version WHERE tbl = ? AND row_id = ? AND field = ?) = excluded.updated_hlc
+                THEN excluded.${field} ELSE ${field} END,
+              created_hlc = CASE WHEN ${earlier} THEN excluded.created_hlc ELSE created_hlc END,
+              created_at = CASE WHEN ${earlier} THEN excluded.created_at ELSE created_at END,
+              created_by = CASE WHEN ${earlier} THEN excluded.created_by ELSE created_by END,
+              updated_hlc = CASE WHEN ${later} THEN excluded.updated_hlc ELSE updated_hlc END,
+              updated_at = CASE WHEN ${later} THEN excluded.updated_at ELSE updated_at END,
+              updated_by = CASE WHEN ${later} THEN excluded.updated_by ELSE updated_by END`,
+      params: [rowId, value, hlc, at, userId, hlc, at, userId, table, rowId, field],
     },
   ];
 }
