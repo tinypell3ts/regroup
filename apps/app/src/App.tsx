@@ -1,5 +1,6 @@
-import type { Item, LocalStore, SyncClient, SyncStatus } from "@tiny-planner/core";
+import type { Item, ItemStatus, LocalStore, SyncClient, SyncStatus } from "@tiny-planner/core";
 import { useEffect, useState, type FormEvent } from "react";
+import { ItemRow } from "@/components/ItemRow";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { openStore } from "@/lib/store";
@@ -69,6 +70,17 @@ export function App() {
     }
   }
 
+  async function save(id: string, fields: { title?: string; status?: ItemStatus }) {
+    if (!store) return;
+    try {
+      await store.edit("item", id, fields);
+      sync?.changed();
+      await refresh(store);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 p-6">
       <header className="flex items-center justify-between gap-2">
@@ -98,10 +110,7 @@ export function App() {
       {error && <p className="text-destructive">{error}</p>}
       <ul className="flex flex-col divide-y divide-border rounded-lg border">
         {items.map((item) => (
-          <li key={item.id} className="flex items-center justify-between px-3 py-2">
-            <span>{item.title}</span>
-            <span className="text-muted-foreground">{item.status}</span>
-          </li>
+          <ItemRow key={item.id} item={item} onSave={(fields) => save(item.id, fields)} />
         ))}
         {items.length === 0 && <li className="px-3 py-2 text-muted-foreground">No items yet</li>}
       </ul>

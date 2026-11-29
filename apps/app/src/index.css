@@ -121,7 +121,10 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    /* Keep content clear of the status bar, notch and gesture bar on phones. */
+  }
+  /* Keep content clear of the status bar, notch and gesture bar on phones.
+     On #root, not body: menus lock scrolling by resetting body's padding. */
+  #root {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 }

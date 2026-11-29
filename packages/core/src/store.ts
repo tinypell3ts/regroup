@@ -44,6 +44,10 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
   ],
 ];
 
+// An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
+export const ITEM_STATUSES = ["backlog", "todo", "in_progress", "done", "cancelled"] as const;
+export type ItemStatus = (typeof ITEM_STATUSES)[number];
+
 export const Item = z.object({ id: z.string(), title: z.string().nullable(), status: z.string().nullable() });
 export type Item = z.infer<typeof Item>;
 

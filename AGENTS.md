@@ -104,7 +104,7 @@ Current:
 │       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages), id (uuidv7), store (the device's SQLite: migrations, local edits, merging the server's changes); tests beside each
 ├── apps/
 │   ├── app/             # the Tauri app: React front end (src/), Rust shell (src-tauri/), on macOS and Android
-│   │   ├── src/         # main.tsx, App.tsx, index.css (Tailwind, the Linear tokens and shadcn's theme variables), components/ui/ (shadcn), lib/ (utils.ts: cn; sql.ts: the store's SQL through the Tauri shell; store.ts: opens the store once; sync.ts: starts the sync client once and wakes it on focus or a returning network), env.d.ts
+│   │   ├── src/         # main.tsx, App.tsx, index.css (Tailwind, the Linear tokens and shadcn's theme variables), components/ui/ (shadcn), components/ItemRow.tsx (an item's title edited in place and its status menu), lib/ (utils.ts: cn; sql.ts: the store's SQL through the Tauri shell; store.ts: opens the store once; sync.ts: starts the sync client once and wakes it on focus or a returning network), env.d.ts
 │   │   ├── components.json  # shadcn: style radix-nova, components in src/components/ui
 │   │   ├── .env.example # VITE_DEV_TOKEN, VITE_SYNC_URL (copy to .env; never commit .env)
 │   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.tinyplanner.planner), capabilities/, icons/, src/lib.rs (db_batch and db_select on the device's SQLite)
