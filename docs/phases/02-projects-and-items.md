@@ -1,7 +1,7 @@
 # Phase 02. Projects and items
 
-- **Status:** Proposed
-- **Started:** —
+- **Status:** In progress
+- **Started:** 2026-11-29
 - **Finished:** —
 
 ## Goal
