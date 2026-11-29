@@ -110,7 +110,7 @@ Current:
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
 │       ├── src/         # index.ts (the Worker), space.ts (the Durable Object: change log, field versions, passing changes on)
-│       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets
+│       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets; sync-e2e.ts: simulated devices run the sync scenarios against it
 │       ├── wrangler.jsonc  # bindings, the development space id
 │       └── .env.example # DEV_TOKEN (copy to .env; never commit .env)
 └── docs/
@@ -132,6 +132,7 @@ bun run typecheck      # tsc in every workspace package that has a typecheck scr
 bun test               # all tests (*.test.ts)
 bun run --cwd apps/worker dev    # the Worker at http://127.0.0.1:8787 (wrangler dev, local only; data in apps/worker/.wrangler/)
 bun run --cwd apps/worker smoke  # with the Worker running: checks it end to end over real WebSockets
+bun run --cwd apps/worker sync-e2e  # with the Worker running: simulated devices (own SQLite, own sync client) run the sync scenarios against it
 bun run --cwd apps/app tauri dev        # the app on macOS, reloading as you edit (Vite on http://localhost:1420)
 bun run --cwd apps/app tauri android dev  # the app on a running emulator or a connected phone
 bun run --cwd apps/app tauri build --debug --bundles app  # a macOS .app in src-tauri/target/debug/bundle/macos/
@@ -143,7 +144,7 @@ Every package has a `typecheck` script, so `bun run typecheck` reaches it. The W
 
 **The app** needs Rust (`rustup`, with the Android targets `aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`), and for Android: Android Studio's SDK, the NDK (30.0.16248370), and `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME` set (in `~/.zshrc` on this Mac). The first Rust build takes a few minutes; later ones are quick. `bun run check` typechecks the front end but doesn't build the Rust side: after changing anything under `src-tauri/`, build it.
 
-**The Worker** needs `apps/worker/.env` with `DEV_TOKEN` set before it will accept a connection: copy `.env.example` and put a long random string in it (`openssl rand -hex 32`). `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script. Run it after any change to `apps/worker`.
+**The Worker** needs `apps/worker/.env` with `DEV_TOKEN` set before it will accept a connection: copy `.env.example` and put a long random string in it (`openssl rand -hex 32`). `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script, and sync end to end by `sync-e2e`. Run both after any change to `apps/worker` or to the sync code in core.
 
 ## Conventions
 

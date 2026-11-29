@@ -1,0 +1,98 @@
+// The sync spike's acceptance scenarios, run by simulated devices against
+// the running Worker: start `bun run dev` first, then `bun run sync-e2e`.
+// Each device has its own SQLite (in memory) and its own sync client,
+// talking to the Worker over real WebSockets. It adds a few test items
+// to the local development space.
+import { LocalStore, SyncClient, type SyncStatus } from "@tiny-planner/core";
+import { bunSql } from "@tiny-planner/core/test-sql";
+
+const base = process.env.SYNC_URL ?? "ws://127.0.0.1:8787";
+const token = process.env.DEV_TOKEN ?? "";
+const spaceId = /"DEV_SPACE_ID":\s*"([^"]+)"/.exec(await Bun.file(`${import.meta.dir}/../wrangler.jsonc`).text())?.[1] ?? "";
+if (!token) throw new Error("DEV_TOKEN isn't set: copy .env.example to .env and fill it in");
+
+type Device = Readonly<{ name: string; store: LocalStore; sync: SyncClient; status: () => SyncStatus }>;
+
+async function device(name: string): Promise<Device> {
+  const store = await LocalStore.open(bunSql(), { spaceId, userId: name });
+  let status: SyncStatus = "offline";
+  const sync = new SyncClient(store, {
+    url: `${base}/spaces/${spaceId}/sync`,
+    token,
+    onStatus: (s) => (status = s),
+    onError: (e) => console.error(`${name}:`, e),
+  });
+  return { name, store, sync, status: () => status };
+}
+
+async function until(what: string, ready: () => boolean | Promise<boolean>, ms = 5000): Promise<number> {
+  const started = performance.now();
+  while (!(await ready())) {
+    if (performance.now() - started > ms) throw new Error(`timed out waiting until ${what}`);
+    await Bun.sleep(5);
+  }
+  return performance.now() - started;
+}
+
+const synced = (...devices: Device[]) => until("synced", () => devices.every((d) => d.status() === "synced"));
+const itemOn = async (d: Device, id: string) => (await d.store.items()).find((i) => i.id === id);
+const pause = () => Bun.sleep(20); // so edits made one after the other get later clock readings
+
+let failures = 0;
+function check(name: string, ok: boolean): void {
+  console.log(`${ok ? "✓" : "✗"} ${name}`);
+  if (!ok) failures++;
+}
+
+const a = await device("device_a");
+const b = await device("device_b");
+a.sync.start();
+b.sync.start();
+await synced(a, b);
+check("two devices connect and catch up", true);
+
+// Online: an edit on one appears on the other within a second.
+const id = await a.store.create("item", { title: "Get quotes", status: "todo" });
+a.sync.changed();
+const ms = await until("B has A's item", async () => (await itemOn(b, id))?.title === "Get quotes");
+check(`an item added on A reaches B in ${Math.round(ms)}ms (under a second)`, ms < 1000);
+
+// Both offline, different fields: both edits kept.
+a.sync.stop();
+b.sync.stop();
+await a.store.edit("item", id, { title: "Get three quotes" });
+await pause();
+await b.store.edit("item", id, { status: "in_progress" });
+a.sync.start();
+b.sync.start();
+await synced(a, b);
+await until("both have both edits", async () => (await itemOn(a, id))?.status === "in_progress" && (await itemOn(b, id))?.title === "Get three quotes");
+const both = { id, title: "Get three quotes", status: "in_progress" };
+check("different fields edited offline on each: both kept on A", JSON.stringify(await itemOn(a, id)) === JSON.stringify(both));
+check("different fields edited offline on each: both kept on B", JSON.stringify(await itemOn(b, id)) === JSON.stringify(both));
+
+// Both offline, the same field: the later edit wins, whichever reconnects first.
+for (const laterFirst of [false, true]) {
+  a.sync.stop();
+  b.sync.stop();
+  await a.store.edit("item", id, { title: "A's title" });
+  await pause();
+  await b.store.edit("item", id, { title: "B's title" });
+  const [first, second] = laterFirst ? [b, a] : [a, b];
+  first.sync.start();
+  await synced(first);
+  second.sync.start();
+  await synced(second);
+  await until("both have B's title", async () => (await itemOn(a, id))?.title === "B's title" && (await itemOn(b, id))?.title === "B's title");
+  check(`the same field edited offline on each, ${laterFirst ? "later" : "earlier"} edit reconnecting first: the later edit wins on both`, true);
+}
+
+// A device installed fresh gets everything.
+const c = await device("device_c");
+c.sync.start();
+await synced(c);
+check("a fresh device gets every change", JSON.stringify(await itemOn(c, id)) === JSON.stringify(await itemOn(a, id)));
+
+for (const d of [a, b, c]) d.sync.stop();
+console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);
+process.exit(failures === 0 ? 0 : 1);
