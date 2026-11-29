@@ -9,7 +9,8 @@
     "sync-e2e": "bun scripts/sync-e2e.ts"
   },
   "dependencies": {
-    "@tiny-planner/core": "workspace:*"
+    "@tiny-planner/core": "workspace:*",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "wrangler": "^4.169.1"

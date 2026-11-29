@@ -4,6 +4,7 @@
 // talking to the Worker over real WebSockets. It adds a few test items
 // to the local development space.
 import { LocalStore, SyncClient, type SyncStatus } from "@tiny-planner/core";
+import * as Y from "yjs";
 import { bunSql } from "@tiny-planner/core/test-sql";
 
 const base = process.env.SYNC_URL ?? "ws://127.0.0.1:8787";
@@ -87,11 +88,40 @@ for (const laterFirst of [false, true]) {
   check(`the same field edited offline on each, ${laterFirst ? "later" : "earlier"} edit reconnecting first: the later edit wins on both`, true);
 }
 
+// Documents: a fresh document for each run, so its text is known.
+const docId = `e2e-${Date.now()}`;
+const docA = new Y.Doc();
+const docB = new Y.Doc();
+a.sync.attachDoc(docId, docA);
+b.sync.attachDoc(docId, docB);
+const text = (doc: Y.Doc) => doc.getText("body").toString();
+const same = () => text(docA) === text(docB);
+
+// Both typing at the same moment, before either sees the other's edit.
+docA.getText("body").insert(0, "Alpha. ");
+docB.getText("body").insert(0, "Beta. ");
+await until("both documents match", same);
+check(`typing on both at once merges, nothing lost ("${text(docA)}")`, text(docA).includes("Alpha. ") && text(docA).includes("Beta. "));
+
+// Both offline, both editing, then reconnecting.
+a.sync.stop();
+b.sync.stop();
+docA.getText("body").insert(docA.getText("body").length, "Written on A offline. ");
+docB.getText("body").insert(0, "Written on B offline. ");
+a.sync.start();
+b.sync.start();
+await until("both documents match again", () => same() && text(docA).includes("on B offline") && text(docB).includes("on A offline"));
+check("editing on both while offline merges on reconnecting, nothing lost", ["Alpha. ", "Beta. ", "Written on A offline. ", "Written on B offline. "].every((t) => text(docA).includes(t)));
+
 // A device installed fresh gets everything.
 const c = await device("device_c");
+const docC = new Y.Doc();
+c.sync.attachDoc(docId, docC);
 c.sync.start();
 await synced(c);
 check("a fresh device gets every change", JSON.stringify(await itemOn(c, id)) === JSON.stringify(await itemOn(a, id)));
+await until("the fresh device has the document", () => text(docC) === text(docA));
+check("a fresh device gets the document", true);
 
 for (const d of [a, b, c]) d.sync.stop();
 console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);

@@ -203,7 +203,7 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 - **Acknowledged again**, and nothing else: a change already in the log.
 - **Logged and passed on**: anything else. It replaces the field's current value only if its clock reading is later. A change that loses is still logged, since every device applies the same rule and ignores it too.
 
-**The Durable Object's SQLite** has two tables: `change_log` (sequence number, change id, the change as JSON) and `field_version` (each field's current value and the clock reading that set it).
+**The Durable Object's SQLite** has three tables: `change_log` (sequence number, change id, the change as JSON), `field_version` (each field's current value and the clock reading that set it) and `doc_state` (each document's Yjs state, every update merged in).
 
 ### Offline and reconnecting
 
@@ -238,7 +238,9 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 
 - Each project and item can have any number of documents, written in **TipTap**.
 - Document content is a **Yjs** document, synced through the same Durable Object, so two people editing at once merge live, and edits made offline merge on reconnect.
-- The Yjs state is kept in `document_state` locally and in the Durable Object.
+- The Yjs state is kept whole: in `doc_state` in the device's SQLite (as base64 text) and in the Durable Object's (as a blob).
+- **Syncing a document** needs no outbox. On every connection the device sends `doc_sync` with what it has (a Yjs state vector); the server replies with what the device is missing and its own state vector, and the device sends back a `doc_update` with whatever the server is missing, which carries edits made offline. While connected, each edit goes as a `doc_update`, which the server merges into its copy and passes to the other devices; edits that came from the server aren't sent back.
+- The server merges and diffs updates with Yjs's update functions, without building the document.
 
 ## Files
 

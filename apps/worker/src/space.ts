@@ -1,17 +1,20 @@
 import { DurableObject } from "cloudflare:workers";
+import * as Y from "yjs";
 import {
   BATCH_SIZE,
   LoggedChange,
   SUBPROTOCOL,
+  fromBase64,
   judge,
+  toBase64,
   parseClientMessage,
   type Change,
   type ServerMessage,
 } from "@tiny-planner/core";
 
-// One space: the master copy of its data and the log of every change,
-// in this object's SQLite, and the WebSockets of the devices connected to
-// it. Which changes to take is decided by `judge` in core; this only
+// One space: the master copy of its data, the log of every change and
+// each document's Yjs state, in this object's SQLite, and the WebSockets
+// of the devices connected to it. Which changes to take is decided by `judge` in core; this only
 // stores them and passes them on.
 
 type Refused = Extract<ServerMessage, { type: "ack" }>["refused"][number];
@@ -34,6 +37,8 @@ export class Space extends DurableObject<Env> {
       hlc TEXT NOT NULL,
       PRIMARY KEY (tbl, row_id, field)
     )`);
+    // Each document's whole Yjs state, every update merged in.
+    sql.exec(`CREATE TABLE IF NOT EXISTS doc_state (doc_id TEXT PRIMARY KEY, state BLOB NOT NULL)`);
     // Devices send "ping" to keep the connection open; answering it
     // doesn't wake the object from hibernation.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
@@ -54,8 +59,9 @@ export class Space extends DurableObject<Env> {
       case "pull":
         return this.pull(ws, parsed.after);
       case "doc_sync":
+        return this.docSync(ws, parsed.docId, fromBase64(parsed.stateVector));
       case "doc_update":
-        return send(ws, { type: "error", message: "this server doesn't store documents" });
+        return this.docUpdate(ws, parsed.docId, fromBase64(parsed.update));
     }
   }
 
@@ -115,6 +121,45 @@ export class Space extends DurableObject<Env> {
     }
   }
 
+  private loadDoc(docId: string): Uint8Array {
+    const [row] = this.ctx.storage.sql.exec<{ state: ArrayBuffer }>("SELECT state FROM doc_state WHERE doc_id = ?", docId).toArray();
+    return row ? new Uint8Array(row.state) : EMPTY_UPDATE;
+  }
+
+  // Replies with what the device is missing, and what the server has, so
+  // the device can send back what the server is missing.
+  private docSync(ws: WebSocket, docId: string, stateVector: Uint8Array): void {
+    const stored = this.loadDoc(docId);
+    try {
+      send(ws, {
+        type: "doc_sync",
+        docId,
+        update: toBase64(Y.diffUpdate(stored, stateVector)),
+        stateVector: toBase64(Y.encodeStateVectorFromUpdate(stored)),
+      });
+    } catch (error) {
+      sendReadError(ws, error);
+    }
+  }
+
+  // Merges a device's edits into the stored state and passes them on.
+  private docUpdate(sender: WebSocket, docId: string, update: Uint8Array): void {
+    let merged: Uint8Array;
+    try {
+      merged = Y.mergeUpdates([this.loadDoc(docId), update]);
+    } catch (error) {
+      return sendReadError(sender, error);
+    }
+    this.ctx.storage.sql.exec(
+      "INSERT INTO doc_state (doc_id, state) VALUES (?, ?) ON CONFLICT (doc_id) DO UPDATE SET state = excluded.state",
+      docId,
+      merged,
+    );
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws !== sender) send(ws, { type: "doc_update", docId, update: toBase64(update) });
+    }
+  }
+
   private pull(ws: WebSocket, after: number): void {
     let upTo = after;
     for (;;) {
@@ -133,6 +178,14 @@ export class Space extends DurableObject<Env> {
     }
     send(ws, { type: "caught_up", upTo });
   }
+}
+
+// Yjs merges and diffs updates without building the document, so the
+// object never holds more than the stored update in memory.
+const EMPTY_UPDATE = new Uint8Array([0, 0]);
+
+function sendReadError(ws: WebSocket, error: unknown): void {
+  send(ws, { type: "error", message: `not a Yjs update: ${String(error)}` });
 }
 
 function send(ws: WebSocket, message: ServerMessage): void {

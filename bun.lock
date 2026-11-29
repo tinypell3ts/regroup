@@ -38,6 +38,7 @@
       "name": "@tiny-planner/worker",
       "dependencies": {
         "@tiny-planner/core": "workspace:*",
+        "yjs": "^13.6.33",
       },
       "devDependencies": {
         "wrangler": "^4.169.1",
