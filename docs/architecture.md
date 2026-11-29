@@ -151,7 +151,7 @@ Every edit becomes one change per field:
   hlc, device_id, user_id, schema_version }
 ```
 
-- `hlc` is a **hybrid logical clock** timestamp: wall-clock time plus a counter, so the order is right even when a device's clock is off.
+- `hlc` is a **hybrid logical clock** timestamp: wall-clock time plus a counter. An edit made after a device has seen another edit always orders after it, even if its clock is behind. Between edits made without seeing each other, the device clocks decide, so a clock running well ahead can win over an edit made later in real time.
 - The change is written to local SQLite and the `outbox` in one transaction, so an edit survives the app being killed.
 - **Merging is per field, last write wins by `hlc`.** If you change an item's title and your partner changes its due date, both survive. If you both change the title, the later one wins on every device.
 - The same merge code (`packages/core`) runs on the devices and in the Durable Object.
