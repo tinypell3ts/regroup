@@ -4,7 +4,7 @@
   "type": "module",
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
-    "check": "bun run typecheck && bun test --pass-with-no-tests",
+    "check": "bun run typecheck && bun test",
     "typecheck": "bun run --workspaces typecheck"
   },
   "devDependencies": {

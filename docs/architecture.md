@@ -10,7 +10,8 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 |---|---|
 | Tauri app shell (Windows, macOS, Android) | Not built |
 | Local SQLite and migrations | Not built |
-| Sync: change log, clock, merging (`packages/core`) | Not built |
+| Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
+| Sync: change format and merging (`packages/core`) | Not built |
 | Worker and per-space Durable Object | Not built |
 | Accounts, spaces and invites | Not built |
 | Projects and items: list view | Not built |
@@ -152,6 +153,8 @@ Every edit becomes one change per field:
 ```
 
 - `hlc` is a **hybrid logical clock** timestamp: wall-clock time plus a counter. An edit made after a device has seen another edit always orders after it, even if its clock is behind. Between edits made without seeing each other, the device clocks decide, so a clock running well ahead can win over an edit made later in real time.
+- A reading is wall-clock milliseconds, a counter (0 to 65535) and the device id. Readings are stored as fixed-width text (`001764460800000:001a:<device id>`), which sorts in clock order in JavaScript and in SQLite alike.
+- **The server refuses changes stamped more than an hour ahead of its own clock** ([ADR-0002](adrs/0002-refuse-changes-stamped-far-ahead-of-the-server.md)). Without that, one device with a clock set wrong would drag every device's clock forward with it for good. Its changes stay in its outbox and the app tells you to fix the device's clock; once it's fixed, they're stamped again and sent.
 - The change is written to local SQLite and the `outbox` in one transaction, so an edit survives the app being killed.
 - **Merging is per field, last write wins by `hlc`.** If you change an item's title and your partner changes its due date, both survive. If you both change the title, the later one wins on every device.
 - The same merge code (`packages/core`) runs on the devices and in the Durable Object.

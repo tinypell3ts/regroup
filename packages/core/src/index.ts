@@ -1,4 +1,5 @@
 // The rules every device and the server must apply the same way: the
 // clock, the change format, merging and scheduling. Pure TypeScript with
 // no platform imports, so the app and the Worker can both run it.
-export {};
+export * as hlc from "./hlc";
+export type { Hlc } from "./hlc";
