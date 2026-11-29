@@ -104,7 +104,8 @@ Current:
 │       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages); tests beside each
 ├── apps/
 │   ├── app/             # the Tauri app: React front end (src/), Rust shell (src-tauri/), on macOS and Android
-│   │   ├── src/         # main.tsx, App.tsx
+│   │   ├── src/         # main.tsx, App.tsx, index.css (Tailwind, the Linear tokens and shadcn's theme variables), components/ui/ (shadcn), lib/utils.ts (cn)
+│   │   ├── components.json  # shadcn: style radix-nova, components in src/components/ui
 │   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.tinyplanner.planner), capabilities/, icons/
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
@@ -153,7 +154,7 @@ Every package has a `typecheck` script, so `bun run typecheck` reaches it. The W
 - **Every synced row** has a client-generated UUIDv7 id, `created_at`, `updated_at`, `created_by`, `updated_by` and `deleted_at`. Deletes are soft. Ordering uses fractional sort keys. A list of things (labels on an item) is a link table, never an array field.
 - **Dates are plain `YYYY-MM-DD` strings**, never timestamps, so a date never moves across a time zone. Timestamps (`created_at` and the like) are UTC.
 - **Schema changes are migrations, and every synced change carries its schema version.** Never edit a migration that has shipped; fix forward with a new one.
-- **UI:** shadcn components from `components/ui` and Tailwind classes, styled after Linear. Colours come from theme variables (`bg-card`, `text-muted-foreground`, `border-border`), never raw colours. Add a component with the shadcn CLI, not by hand. Every action has a keyboard shortcut and is in the ⌘K menu.
+- **UI:** shadcn components from `apps/app/src/components/ui` and Tailwind classes, styled after Linear. Colours come from the theme variables in `apps/app/src/index.css`, which point at the Linear tokens: use `bg-card`, `text-muted-foreground`, `border-border` and so on, never raw colours. Text is Inter, bundled with the app so it works offline, at Linear's 13px. The app is dark (the `dark` class on `<html>`); a light theme comes later. Add a component with `bunx --bun shadcn@latest add <name>` in `apps/app`, not by hand. Every action has a keyboard shortcut and is in the ⌘K menu.
 - **React:** function components and hooks. Keep state local until two components need it. No state-management library unless a real need shows up. Components get typed props, no `React.FC`.
 - **Tests:** files next to the code as `*.test.ts`. Pure functions (merging, clocks, scheduling) get table-driven tests. Tests never call a real Cloudflare service.
 - **Dependencies:** add one only when the platform or an existing dependency can't do the job, and say why in the commit body.
