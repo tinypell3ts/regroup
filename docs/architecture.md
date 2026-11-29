@@ -1,0 +1,256 @@
+# Architecture
+
+How Tiny Planner is designed: the stack, how data lives and syncs, the data model and the main features. The reasons behind each choice are in [ADRs](adrs/); the rules for changing things are in [AGENTS.md](../AGENTS.md).
+
+## Status
+
+Nothing is built yet. Everything below is the design. As each part is built, mark it here in the same commit.
+
+| Part | Status |
+|---|---|
+| Tauri app shell (Windows, macOS, Android) | Not built |
+| Local SQLite and migrations | Not built |
+| Sync: change log, clock, merging (`packages/core`) | Not built |
+| Worker and per-space Durable Object | Not built |
+| Accounts, spaces and invites | Not built |
+| Projects and items: list view | Not built |
+| Timeline and dependencies | Not built |
+| Documents (TipTap + Yjs) | Not built |
+| Files | Not built |
+| Comments and activity | Not built |
+| Search | Not built |
+| Trash | Not built |
+
+The riskiest parts are proved first, in a sync spike: SQLite inside Tauri on Android, a WebSocket that reconnects after the phone sleeps, merging by per-field clock, and TipTap + Yjs over the same connection.
+
+## Goals and constraints
+
+- **Life projects, Linear-style.** Projects, items, statuses, priorities, labels, a list and a timeline, fast and keyboard-driven.
+- **Offline-first.** The full data is on every device, and the app works the same with no connection.
+- **Shared.** Several accounts (to begin with, two partners) working in the same projects, sometimes at the same time.
+- **Windows, macOS and Android** from one codebase. A website may come later.
+- **Free to run.** Every hosted piece is on a free tier that never pauses.
+
+## Overview
+
+```mermaid
+flowchart TB
+    subgraph device [Each device: Tauri app]
+        ui[React UI<br/>Tailwind + shadcn] <--> sqlite[(Local SQLite<br/>full copy of each space)]
+        ui <--> files[(Local files folder<br/>named by hash)]
+        sqlite <--> syncer[Sync client<br/>outbox, clock, merge]
+        editor[TipTap + Yjs] <--> syncer
+    end
+    subgraph cf [Cloudflare, free tier]
+        worker[Worker<br/>auth, routing, upload URLs]
+        d1[(D1<br/>users, sessions, spaces,<br/>members, invites)]
+        do[Durable Object per space<br/>SQLite master copy,<br/>change log, Yjs docs]
+        r2[(R2<br/>files)]
+        worker --> d1
+        worker --> do
+        worker --> r2
+    end
+    syncer <-->|WebSocket while online| worker
+    files <-->|HTTPS, signed URLs| r2
+    worker -->|password reset| resend[[Resend]]
+```
+
+- **The UI only ever reads and writes the local SQLite.** It never waits on the network.
+- **The server is a meeting point.** Each space has one Durable Object that holds the master copy and passes changes between devices. If it's unreachable, devices keep working and catch up later.
+
+## Stack
+
+| Concern | Choice |
+|---|---|
+| App shell | Tauri 2 on Windows, macOS and Android |
+| UI | React + TypeScript, Tailwind, shadcn, styled after Linear (dark by default, light too, ⌘K menu, keyboard shortcuts) |
+| Local data | SQLite on each device, full-text search with FTS5 |
+| Documents | TipTap with its Collaboration extension (Yjs) |
+| Timeline | Kibo UI Gantt (shadcn-style, code lives in the repo), plus our own SVG dependency arrows |
+| Server | Cloudflare Worker, D1, one Durable Object per space, R2 |
+| Accounts | Better Auth on the Worker, users stored in D1, email and password |
+| Email | Resend (password reset only) |
+| Distribution | Unsigned installers and APK, Tauri's updater with GitHub Releases |
+
+If Tauri on Android falls short in the spike, the fallback is Electron on desktop and Capacitor on Android, with the same React code.
+
+## Accounts and spaces
+
+- **One account per person**, with email and password (Better Auth, in D1). Password reset by email through Resend.
+- A **space** is a group of projects shared by its members. A user can be in several spaces (for example "Us" and "Me"). Every project belongs to exactly one space, and **every member of a space can see and edit everything in it**. There are no per-project permissions.
+- You join a space with an **invite code or link** from an existing member.
+- **Signing in happens once, online.** The device keeps a long-lived session token in the operating system's keychain, renewed on every sync. Offline, the app doesn't check auth at all. If a token expires after a long time offline, you sign in again; nothing local is lost.
+- The Worker checks the token and the user's membership on every request, then connects it to that space's Durable Object.
+
+## Data model
+
+Every synced table also has `created_at`, `updated_at`, `created_by`, `updated_by` and `deleted_at`. Ids are UUIDv7, generated on the device, so something made offline already has its permanent id. Deletes are soft. `sort_key` is a fractional index, so two devices reordering offline both keep their order.
+
+```
+-- D1 (server only)
+user, session, account, verification   -- Better Auth's tables
+space          id, name
+member         space_id, user_id, display_name, joined_at
+invite         code, space_id, created_by, expires_at, used_by
+
+-- Synced, one copy per space (Durable Object and every member's device)
+project        id, space_id, title, status, lead_id,
+               start_date, target_date, sort_key
+project_dependency  id, blocker_project_id, blocked_project_id
+
+item           id, project_id, parent_item_id,      -- one level of subtasks
+               title, status, priority, assignee_id,
+               start_date, due_date, is_milestone, sort_key, completed_at
+item_dependency     id, blocker_item_id, blocked_item_id   -- finish → start
+
+label          id, space_id, name, color
+item_label     id, item_id, label_id
+
+document       id, owner_type (project|item), owner_id, title, sort_key
+document_state document_id, ydoc (bytes)            -- the Yjs document
+
+attachment     id, owner_type (project|item), owner_id,
+               file_hash, filename, mime, size
+
+comment        id, owner_type (project|item), owner_id, body
+
+-- Local only (each device)
+outbox         changes not yet acknowledged by the server
+sync_state     per space: last change seen, schema version
+file_cache     which files are downloaded, pinned, last opened
+```
+
+### Statuses, priorities and labels
+
+| Item status | Category |
+|---|---|
+| Backlog | not started |
+| Todo | not started |
+| In Progress | started |
+| Done | completed |
+| Cancelled | cancelled |
+
+- The list is fixed for now. Each status has a category, so custom statuses can be added later without a migration.
+- **Blocked isn't a status.** An item is blocked while any item it depends on isn't Done or Cancelled. It's worked out, never set by hand.
+- **Project status:** Planned, In Progress, Paused, Completed, Cancelled.
+- **Priority:** No priority, Urgent, High, Medium, Low, stored as 0 to 4.
+- **Labels** have a name and colour, belong to a space, and link to items through `item_label`, so two people adding different labels offline both keep theirs.
+
+### Dates
+
+Dates (`start_date`, `due_date`, `target_date`) are **plain `YYYY-MM-DD` strings**, with no time and no time zone, so a date entered late at night never shows as the next day on another device. Timestamps such as `created_at` are UTC.
+
+## Sync
+
+### Changes
+
+Every edit becomes one change per field:
+
+```
+{ id, space_id, table, row_id, field, value,
+  hlc, device_id, user_id, schema_version }
+```
+
+- `hlc` is a **hybrid logical clock** timestamp: wall-clock time plus a counter, so the order is right even when a device's clock is off.
+- The change is written to local SQLite and the `outbox` in one transaction, so an edit survives the app being killed.
+- **Merging is per field, last write wins by `hlc`.** If you change an item's title and your partner changes its due date, both survive. If you both change the title, the later one wins on every device.
+- The same merge code (`packages/core`) runs on the devices and in the Durable Object.
+
+### Online
+
+Each device keeps a **WebSocket** to the Durable Object of each space it's in (with hibernation, so an idle connection costs nothing).
+
+1. An edit is saved locally and the UI updates straight away.
+2. The device sends the change. The Durable Object merges it into the master copy, gives it the next sequence number in its change log, and acknowledges it; the device removes it from the `outbox`.
+3. The Durable Object sends it to every other connected device, which merges it into its own SQLite.
+
+### Offline and reconnecting
+
+- Edits queue in the `outbox`.
+- On reconnect, the device sends its outbox and asks for every change after the last sequence number it saw. The same merge rules apply.
+- It reconnects when the app opens or regains focus, when the network comes back, and with backoff while it's disconnected.
+
+### Conflicts
+
+| Situation | Result |
+|---|---|
+| Different items, or different fields of one item | Both kept |
+| Same field of the same item | The later edit (by `hlc`) wins everywhere |
+| Same document | Yjs merges both edits, character by character |
+| One deletes an item the other is editing | Soft-deleted, the edit kept; it can be restored from Trash |
+| Two dependency links that together make a loop | Kept, and flagged for someone to fix |
+| Files | Never conflict: each is named by its hash and never changes |
+
+### New devices, compaction and schema versions
+
+- A new device downloads a **snapshot** of the space's current rows, then the changes after it.
+- The Durable Object **compacts** its change log periodically, keeping the current rows and recent changes. How much recent history it keeps (and so how far back activity goes) is still to decide.
+- Every change carries its **schema version**. The Durable Object refuses changes from a version too old to read, and the device asks you to update. Each device runs its own SQLite migrations when it updates.
+
+## Documents
+
+- Each project and item can have any number of documents, written in **TipTap**.
+- Document content is a **Yjs** document, synced through the same Durable Object, so two people editing at once merge live, and edits made offline merge on reconnect.
+- The Yjs state is kept in `document_state` locally and in the Durable Object.
+
+## Files
+
+- Projects and items can have files attached. Each file is stored by the **SHA-256 hash of its content**, locally and in **R2**, so it never conflicts and is uploaded only once.
+- The Worker gives the app a short-lived signed URL, and the app uploads to or downloads from R2 directly.
+- **Every device syncs the metadata and thumbnails** (images and PDFs). The full file downloads when it's opened, or when it's **pinned** for offline use.
+- There's a **maximum size per file** (the exact figure is set when files are built).
+- A file no longer attached to anything (after Trash is emptied) is **deleted from R2**, to stay under the 10GB free limit.
+
+## Timeline and dependencies
+
+- **Two levels:** a space timeline with projects as bars and project dependencies, and a project timeline with items as bars and item dependencies.
+- Built on **Kibo UI's Gantt**, with dependency arrows drawn by our own SVG layer.
+- An **Unscheduled** sidebar lists items without dates, to drag onto the timeline.
+- **Dependencies are finish → start only.** Milestones are zero-length items shown as diamonds.
+- **When a blocker moves later, dependants don't move on their own.** The conflict is highlighted, and a **Shift dependants** button moves them, sent as one batch of changes.
+- A drag is saved once, when it's dropped.
+- The rules (cycle detection, conflict detection, shifting) are a pure module in `packages/core`, shared by both timeline levels and checked again after every sync.
+
+## Other features
+
+- **Views:** list and timeline.
+- **Subtasks:** one level (an item can have child items; a child can't).
+- **Search:** offline full-text search over items, documents, comments and file names (SQLite FTS5), in the ⌘K menu.
+- **Comments:** on projects and items, synced like any other row.
+- **Activity:** "Sam moved this to Done · 2h ago", read from the change log.
+- **Trash:** deleted things stay restorable for 30 days, then are removed for good on every device.
+
+## Cost
+
+| Service | Free limit that matters | Use here |
+|---|---|---|
+| Workers | 100k requests a day | Auth, sync and upload URLs |
+| Durable Objects (SQLite) | 5GB total, 1GB per object; WebSocket messages count as 1/20 of a request | One per space |
+| D1 | 5GB | Users, sessions, spaces |
+| R2 | 10GB stored, downloads free | Files |
+| Resend | Free tier | Password reset email |
+
+None of these pause when idle. R2 bills anything over its free limit rather than blocking it, so its usage is watched.
+
+Distribution is free too: the Android APK is installed directly, and the Windows and macOS installers are unsigned (each is allowed once, by a click-through on Windows and in System Settings on macOS).
+
+## Repo layout
+
+Planned:
+
+```
+tiny-planner/
+  apps/
+    app/        Tauri + React: the app on all three platforms
+    worker/     Cloudflare Worker, Durable Object, Better Auth
+  packages/
+    core/       the clock, the change format, merging, scheduling (pure TypeScript, tested)
+  docs/
+```
+
+## Not decided yet
+
+- How much change history compaction keeps (and so how far back activity goes).
+- The maximum file size, and how many recent files the phone keeps offline.
+- Whether to encrypt the local database (SQLCipher).
+- Later: reminders and notifications, project templates, a board view, presence and live cursors, a website.
