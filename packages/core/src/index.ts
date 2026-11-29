@@ -15,3 +15,4 @@ export {
   parseClientMessage,
   parseServerMessage,
 } from "./protocol";
+export { uuidv7 } from "./id";
