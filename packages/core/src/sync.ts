@@ -2,13 +2,13 @@ import { BATCH_SIZE, SUBPROTOCOL, parseServerMessage, type ClientMessage, type S
 import type { LocalStore } from "./store";
 
 // Keeps a device's local store in step with its space's Durable Object
-// over one WebSocket: sends the outbox and applies what comes back. The
-// UI never waits on it.
+// over one WebSocket: sends the outbox, applies what comes back, and
+// reconnects by itself. The UI never waits on it.
 
 export type SyncStatus =
-  // Not connected: nothing is sent until it's started again.
+  // Stopped on purpose: nothing is sent until it's started again.
   | "offline"
-  // Opening the connection.
+  // Not connected, and trying (or waiting to try again).
   | "connecting"
   // Connected, with changes still going one way or the other.
   | "syncing"
@@ -19,6 +19,9 @@ export type SocketEvents = Readonly<{ open(): void; message(data: string): void;
 export type Socket = Readonly<{ send(data: string): void; close(): void }>;
 export type Connect = (url: string, protocols: string[], on: SocketEvents) => Socket;
 
+/** Runs `run` after `ms`, and returns a function that cancels it. */
+export type Schedule = (ms: number, run: () => void) => () => void;
+
 export const webSocketConnect: Connect = (url, protocols, on) => {
   const ws = new WebSocket(url, protocols);
   ws.addEventListener("open", () => on.open());
@@ -28,11 +31,25 @@ export const webSocketConnect: Connect = (url, protocols, on) => {
   return { send: (data) => ws.send(data), close: () => ws.close() };
 };
 
+const realSchedule: Schedule = (ms, run) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+};
+
+// Pings keep the connection open through proxies and show when it has
+// died without closing, which phones do after sleeping.
+export const PING_EVERY_MS = 20_000;
+export const SILENT_LIMIT_MS = 45_000;
+export const MAX_RETRY_MS = 30_000;
+
 export type SyncOptions = Readonly<{
   /** The space's sync address, such as `ws://127.0.0.1:8787/spaces/<id>/sync`. */
   url: string;
   token: string;
   connect?: Connect;
+  schedule?: Schedule;
+  now?: () => number;
+  random?: () => number;
   onStatus?: (status: SyncStatus) => void;
   /** Changes from another device were applied: the UI should read the store again. */
   onRemoteChanges?: () => void;
@@ -44,34 +61,62 @@ export class SyncClient {
   // Bumped whenever a connection is dropped, so a dead socket's late
   // events are ignored.
   private generation = 0;
+  private stopped = true;
   private caughtUp = false;
   private readonly inFlight = new Set<string>();
+  private retries = 0;
+  private cancelRetry: (() => void) | undefined;
+  private cancelPing: (() => void) | undefined;
+  private lastHeard = 0;
   // Every message and push runs in order, one at a time.
   private work: Promise<void> = Promise.resolve();
   private current: SyncStatus = "offline";
 
   private readonly connectTo: Connect;
+  private readonly schedule: Schedule;
+  private readonly now: () => number;
+  private readonly random: () => number;
 
   constructor(
     private readonly store: LocalStore,
     private readonly options: SyncOptions,
   ) {
     this.connectTo = options.connect ?? webSocketConnect;
+    this.schedule = options.schedule ?? realSchedule;
+    this.now = options.now ?? Date.now;
+    this.random = options.random ?? Math.random;
   }
 
   get status(): SyncStatus {
     return this.current;
   }
 
-  /** Connects. */
+  /** Connects, and keeps reconnecting until stopped. */
   start(): void {
+    this.stopped = false;
     this.connect();
   }
 
   /** Disconnects and stays offline. Edits keep queueing in the outbox. */
   stop(): void {
+    this.stopped = true;
+    this.cancelRetry?.();
+    this.cancelRetry = undefined;
     this.drop();
     this.setStatus("offline");
+  }
+
+  /** The app came back to the foreground or the network returned: reconnect now rather than after the backoff. */
+  wake(): void {
+    if (this.stopped) return;
+    if (this.socket) {
+      this.changed();
+      return;
+    }
+    this.cancelRetry?.();
+    this.cancelRetry = undefined;
+    this.retries = 0;
+    this.connect();
   }
 
   /** Something was edited locally: send it if connected. */
@@ -85,22 +130,26 @@ export class SyncClient {
   }
 
   private connect(): void {
-    if (this.socket) return;
+    if (this.socket || this.stopped) return;
     this.setStatus("connecting");
     const generation = ++this.generation;
     const live = () => generation === this.generation;
     this.socket = this.connectTo(this.options.url, [SUBPROTOCOL, this.options.token], {
       open: () => {
         if (!live()) return;
+        this.retries = 0;
         this.caughtUp = false;
+        this.heard();
         this.setStatus("syncing");
         this.enqueue(async () => {
           this.send({ type: "pull", after: await this.store.lastSeq() });
           await this.push();
         });
+        this.pingLater(generation);
       },
       message: (data) => {
         if (!live()) return;
+        this.heard();
         if (data === "pong") return;
         const message = parseServerMessage(data);
         if (message) this.enqueue(() => this.handle(message));
@@ -108,7 +157,7 @@ export class SyncClient {
       close: () => {
         if (!live()) return;
         this.drop();
-        this.setStatus("offline");
+        this.retryLater();
       },
     });
   }
@@ -147,19 +196,51 @@ export class SyncClient {
     this.setStatus(this.caughtUp && this.inFlight.size === 0 ? "synced" : "syncing");
   }
 
-  private send(message: ClientMessage): void {
-    this.socket?.send(JSON.stringify(message));
+  private send(message: ClientMessage | "ping"): void {
+    this.socket?.send(typeof message === "string" ? message : JSON.stringify(message));
+  }
+
+  private heard(): void {
+    this.lastHeard = this.now();
+  }
+
+  private pingLater(generation: number): void {
+    this.cancelPing = this.schedule(PING_EVERY_MS, () => {
+      if (generation !== this.generation) return;
+      if (this.now() - this.lastHeard > SILENT_LIMIT_MS) {
+        // Silent too long: the connection is dead even if it never said so.
+        this.drop();
+        this.retryLater();
+        return;
+      }
+      this.send("ping");
+      this.pingLater(generation);
+    });
   }
 
   // Forgets the current connection. Anything sent but not acknowledged
   // is still in the outbox, and goes again on the next connection.
   private drop(): void {
     this.generation++;
+    this.cancelPing?.();
+    this.cancelPing = undefined;
     const socket = this.socket;
     this.socket = undefined;
     this.inFlight.clear();
     this.caughtUp = false;
     socket?.close();
+  }
+
+  private retryLater(): void {
+    if (this.stopped) return;
+    this.setStatus("connecting");
+    // Doubles each time, up to the limit, with jitter so devices don't all retry at once.
+    const delay = Math.min(MAX_RETRY_MS, 1000 * 2 ** this.retries) * (0.5 + this.random() / 2);
+    this.retries++;
+    this.cancelRetry = this.schedule(delay, () => {
+      this.cancelRetry = undefined;
+      this.connect();
+    });
   }
 
   private enqueue(task: () => Promise<void>): void {

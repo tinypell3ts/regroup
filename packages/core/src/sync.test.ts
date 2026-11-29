@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { SUBPROTOCOL, type ClientMessage, type ServerMessage } from "./protocol";
 import { LocalStore } from "./store";
-import { SyncClient, type Connect, type SyncStatus } from "./sync";
+import { MAX_RETRY_MS, PING_EVERY_MS, SILENT_LIMIT_MS, SyncClient, type Connect, type Schedule, type SyncStatus } from "./sync";
 import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -34,8 +34,36 @@ class FakeSocket {
   }
 }
 
+// Time that only moves when the test moves it.
+class FakeTime {
+  t = 0;
+  private tasks: { at: number; run: () => void; cancelled: boolean }[] = [];
+  readonly delays: number[] = [];
+  now = () => this.t;
+  schedule: Schedule = (ms, run) => {
+    const task = { at: this.t + ms, run, cancelled: false };
+    this.tasks.push(task);
+    this.delays.push(ms);
+    return () => {
+      task.cancelled = true;
+    };
+  };
+  advance(ms: number) {
+    const end = this.t + ms;
+    for (;;) {
+      const next = this.tasks.filter((t) => !t.cancelled && t.at <= end).sort((a, b) => a.at - b.at)[0];
+      if (!next) break;
+      this.t = next.at;
+      next.cancelled = true;
+      next.run();
+    }
+    this.t = end;
+  }
+}
+
 async function setup() {
-  const store = await LocalStore.open(bunSql(), { spaceId, userId: "user_a" });
+  const time = new FakeTime();
+  const store = await LocalStore.open(bunSql(), { spaceId, userId: "user_a", now: () => 1_764_460_800_000 + time.t });
   const sockets: FakeSocket[] = [];
   const statuses: SyncStatus[] = [];
   let remoteChanges = 0;
@@ -47,6 +75,9 @@ async function setup() {
       sockets.push(socket);
       return socket;
     },
+    schedule: time.schedule,
+    now: time.now,
+    random: () => 1,
     onStatus: (s) => statuses.push(s),
     onRemoteChanges: () => remoteChanges++,
   });
@@ -55,7 +86,7 @@ async function setup() {
     if (!s) throw new Error(`no socket ${i}`);
     return s;
   };
-  return { store, client, sockets, socket, statuses, remoteChanges: () => remoteChanges };
+  return { time, store, client, sockets, socket, statuses, remoteChanges: () => remoteChanges };
 }
 
 // A change made on another device, as the server would send it.
@@ -145,9 +176,96 @@ describe("while connected", () => {
   });
 });
 
+describe("losing the connection", () => {
+  test("retries with doubling delays up to the limit", async () => {
+    const { client, time, socket, sockets } = await setup();
+    client.start();
+    for (let i = 0; i < 7; i++) {
+      socket().hangUp();
+      time.advance(MAX_RETRY_MS);
+    }
+    expect(time.delays).toEqual([1000, 2000, 4000, 8000, 16000, 30000, 30000]);
+    expect(sockets).toHaveLength(8);
+    expect(client.status).toBe("connecting");
+  });
+
+  test("sends unacknowledged changes again on the next connection", async () => {
+    const { client, store, time, socket } = await setup();
+    await store.create("item", { title: "Get quotes" });
+    client.start();
+    socket().open();
+    await client.settled();
+    const first = socket().pushes();
+    socket().hangUp();
+    time.advance(1000);
+    socket().open();
+    await client.settled();
+    expect(socket().pushes()).toEqual(first);
+  });
+
+  test("starts the backoff again after a connection opens", async () => {
+    const { client, time, socket } = await setup();
+    client.start();
+    socket().hangUp();
+    time.advance(1000);
+    socket().hangUp();
+    time.advance(2000);
+    socket().open();
+    socket().hangUp();
+    expect(time.delays).toEqual([1000, 2000, PING_EVERY_MS, 1000]);
+  });
+
+  test("waking reconnects at once instead of waiting", async () => {
+    const { client, time, socket, sockets } = await setup();
+    client.start();
+    socket().hangUp();
+    client.wake();
+    expect(sockets).toHaveLength(2);
+    time.advance(MAX_RETRY_MS);
+    expect(sockets).toHaveLength(2);
+  });
+
+  test("after waking, the next failure retries after the shortest delay again", async () => {
+    const { client, time, socket } = await setup();
+    client.start();
+    socket().hangUp();
+    time.advance(1000);
+    socket().hangUp();
+    client.wake();
+    socket().hangUp();
+    expect(time.delays).toEqual([1000, 2000, 1000]);
+  });
+
+  test("a connection that goes silent is dropped and replaced", async () => {
+    const { client, time, socket, sockets } = await setup();
+    client.start();
+    socket().open();
+    time.advance(PING_EVERY_MS);
+    expect(socket().sent).toContain("ping");
+    socket().reply("pong");
+    time.advance(PING_EVERY_MS);
+    expect(socket(0).closed).toBe(false);
+    time.advance(SILENT_LIMIT_MS);
+    expect(socket(0).closed).toBe(true);
+    expect(client.status).toBe("connecting");
+    time.advance(MAX_RETRY_MS);
+    expect(sockets).toHaveLength(2);
+  });
+
+  test("ignores anything a dropped connection says afterwards", async () => {
+    const { client, store, time, socket } = await setup();
+    client.start();
+    socket().open();
+    time.advance(PING_EVERY_MS * 3);
+    socket(0).reply({ type: "changes", changes: [{ seq: 1, change: await fromAnotherDevice("Too late") }] });
+    await client.settled();
+    expect(await store.items()).toEqual([]);
+  });
+});
+
 describe("stopping", () => {
-  test("goes offline, with edits still saved locally and not sent", async () => {
-    const { client, store, socket } = await setup();
+  test("goes offline and stays offline, with edits still saved locally", async () => {
+    const { client, store, time, socket, sockets } = await setup();
     client.start();
     socket().open();
     client.stop();
@@ -155,16 +273,10 @@ describe("stopping", () => {
     expect(client.status).toBe("offline");
     await store.create("item", { title: "Get quotes" });
     client.changed();
+    client.wake();
+    time.advance(MAX_RETRY_MS * 2);
     await client.settled();
-    expect(socket().pushes()).toEqual([]);
+    expect(sockets).toHaveLength(1);
     expect(await store.outbox()).toHaveLength(1);
-  });
-
-  test("goes offline when the server hangs up", async () => {
-    const { client, socket } = await setup();
-    client.start();
-    socket().open();
-    socket().hangUp();
-    expect(client.status).toBe("offline");
   });
 });

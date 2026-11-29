@@ -18,9 +18,13 @@ export {
 export { uuidv7 } from "./id";
 export { Item, LocalStore, MIGRATIONS, SYNCED_FIELDS, type Sql, type SqlValue, type Statement, type SyncedTable } from "./store";
 export {
+  MAX_RETRY_MS,
+  PING_EVERY_MS,
+  SILENT_LIMIT_MS,
   SyncClient,
   webSocketConnect,
   type Connect,
+  type Schedule,
   type Socket,
   type SocketEvents,
   type SyncOptions,
