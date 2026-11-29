@@ -3,26 +3,10 @@ import { describe, expect, test } from "bun:test";
 import type { Change } from "./change";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
-import { LocalStore, type Sql, type Statement } from "./store";
+import { LocalStore } from "./store";
+import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
-
-// Bun's SQLite behind the same interface the app's Tauri shell provides.
-function bunSql(db = new Database(":memory:"), failOn?: (s: Statement) => boolean): Sql {
-  return {
-    async batch(statements) {
-      db.transaction(() => {
-        for (const s of statements) {
-          if (failOn?.(s)) throw new Error("disk full");
-          db.query(s.sql).run(...s.params);
-        }
-      })();
-    },
-    async select(sql, params = []) {
-      return db.query(sql).all(...params) as Record<string, unknown>[];
-    },
-  };
-}
 
 // The clock reading a change was stamped with.
 function readingOf(change: Change | undefined) {
