@@ -8,7 +8,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 
 | Part | Status |
 |---|---|
-| Tauri app shell (Windows, macOS, Android) | Not built |
+| Tauri app shell (`apps/app`) | Built and run on macOS and on an Android emulator; not yet on a real phone or on Windows |
 | Local SQLite and migrations | Not built |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |

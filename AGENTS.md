@@ -39,7 +39,7 @@ Every commit follows [Conventional Commits 1.0.0](https://www.conventionalcommit
 **Each commit is one concern, and `main` stays green.**
 
 - One logical change per commit: a feature with its tests and docs, a fix, a refactor. Don't mix a refactor with a behaviour change, or reformatting with logic: split them.
-- Aim for about 200 changed lines and never more than 400. Tests and docs count; lockfiles, generated migration snapshots and files in `components/ui/` exactly as the shadcn CLI generated them don't (an edit to one of those does). Reviewers find far fewer bugs past about 400 lines, and small changes are easier to revert ([Google's guide to small changes](https://google.github.io/eng-practices/review/developer/small-cls.html)). Plan the split before writing the code, not when the diff is already large.
+- Aim for about 200 changed lines and never more than 400. Tests and docs count; lockfiles (`bun.lock`, `Cargo.lock`), generated migration snapshots, app icons, Tauri's Android project in `apps/app/src-tauri/gen/android/` and files in `components/ui/` exactly as their tools generated them don't (an edit to one of those does). Reviewers find far fewer bugs past about 400 lines, and small changes are easier to revert ([Google's guide to small changes](https://google.github.io/eng-practices/review/developer/small-cls.html)). Plan the split before writing the code, not when the diff is already large.
 - The check command passes before every commit, so any commit can be checked out, reverted or used with `git bisect`.
 - No work-in-progress, "fix typo" or "address review" commits on `main`. Fix your own unpushed commit by amending it; fix a pushed one with a new commit that says what it fixes.
 
@@ -103,6 +103,10 @@ Current:
 │   └── core/            # the rules every device and the server apply the same way (pure TypeScript)
 │       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages); tests beside each
 ├── apps/
+│   ├── app/             # the Tauri app: React front end (src/), Rust shell (src-tauri/), on macOS and Android
+│   │   ├── src/         # main.tsx, App.tsx
+│   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.tinyplanner.planner), capabilities/, icons/
+│   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
 │       ├── src/         # index.ts (the Worker), space.ts (the Durable Object: change log, field versions, passing changes on)
 │       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets
@@ -114,7 +118,7 @@ Current:
     └── phases/          # one file per phase (NN-title.md), from template.md
 ```
 
-The planned layout (adding the app) is in [docs/architecture.md](docs/architecture.md#repo-layout). Update this section when a folder lands.
+Update this section when a folder lands.
 
 ## Commands
 
@@ -127,9 +131,16 @@ bun run typecheck      # tsc in every workspace package that has a typecheck scr
 bun test               # all tests (*.test.ts)
 bun run --cwd apps/worker dev    # the Worker at http://127.0.0.1:8787 (wrangler dev, local only; data in apps/worker/.wrangler/)
 bun run --cwd apps/worker smoke  # with the Worker running: checks it end to end over real WebSockets
+bun run --cwd apps/app tauri dev        # the app on macOS, reloading as you edit (Vite on http://localhost:1420)
+bun run --cwd apps/app tauri android dev  # the app on a running emulator or a connected phone
+bun run --cwd apps/app tauri build --debug --bundles app  # a macOS .app in src-tauri/target/debug/bundle/macos/
+bun run --cwd apps/app tauri android build --debug --apk --target aarch64  # an APK in src-tauri/gen/android/app/build/outputs/apk/
+adb install -r <apk>                     # install that APK on the running emulator or phone
 ```
 
 Every package has a `typecheck` script, so `bun run typecheck` reaches it. The Worker's first runs `wrangler types`, which writes `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc` and the secret names in `.env.example`.
+
+**The app** needs Rust (`rustup`, with the Android targets `aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android`), and for Android: Android Studio's SDK, the NDK (30.0.16248370), and `JAVA_HOME`, `ANDROID_HOME` and `NDK_HOME` set (in `~/.zshrc` on this Mac). The first Rust build takes a few minutes; later ones are quick. `bun run check` typechecks the front end but doesn't build the Rust side: after changing anything under `src-tauri/`, build it.
 
 **The Worker** needs `apps/worker/.env` with `DEV_TOKEN` set before it will accept a connection: copy `.env.example` and put a long random string in it (`openssl rand -hex 32`). `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script. Run it after any change to `apps/worker`.
 
