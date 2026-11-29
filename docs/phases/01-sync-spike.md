@@ -1,6 +1,6 @@
 # Phase 01. Sync spike
 
-- **Status:** Proposed
+- **Status:** Agreed
 - **Started:** —
 - **Finished:** —
 
@@ -50,10 +50,10 @@ The code it leaves behind (the workspace, `packages/core`, the Worker and the ap
 ## Risks and open questions
 
 - **SQLite in Tauri on Android** is the part least likely to work. Tauri's SQL plugin is the first choice; if it fails on Android, try another SQLite plugin before falling back to Capacitor.
-- **Windows:** Tauri can't reliably build Windows installers on a Mac. Which Windows machine will run it: a PC of yours, a virtual machine, or a GitHub Actions build (which needs the repo on GitHub)?
+- **Windows** runs in a Windows 11 on Arm virtual machine on this Mac (Tauri can't reliably build Windows installers on a Mac itself). It builds and runs an Arm build of the app, which proves the app works on Windows. An x64 installer for ordinary PCs comes later, from the VM or a GitHub Actions build. The repo is cloned inside the VM rather than shared from the Mac, because building Rust over a shared folder is slow.
 - **A real phone reaching `wrangler dev`** on the Mac over Wi-Fi needs it bound to the network, not only localhost, for the length of the spike. It uses a development token, and nothing private is in the data.
 - **Last write wins trusts device clocks.** A device whose clock runs ahead can win over an edit made later in real time, if it hadn't seen that edit. The clock only guarantees that an edit made *after seeing* another orders after it. Fine for this app; the tests should show exactly where the line is.
-- **Setup needed on this Mac before starting:** Rust (`rustup`), the Android NDK (from Android Studio's SDK Manager), `JAVA_HOME` pointing at Android Studio's bundled Java, `ANDROID_HOME` set, and the Android Rust targets. Bun 1.3, the Android SDK and Xcode's command line tools are already installed.
+- **Setup needed on this Mac before starting:** about 100GB of free disk (the Windows VM takes around 64GB, and the NDK, an emulator image and Rust's build output take most of the rest), a VM app (UTM or VMware Fusion, both free for personal use) with Windows 11 on Arm, Rust (`rustup`), the Android NDK (from Android Studio's SDK Manager), `JAVA_HOME` pointing at Android Studio's bundled Java, `ANDROID_HOME` set, and the Android Rust targets. Bun 1.3, the Android SDK and Xcode's command line tools are already installed.
 
 ## Outcome
 
