@@ -1,7 +1,8 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import type { Change } from "./change";
-import { compare, decode } from "./hlc";
+import { MAX_DRIFT_MS, compare, decode } from "./hlc";
+import type { LoggedChange } from "./protocol";
 import { LocalStore, type Sql, type Statement } from "./store";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -38,6 +39,15 @@ function clock(start = 1_764_460_800_000) {
 
 async function device(userId = "user_a", time = clock(), sql = bunSql()) {
   return { store: await LocalStore.open(sql, { spaceId, userId, now: time.now }), time, sql };
+}
+
+// Delivers a device's outbox to another, as the server would, numbering each change.
+let seq = 0;
+async function deliver(from: LocalStore, to: LocalStore): Promise<Change[]> {
+  const changes = await from.outbox();
+  await to.applyRemote(changes.map((change): LoggedChange => ({ seq: ++seq, change })));
+  await from.acknowledge(changes.map((c) => c.id), []);
+  return changes;
 }
 
 describe("opening", () => {
@@ -101,5 +111,96 @@ describe("the outbox", () => {
     const [title, status] = await store.outbox();
     await store.acknowledge([title?.id ?? ""], [{ id: status?.id ?? "", reason: "clock_ahead" }]);
     expect(await store.outbox()).toEqual([]);
+  });
+});
+
+describe("changes from the server", () => {
+  test("two devices editing different fields offline both keep both edits", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const id = await a.store.create("item", { title: "Get quotes", status: "todo" });
+    await deliver(a.store, b.store);
+    a.time.advance(1000);
+    b.time.advance(2000);
+    await a.store.edit("item", id, { title: "Get three quotes" });
+    await b.store.edit("item", id, { status: "in_progress" });
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    const expected = [{ id, title: "Get three quotes", status: "in_progress" }];
+    expect(await a.store.items()).toEqual(expected);
+    expect(await b.store.items()).toEqual(expected);
+  });
+
+  test.each([
+    ["the earlier edit is delivered first", false],
+    ["the later edit is delivered first", true],
+  ])("the same field edited on two devices offline, %s: the later edit wins on both", async (_, laterFirst) => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const id = await a.store.create("item", { title: "Get quotes" });
+    await deliver(a.store, b.store);
+    a.time.advance(1000);
+    b.time.advance(5000);
+    await a.store.edit("item", id, { title: "A's title" });
+    await b.store.edit("item", id, { title: "B's title" });
+    if (laterFirst) {
+      await deliver(b.store, a.store);
+      await deliver(a.store, b.store);
+    } else {
+      await deliver(a.store, b.store);
+      await deliver(b.store, a.store);
+    }
+    expect((await a.store.items())[0]?.title).toBe("B's title");
+    expect((await b.store.items())[0]?.title).toBe("B's title");
+  });
+
+  test("an edit made after receiving another wins, though this device's clock is behind", async () => {
+    const a = await device("user_a", clock(1_764_460_800_000));
+    const b = await device("user_b", clock(1_764_460_800_000 - 60_000));
+    const id = await a.store.create("item", { title: "A's title" });
+    await deliver(a.store, b.store);
+    await b.store.edit("item", id, { title: "B's title" });
+    await deliver(b.store, a.store);
+    expect((await a.store.items())[0]?.title).toBe("B's title");
+  });
+
+  test("the same change arriving twice, or an old one arriving late, changes nothing", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const id = await a.store.create("item", { title: "Old" });
+    const [old] = await deliver(a.store, b.store);
+    a.time.advance(1000);
+    await a.store.edit("item", id, { title: "New" });
+    await deliver(a.store, b.store);
+    if (old) await b.store.applyRemote([{ seq: ++seq, change: old }, { seq: ++seq, change: old }]);
+    expect((await b.store.items())[0]?.title).toBe("New");
+  });
+
+  test("records how far through the server's log the device is", async () => {
+    const { store } = await device();
+    expect(await store.lastSeq()).toBe(0);
+    const change = (await (await device("user_b")).store.edit("item", "0193f6c2-7a1e-7c3d-9f00-000000000001", { title: "x" }))[0];
+    if (change) await store.applyRemote([{ seq: 41, change }, { seq: 42, change }]);
+    expect(await store.lastSeq()).toBe(42);
+    if (change) await store.applyRemote([{ seq: 7, change }]);
+    expect(await store.lastSeq()).toBe(42);
+  });
+
+  test("skips a change to a field this version doesn't know, but still records its place in the log", async () => {
+    const { store } = await device();
+    const other = await device("user_b");
+    const [change] = await other.store.edit("item", "0193f6c2-7a1e-7c3d-9f00-000000000001", { title: "x" });
+    if (change) await store.applyRemote([{ seq: 9, change: { ...change, field: "colour", value: "red" } }]);
+    expect(await store.items()).toEqual([]);
+    expect(await store.lastSeq()).toBe(9);
+  });
+
+  test("a change from a device whose clock is ahead moves this device's clock past it", async () => {
+    const a = await device("user_a", clock(1_764_460_800_000 + MAX_DRIFT_MS / 2));
+    const b = await device("user_b", clock(1_764_460_800_000));
+    const id = await a.store.create("item", { title: "From the future" });
+    const [ahead] = await deliver(a.store, b.store);
+    const [mine] = await b.store.edit("item", id, { title: "Mine" });
+    expect(compare(readingOf(mine), readingOf(ahead))).toBeGreaterThan(0);
   });
 });

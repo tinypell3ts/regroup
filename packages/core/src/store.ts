@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { Change, SCHEMA_VERSION, type FieldValue } from "./change";
-import { decode, encode, start, tick, type Hlc } from "./hlc";
+import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
 import type { Refusal } from "./judge";
+import type { LoggedChange } from "./protocol";
 
 // A device's own copy of its space, in SQLite. The UI reads and writes
 // only this; sync moves changes in and out through the outbox.
@@ -71,12 +72,18 @@ function applyStatements(change: Change): Statement[] {
   ];
 }
 
-// Keeps the later of the stored and the new reading: readings compare
-// as text in clock order.
+// Keeps the larger of the stored and the new value: clock readings
+// compare as text, sequence numbers as numbers.
 const saveClock = (clock: Hlc): Statement => ({
   sql: `INSERT INTO meta (key, value) VALUES ('clock', ?)
         ON CONFLICT (key) DO UPDATE SET value = excluded.value WHERE excluded.value > meta.value`,
   params: [encode(clock)],
+});
+const saveLastSeq = (seq: number): Statement => ({
+  sql: `INSERT INTO meta (key, value) VALUES ('last_seq', ?)
+        ON CONFLICT (key) DO UPDATE SET value = excluded.value
+        WHERE CAST(excluded.value AS INTEGER) > CAST(meta.value AS INTEGER)`,
+  params: [String(seq)],
 });
 
 async function migrate(sql: Sql): Promise<void> {
@@ -158,6 +165,17 @@ export class LocalStore {
     return changes;
   }
 
+  /** Merges changes from the server and records how far through its log this device is. */
+  async applyRemote(logged: readonly LoggedChange[]): Promise<void> {
+    if (logged.length === 0) return;
+    for (const { change } of logged) {
+      const reading = decode(change.hlc);
+      if (reading) this.clock = receive(this.clock, reading, this.now());
+    }
+    const lastSeq = Math.max(...logged.map((l) => l.seq));
+    await this.sql.batch([...logged.flatMap((l) => applyStatements(l.change)), saveClock(this.clock), saveLastSeq(lastSeq)]);
+  }
+
   /** Changes waiting to be sent, oldest first, leaving out any the server refused. */
   async outbox(limit = 500): Promise<Change[]> {
     const rows = await this.sql.select("SELECT change FROM outbox WHERE refused IS NULL ORDER BY rowid LIMIT ?", [limit]);
@@ -170,6 +188,11 @@ export class LocalStore {
       ...accepted.map((id) => ({ sql: "DELETE FROM outbox WHERE id = ?", params: [id] })),
       ...refused.map(({ id, reason }) => ({ sql: "UPDATE outbox SET refused = ? WHERE id = ?", params: [reason, id] })),
     ]);
+  }
+
+  /** The last sequence number of the server's log this device has, or 0. */
+  async lastSeq(): Promise<number> {
+    return Number((await readMeta(this.sql, "last_seq")) ?? 0);
   }
 
   async items(): Promise<Item[]> {
