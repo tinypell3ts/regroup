@@ -12,7 +12,8 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Local SQLite and migrations | Not built |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
-| Worker and per-space Durable Object | Not built |
+| Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
+| Worker and per-space Durable Object (`apps/worker`) | Built for one development space and token; runs locally with `wrangler dev`, not deployed |
 | Accounts, spaces and invites | Not built |
 | Projects and items: list view | Not built |
 | Timeline and dependencies | Not built |
@@ -170,6 +171,28 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 1. An edit is saved locally and the UI updates straight away.
 2. The device sends the change. The Durable Object merges it into the master copy, gives it the next sequence number in its change log, and acknowledges it; the device removes it from the `outbox`.
 3. The Durable Object sends it to every other connected device, which merges it into its own SQLite.
+
+**The connection** is `wss://…/spaces/<space id>/sync`. A browser's WebSocket can't set an Authorization header, so the device sends two subprotocols: `tiny-planner.v1`, then its token. The Worker checks the token (in constant time) and the space, and hands the connection to that space's Durable Object, which answers with `tiny-planner.v1`. Until accounts exist, there's one development token (`DEV_TOKEN`, a secret) and one space (`DEV_SPACE_ID`).
+
+**The messages** are JSON, checked with Zod on both sides (`packages/core/src/protocol.ts`), at most 500 changes each:
+
+| From | Message | Meaning |
+|---|---|---|
+| Device | `push { changes }` | Changes from the outbox |
+| Device | `pull { after }` | Every change logged after sequence number `after` |
+| Device | `ping` (plain text) | Keeps the connection open; answered with `pong` without waking the Durable Object |
+| Server | `ack { accepted, refused }` | What became of each pushed change, by id; a refusal carries its reason |
+| Server | `changes { changes }` | Logged changes with their sequence numbers: a reply to a pull, or another device's new changes |
+| Server | `caught_up { upTo }` | The end of a reply to a pull |
+| Server | `error { message }` | A message it couldn't read |
+
+**What the server does with each pushed change** is decided by `judge` (`packages/core/src/judge.ts`):
+
+- **Refused**, and left in the device's outbox: a change for another space, a schema version too old or too new, or a clock reading more than an hour ahead or unreadable.
+- **Acknowledged again**, and nothing else: a change already in the log.
+- **Logged and passed on**: anything else. It replaces the field's current value only if its clock reading is later. A change that loses is still logged, since every device applies the same rule and ignores it too.
+
+**The Durable Object's SQLite** has two tables: `change_log` (sequence number, change id, the change as JSON) and `field_version` (each field's current value and the clock reading that set it).
 
 ### Offline and reconnecting
 

@@ -1,0 +1,16 @@
+{
+  "name": "@tiny-planner/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "smoke": "bun scripts/smoke.ts",
+    "typecheck": "wrangler types --env-file .env.example && tsc -p . && tsc -p scripts"
+  },
+  "dependencies": {
+    "@tiny-planner/core": "workspace:*"
+  },
+  "devDependencies": {
+    "wrangler": "^4.169.1"
+  }
+}

@@ -101,13 +101,20 @@ Current:
 ├── tsconfig.base.json   # strict, noUncheckedIndexedAccess; every package's tsconfig extends it
 ├── packages/
 │   └── core/            # the rules every device and the server apply the same way (pure TypeScript)
+│       └── src/         # hlc (the clock), change (the change format), merge (per-field merging), judge (what the server takes), protocol (sync messages); tests beside each
+├── apps/
+│   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
+│       ├── src/         # index.ts (the Worker), space.ts (the Durable Object: change log, field versions, passing changes on)
+│       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets
+│       ├── wrangler.jsonc  # bindings, the development space id
+│       └── .env.example # DEV_TOKEN (copy to .env; never commit .env)
 └── docs/
     ├── architecture.md  # the design: stack, sync, data model, and what's built
     ├── adrs/            # Architecture Decision Records (NNNN-title.md), from template.md
     └── phases/          # one file per phase (NN-title.md), from template.md
 ```
 
-The planned layout (adding the app and the Worker) is in [docs/architecture.md](docs/architecture.md#repo-layout). Update this section when a folder lands.
+The planned layout (adding the app) is in [docs/architecture.md](docs/architecture.md#repo-layout). Update this section when a folder lands.
 
 ## Commands
 
@@ -118,9 +125,13 @@ bun install            # install dependencies for every package
 bun run check          # everything that must pass before every commit: typecheck, then all tests
 bun run typecheck      # tsc in every workspace package that has a typecheck script
 bun test               # all tests (*.test.ts)
+bun run --cwd apps/worker dev    # the Worker at http://127.0.0.1:8787 (wrangler dev, local only; data in apps/worker/.wrangler/)
+bun run --cwd apps/worker smoke  # with the Worker running: checks it end to end over real WebSockets
 ```
 
-Every package has a `typecheck` script (`tsc -p .`), so `bun run typecheck` reaches it.
+Every package has a `typecheck` script, so `bun run typecheck` reaches it. The Worker's first runs `wrangler types`, which writes `worker-configuration.d.ts` (gitignored) from `wrangler.jsonc` and the secret names in `.env.example`.
+
+**The Worker** needs `apps/worker/.env` with `DEV_TOKEN` set before it will accept a connection: copy `.env.example` and put a long random string in it (`openssl rand -hex 32`). `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script. Run it after any change to `apps/worker`.
 
 ## Conventions
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tiny-planner-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": {
+    "bindings": [{ "name": "SPACE", "class_name": "Space" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Space"] }],
+  "vars": {
+    // The one space everyone shares until accounts and spaces exist.
+    "DEV_SPACE_ID": "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f"
+  }
+}
