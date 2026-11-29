@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Every env file except the example, whatever it's named.
+.env*
+!.env.example
+
+# Build output
+dist/
+target/
+.wrangler/
+*.tsbuildinfo
+
+# OS
+.DS_Store
