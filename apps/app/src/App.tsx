@@ -1,8 +1,11 @@
 import type { Item, ItemStatus, LocalStore, SyncClient, SyncStatus } from "@tiny-planner/core";
 import { useEffect, useState, type FormEvent } from "react";
+import type * as Y from "yjs";
 import { ItemRow } from "@/components/ItemRow";
+import { SharedDoc } from "@/components/SharedDoc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { openDoc } from "@/lib/doc";
 import { openStore } from "@/lib/store";
 import { onRemoteChanges, onSyncStatus, startSync } from "@/lib/sync";
 import { cn } from "@/lib/utils";
@@ -22,6 +25,7 @@ export function App() {
   const [waiting, setWaiting] = useState(0);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string>();
+  const [doc, setDoc] = useState<Y.Doc>();
 
   async function refresh(from: LocalStore) {
     setItems(await from.items());
@@ -36,6 +40,7 @@ export function App() {
         await refresh(opened);
       })
       .catch(fail);
+    openDoc().then(setDoc).catch(fail);
     startSync()
       .then((client) => {
         setSync(client);
@@ -114,6 +119,10 @@ export function App() {
         ))}
         {items.length === 0 && <li className="px-3 py-2 text-muted-foreground">No items yet</li>}
       </ul>
+      <section className="flex flex-col gap-2">
+        <h2 className="font-medium">Notes</h2>
+        {doc && <SharedDoc doc={doc} />}
+      </section>
       {store && <p className="text-muted-foreground">Device {store.deviceId}</p>}
     </main>
   );

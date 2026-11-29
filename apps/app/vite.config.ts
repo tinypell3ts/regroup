@@ -10,6 +10,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    // Core and TipTap each depend on yjs; two copies in one bundle break
+    // Yjs's own type checks, so they share one.
+    dedupe: ["yjs"],
   },
   // Keep Rust's errors on screen during `tauri dev`.
   clearScreen: false,

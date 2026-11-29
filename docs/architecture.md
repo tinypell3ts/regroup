@@ -18,7 +18,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Accounts, spaces and invites | Not built |
 | Projects and items: list view | Items only, for the spike: add an item, edit its title in place, pick its status (`apps/app/src/App.tsx`, `components/ItemRow.tsx`); no projects yet |
 | Timeline and dependencies | Not built |
-| Documents (TipTap + Yjs) | Not built |
+| Documents (TipTap + Yjs) | Built for one shared development document (`apps/app/src/lib/doc.ts`, `components/SharedDoc.tsx`), synced live and after offline edits on macOS and Android; not yet one per project or item |
 | Files | Not built |
 | Comments and activity | Not built |
 | Search | Not built |

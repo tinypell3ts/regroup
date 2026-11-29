@@ -128,3 +128,43 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 }
+
+/* The editor's text. Tailwind's reset removes browser defaults, so the
+   document sets its own. */
+.tiptap {
+  line-height: 1.6;
+}
+.tiptap > * + * {
+  margin-top: 0.5em;
+}
+.tiptap h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+.tiptap h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.tiptap h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.tiptap ul {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+.tiptap ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.tiptap blockquote {
+  border-left: 2px solid var(--hairline-strong);
+  padding-left: 0.75em;
+  color: var(--ink-muted);
+}
+.tiptap code {
+  font-family: var(--font-mono);
+  background: var(--surface-2);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.3em;
+}
