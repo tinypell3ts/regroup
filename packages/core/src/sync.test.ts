@@ -135,6 +135,34 @@ describe("connecting", () => {
   });
 });
 
+describe("before the connection opens", () => {
+  test("a local edit waits instead of being sent", async () => {
+    const errors: unknown[] = [];
+    const store = await LocalStore.open(bunSql(), { spaceId, userId: "user_a" });
+    const sockets: FakeSocket[] = [];
+    const client = new SyncClient(store, {
+      url: "ws://test",
+      token: "secret",
+      connect: (_url, protocols, on) => {
+        const socket = new FakeSocket(protocols, on);
+        // A real WebSocket throws if sent to before it opens.
+        socket.send = () => {
+          throw new Error("InvalidStateError");
+        };
+        sockets.push(socket);
+        return socket;
+      },
+      onError: (e) => errors.push(e),
+    });
+    client.start();
+    await store.create("item", { title: "Get quotes" });
+    client.changed();
+    await client.settled();
+    expect(errors).toEqual([]);
+    expect(await store.outbox()).toHaveLength(1);
+  });
+});
+
 describe("while connected", () => {
   test("applies changes from the server and tells the UI", async () => {
     const { client, store, socket, remoteChanges } = await setup();

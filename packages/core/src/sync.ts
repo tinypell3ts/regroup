@@ -62,6 +62,8 @@ export class SyncClient {
   // events are ignored.
   private generation = 0;
   private stopped = true;
+  // A WebSocket throws if sent to before it opens.
+  private opened = false;
   private caughtUp = false;
   private readonly inFlight = new Set<string>();
   private retries = 0;
@@ -137,6 +139,7 @@ export class SyncClient {
     this.socket = this.connectTo(this.options.url, [SUBPROTOCOL, this.options.token], {
       open: () => {
         if (!live()) return;
+        this.opened = true;
         this.retries = 0;
         this.caughtUp = false;
         this.heard();
@@ -186,7 +189,7 @@ export class SyncClient {
   // Sends whatever in the outbox isn't already on its way, then works out
   // whether everything is in step.
   private async push(): Promise<void> {
-    if (!this.socket) return;
+    if (!this.opened) return;
     const waiting = (await this.store.outbox(BATCH_SIZE + this.inFlight.size)).filter((c) => !this.inFlight.has(c.id));
     const batch = waiting.slice(0, BATCH_SIZE);
     if (batch.length > 0) {
@@ -226,6 +229,7 @@ export class SyncClient {
     this.cancelPing = undefined;
     const socket = this.socket;
     this.socket = undefined;
+    this.opened = false;
     this.inFlight.clear();
     this.caughtUp = false;
     socket?.close();
