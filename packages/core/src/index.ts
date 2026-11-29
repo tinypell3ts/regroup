@@ -9,6 +9,8 @@ export { Refusal, judge, type JudgeContext, type Verdict } from "./judge";
 export {
   BATCH_SIZE,
   ClientMessage,
+  DocId,
+  MAX_DOC_TEXT,
   LoggedChange,
   SUBPROTOCOL,
   ServerMessage,
@@ -30,3 +32,4 @@ export {
   type SyncOptions,
   type SyncStatus,
 } from "./sync";
+export { fromBase64, toBase64 } from "./bytes";

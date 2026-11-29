@@ -48,8 +48,15 @@ export class Space extends DurableObject<Env> {
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const parsed = typeof message === "string" ? parseClientMessage(message) : undefined;
     if (!parsed) return send(ws, { type: "error", message: "not a message" });
-    if (parsed.type === "push") this.push(ws, parsed.changes);
-    else this.pull(ws, parsed.after);
+    switch (parsed.type) {
+      case "push":
+        return this.push(ws, parsed.changes);
+      case "pull":
+        return this.pull(ws, parsed.after);
+      case "doc_sync":
+      case "doc_update":
+        return send(ws, { type: "error", message: "this server doesn't store documents" });
+    }
   }
 
   override async webSocketClose(ws: WebSocket, code: number, reason: string): Promise<void> {
