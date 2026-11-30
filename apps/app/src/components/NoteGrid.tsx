@@ -15,6 +15,7 @@ import { CSS } from "@dnd-kit/utilities";
 import type { Note } from "@regroup/core";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { NewMark } from "@/components/NewMark";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { change } from "@/lib/change";
@@ -57,7 +58,7 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
       const notes = await store.notes(projectId);
       const sections = projectId ? await store.noteSections(projectId) : [];
       const ids = notes.map((n) => n.id);
-      return { notes, sections, previews: await store.notePreviews(ids), photos: await store.notePictures(ids) };
+      return { notes, sections, previews: await store.notePreviews(ids), photos: await store.notePictures(ids), fresh: await store.unseen("note", ids) };
     },
     [projectId],
   );
@@ -75,7 +76,7 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
   const { notes, sections } = cards;
   const card = (note: Note) => (
     <SortableCard key={note.id} note={note} onNudge={(by) => nudge(note, by)}>
-      <NoteCard note={note} preview={cards.previews.get(note.id)} photo={cards.photos.get(note.id)} open={note.id === openId} onOpen={() => onOpen(note.id)} />
+      <NoteCard note={note} preview={cards.previews.get(note.id)} photo={cards.photos.get(note.id)} fresh={cards.fresh.has(note.id)} open={note.id === openId} onOpen={() => onOpen(note.id)} />
     </SortableCard>
   );
   const unsorted = notes.filter((n) => n.sectionId === null);
@@ -219,11 +220,13 @@ type CardProps = {
   preview: string | undefined;
   /** Its first photo's preview, by hash, if it has one. */
   photo: string | undefined;
+  /** Whether it has comments new to you. */
+  fresh: boolean;
   open: boolean;
   onOpen: () => void;
 };
 
-function NoteCard({ note, preview, photo, open, onOpen }: CardProps) {
+function NoteCard({ note, preview, photo, fresh, open, onOpen }: CardProps) {
   // A link that hasn't said its title yet (or won't) goes by its address.
   const title = noteName(note);
   const [pictureFailed, setPictureFailed] = useState(false);
@@ -252,7 +255,10 @@ function NoteCard({ note, preview, photo, open, onOpen }: CardProps) {
       )}
       {photoUrl && <img src={photoUrl} alt="" className={CARD_PICTURE} />}
       {/* A long link has no spaces to wrap at, so it may break anywhere. */}
-      <span className={cn("line-clamp-2 shrink-0 font-medium [overflow-wrap:anywhere]", !title && "text-muted-foreground")}>{title || "Untitled"}</span>
+      <span className="flex shrink-0 items-start gap-1.5">
+        <span className={cn("line-clamp-2 min-w-0 flex-1 font-medium [overflow-wrap:anywhere]", !title && "text-muted-foreground")}>{title || "Untitled"}</span>
+        {fresh && <span className="mt-1.5"><NewMark /></span>}
+      </span>
       {preview && <span className="line-clamp-5 min-h-0 whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{preview}</span>}
       {note.linkUrl && <span className="mt-auto shrink-0 truncate text-xs text-muted-foreground">{hostOf(note.linkUrl)}</span>}
     </button>

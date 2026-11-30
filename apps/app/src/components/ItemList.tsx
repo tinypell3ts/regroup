@@ -45,6 +45,7 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
   const itemLabels = useStoreQuery((store) => store.itemLabels(), []) ?? new Map<string, string[]>();
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   const subtaskCounts = useStoreQuery((store) => store.subtaskCounts(), []) ?? new Map<string, { done: number; total: number }>();
+  const fresh = useStoreQuery(async (store) => store.unseen("item", (await store.projectItems(projectId)).map((i) => i.id)), [projectId]) ?? new Set<string>();
   // Which items wait on something unfinished, and which are caught in a loop of links.
   const waiting =
     useStoreQuery(async (store) => {
@@ -133,6 +134,7 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
                       item={item}
                       labels={labelsOf(item.id)}
                       subtasks={subtaskCounts.get(item.id)}
+                      fresh={fresh.has(item.id)}
                       blocked={waiting.looped.has(item.id) ? "loop" : waiting.blocked.has(item.id) ? "blocked" : undefined}
                       open={item.id === openId}
                       onSave={(fields) => save(item.id, fields)}

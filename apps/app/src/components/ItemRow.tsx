@@ -4,6 +4,7 @@ import { ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelChips } from "@/components/LabelChips";
 import { PriorityMenu } from "@/components/Priority";
 import { formatDay, formatShortDay } from "@/lib/day";
+import { NewMark } from "@/components/NewMark";
 import { cn } from "@/lib/utils";
 
 export type ItemFields = {
@@ -24,14 +25,16 @@ type Props = {
   blocked?: "blocked" | "loop" | undefined;
   /** Whether it's the item open in the detail panel. */
   open?: boolean;
+  /** Whether it has comments new to you. */
+  fresh?: boolean;
   onSave: (fields: ItemFields) => void;
   onOpen: () => void;
 };
 
 // One item, laid out as Linear's: priority and status (each a menu), then
-// the title, which opens the item, then whether it's blocked, its subtask
-// progress, labels and due date.
-export function ItemRow({ item, labels, subtasks, blocked, open, onSave, onOpen }: Props) {
+// the title, which opens the item, then whether it has new comments,
+// whether it's blocked, its subtask progress, labels and due date.
+export function ItemRow({ item, labels, subtasks, blocked, open, fresh, onSave, onOpen }: Props) {
   return (
     <div className={cn("flex h-10 items-center gap-1.5 rounded-md px-2 hover:bg-muted/40 pointer-coarse:h-12 pointer-coarse:gap-0.5", open && "bg-muted/60")}>
       <PriorityMenu priority={item.priority} onChange={(priority) => onSave({ priority })} />
@@ -44,6 +47,7 @@ export function ItemRow({ item, labels, subtasks, blocked, open, onSave, onOpen 
       >
         {item.title || <span className="text-muted-foreground">Untitled</span>}
       </button>
+      {fresh && <NewMark />}
       {blocked && (
         <span className="shrink-0 text-destructive" title={blocked === "loop" ? "Waiting on itself, through other tasks" : "Waiting for something to be finished"}>
           <OctagonAlert className="size-3.5" aria-label={blocked === "loop" ? "Waiting on itself" : "Waiting"} />

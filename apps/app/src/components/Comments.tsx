@@ -1,6 +1,6 @@
 import type { Comment, Commentable, Member } from "@regroup/core";
 import { Send } from "lucide-react";
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { Reactions } from "@/components/Reactions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +24,11 @@ export function Comments({ ownerType, ownerId }: Props) {
   const members = useMembers(currentSpaceId());
   const me = currentUserId();
   const [draft, setDraft] = useState("");
+  // Open, its comments are seen: now, and as more arrive.
+  const latest = comments.at(-1)?.id;
+  useEffect(() => {
+    void change((store) => store.markSeen(ownerType, ownerId));
+  }, [ownerType, ownerId, latest]);
 
   const send = () => {
     const words = draft.trim();
