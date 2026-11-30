@@ -52,6 +52,8 @@ export function filesOf(spaceId = currentSpaceId()): Promise<FileSync> {
 export function sendWaitingFiles(spaceId = currentSpaceId()): void {
   filesOf(spaceId)
     .then((files) => files.sendWaiting())
+    // Sent or refused, a file's "Not saved online yet" changes.
+    .then(storeChanged)
     .catch((e: unknown) => console.error("sending files:", e));
 }
 
