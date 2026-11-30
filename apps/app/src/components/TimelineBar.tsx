@@ -67,6 +67,8 @@ export function TimelineBar({ row, from, dayWidth, open, conflict, onOpen, onDat
     );
   }
   const roomy = bar.width >= 96;
+  // On a short bar the ends' grips sit just outside it, so its middle always moves it.
+  const narrow = bar.width < 48;
   return (
     <div className={cn("absolute top-1/2 h-6 -translate-y-1/2 touch-none select-none", dragging && "z-20")} style={{ left: bar.x, width: bar.width }}>
       <button
@@ -84,14 +86,17 @@ export function TimelineBar({ row, from, dayWidth, open, conflict, onOpen, onDat
         {roomy && !dates ? <span className="truncate">{label}</span> : null}
       </button>
       {(!roomy || dates) && <span className="pointer-events-none absolute top-1/2 left-full ml-2 -translate-y-1/2 text-xs whitespace-nowrap">{dates ?? label}</span>}
-      {/* The ends, to change the start or the due date: wider for a finger. */}
+      {/* The ends, to change the start or the due date: wider for a finger, and outside a short bar. */}
       {(["start", "end"] as const).map((grip) => (
         <span
           key={grip}
           aria-hidden
           onPointerDown={down(grip)}
           {...handlers}
-          className={cn("absolute inset-y-0 w-2 cursor-ew-resize pointer-coarse:w-4", grip === "start" ? "left-0" : "right-0")}
+          className={cn(
+            "absolute inset-y-0 w-2 cursor-ew-resize pointer-coarse:w-4",
+            grip === "start" ? (narrow ? "right-full" : "left-0") : narrow ? "left-full" : "right-0",
+          )}
         />
       ))}
     </div>
