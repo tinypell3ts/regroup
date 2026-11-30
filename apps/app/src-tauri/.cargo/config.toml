@@ -1,0 +1,4 @@
+# On macOS, sign each binary with the same identity before running it,
+# so the keychain knows `tauri dev` as the same app across rebuilds.
+[target.'cfg(target_os = "macos")']
+runner = "../scripts/run-signed.sh"
