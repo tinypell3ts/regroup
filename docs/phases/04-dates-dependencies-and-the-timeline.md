@@ -37,7 +37,7 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 - [ ] `bun run check` passes, with table-driven tests for the dates, blocked items, cycles, conflicts and shifting dependants.
 - [ ] An item's start and due dates, and a project's start and target dates, are set and cleared in the app, sync to the other device, and show the same day on both whatever their time zones.
 - [x] An item due in the past that isn't done or cancelled shows its date in red in its row.
-- [ ] An item can be made to depend on another; it shows as blocked until that one is done or cancelled. A dependency that would make a loop is refused, and one made by two devices offline is flagged on both.
+- [x] An item can be made to depend on another; it shows as blocked until that one is done or cancelled. A dependency that would make a loop is refused, and one made by two devices offline is flagged on both.
 - [ ] The project timeline shows the project's items as bars and milestones, with arrows for their dependencies; dragging a bar or its ends changes its dates, saved once on dropping, and syncs.
 - [ ] An item without dates can be dragged from Unscheduled onto the timeline.
 - [ ] An item that starts before something it depends on is due is shown in red, and Shift dependants moves it and everything after it so nothing conflicts, as one set of changes that syncs.
