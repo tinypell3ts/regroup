@@ -44,7 +44,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
   const path = url.pathname;
   if (request.method !== "OPTIONS" && !(await withinLimit(request, env, path))) {
-    const response = replies(request).fail(429, "Too many requests: try again in a minute");
+    const response = replies(request).fail(429, "Give it a minute and try again");
     response.headers.set("Retry-After", "60");
     return response;
   }

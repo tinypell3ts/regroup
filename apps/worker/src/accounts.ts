@@ -25,7 +25,7 @@ export async function handleAccounts(request: Request, env: Env, path: string): 
   const { preflight, reply, fail } = replies(request);
   if (preflight) return preflight;
 
-  if (!env.AUTH_PEPPER || env.AUTH_PEPPER.length < 32) return fail(500, "The server isn't set up for accounts");
+  if (!env.AUTH_PEPPER || env.AUTH_PEPPER.length < 32) return fail(500, "Accounts aren't working right now: try again later");
   const now = Date.now();
 
   if (path === "/auth/sign-up" || path === "/auth/sign-in") {
@@ -33,14 +33,14 @@ export async function handleAccounts(request: Request, env: Env, path: string): 
     const body = await readJson(request);
     const signingUp = path === "/auth/sign-up" ? SignUp.safeParse(body) : undefined;
     const parsed = signingUp ?? Credentials.safeParse(body);
-    if (!parsed.success) return fail(400, "Expected an email and a stretched key");
+    if (!parsed.success) return fail(400, "That doesn't look like an email address");
     const { email, key } = parsed.data;
     const hash = await keyHash(new Uint8Array(fromBase64(key)), env.AUTH_PEPPER);
 
     if (signingUp?.data) {
       // Only people given the sign-up key can make an account.
-      if (!env.SIGNUP_KEY) return fail(403, "Signing up is closed");
-      if (!signupKeyMatches(signingUp.data.signupKey, env.SIGNUP_KEY)) return fail(403, "That sign-up key doesn't work");
+      if (!env.SIGNUP_KEY) return fail(403, "Sign-ups are closed for now");
+      if (!signupKeyMatches(signingUp.data.signupKey, env.SIGNUP_KEY)) return fail(403, "That sign-up code doesn't work");
       const user: User = { id: uuidv7(now), email };
       const spaceId = uuidv7(now);
       const spaceName = signingUp.data.spaceName ?? DEFAULT_SPACE_NAME;
@@ -84,7 +84,7 @@ export async function handleAccounts(request: Request, env: Env, path: string): 
     const expected = path === "/auth/session" ? "GET" : "POST";
     if (request.method !== expected) return fail(405, `Use ${expected}`);
     const token = bearerToken(request.headers.get("Authorization"));
-    if (token === undefined) return fail(401, "Not signed in");
+    if (token === undefined) return fail(401, "You're not signed in");
 
     if (path === "/auth/sign-out") {
       await endSession(env, token);
@@ -92,8 +92,8 @@ export async function handleAccounts(request: Request, env: Env, path: string): 
     }
 
     const session = await findSession(env, token, now);
-    if (session === "expired") return fail(401, "The session has expired: sign in again");
-    if (session === undefined) return fail(401, "Not signed in");
+    if (session === "expired") return fail(401, "You've been signed out: sign in again");
+    if (session === undefined) return fail(401, "You're not signed in");
     return reply(200, session);
   }
 

@@ -90,10 +90,10 @@ export function AccountMenu({ account }: { account: Account }) {
         <DialogContent showCloseButton={false} className="max-w-sm">
           <DialogTitle>Sign out?</DialogTitle>
           <DialogDescription>
-            This device forgets your account and deletes its copy of your spaces. Signing in again brings them back from the server.
+            Your plans stay safe online. This device just forgets them until you sign in again.
             {waiting > 0 && (
               <strong className="mt-2 block font-medium text-destructive">
-                {waiting === 1 ? "1 change hasn't" : `${waiting} changes haven't`} reached the server yet, and will be lost.
+                {waiting === 1 ? "1 change hasn't" : `${waiting} changes haven't`} been saved online yet, and will be lost.
               </strong>
             )}
           </DialogDescription>

@@ -26,7 +26,7 @@ export function Start() {
       syncOtherSpaces(session.spaces.map((space) => space.id));
       if ((await checkSession(session)) === "ended" && live) {
         stopSync();
-        setState({ kind: "signed-out", email: session.user.email, notice: "Your session has ended. Sign in again to keep syncing." });
+        setState({ kind: "signed-out", email: session.user.email, notice: "You've been signed out. Sign in again to keep everything up to date." });
       }
     })().catch((e: unknown) => {
       console.error("starting:", e);

@@ -25,7 +25,7 @@ export async function handleSpaces(request: Request, env: Env, path: string): Pr
   const token = bearerToken(request.headers.get("Authorization"));
   const now = Date.now();
   const session = token === undefined ? undefined : await findSession(env, token, now);
-  if (session === undefined || session === "expired") return fail(401, "Not signed in");
+  if (session === undefined || session === "expired") return fail(401, "You're not signed in");
   const userId = session.user.id;
 
   if (path === "/spaces") {
@@ -42,7 +42,7 @@ export async function handleSpaces(request: Request, env: Env, path: string): Pr
   const spaceId = INVITES_PATH.exec(path)?.[1];
   if (spaceId !== undefined) {
     if (request.method !== "POST") return fail(405, "Use POST");
-    if (!(await isMember(env, spaceId, userId))) return fail(404, "No such space");
+    if (!(await isMember(env, spaceId, userId))) return fail(404, "That space isn't one of yours");
     const code = newInviteCode();
     const invite: Invite = { code, expiresAt: now + INVITE_MS };
     await env.DB.prepare("INSERT INTO invite (code_hash, space_id, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
@@ -54,14 +54,14 @@ export async function handleSpaces(request: Request, env: Env, path: string): Pr
   if (path === "/invites/redeem") {
     if (request.method !== "POST") return fail(405, "Use POST");
     const parsed = Redeem.safeParse(await readJson(request));
-    if (!parsed.success) return fail(400, "Expected an invite code");
+    if (!parsed.success) return fail(400, "That doesn't look like an invite code");
     const hash = await codeHash(parsed.data.code);
     const invite = hash === undefined ? null : await env.DB.prepare(
       "SELECT i.space_id AS spaceId, s.name, i.expires_at AS expiresAt, i.used_at AS usedAt FROM invite i JOIN space s ON s.id = i.space_id WHERE i.code_hash = ?",
     )
       .bind(hash)
       .first<{ spaceId: string; name: string; expiresAt: number; usedAt: number | null }>();
-    if (hash === undefined || invite === null) return fail(404, "No such invite code");
+    if (hash === undefined || invite === null) return fail(404, "We don't recognise that invite code");
     const state = inviteState(invite, now);
     if (state === "used") return fail(410, "That invite code has been used");
     if (state === "expired") return fail(410, "That invite code has expired");

@@ -11,7 +11,7 @@ import { onCommand } from "@/lib/commands";
 // code someone gave you. Both need the server, so both say so when it
 // can't be reached.
 
-const OFFLINE = "Can't reach the server. Check your connection and try again.";
+const OFFLINE = "Can't connect right now. Check your internet and try again.";
 
 function why(failure: unknown): string {
   return failure instanceof AccountError ? `${failure.message}.` : OFFLINE;

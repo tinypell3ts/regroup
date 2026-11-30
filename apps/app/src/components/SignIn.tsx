@@ -38,7 +38,7 @@ export function SignIn({ email: startEmail = "", notice }: Props) {
     } catch (failure) {
       setError(
         !(failure instanceof AccountError)
-          ? "Can't reach the server. Check your connection and try again."
+          ? "Can't connect right now. Check your internet and try again."
           : failure.status === 400
             ? "That doesn't look like an email address."
             : `${failure.message}.`,
@@ -59,7 +59,7 @@ export function SignIn({ email: startEmail = "", notice }: Props) {
       <form onSubmit={submit} className="flex w-full max-w-xs flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1 text-center">
           <h1 className="text-lg font-medium">{signingUp ? "Create your account" : "Sign in to Regroup"}</h1>
-          <p className="text-muted-foreground">{notice ?? (signingUp ? "You need the sign-up key you were given." : "Your plans, on every device.")}</p>
+          <p className="text-muted-foreground">{notice ?? (signingUp ? "You'll need the sign-up code you were given." : "Your plans, on every device.")}</p>
         </div>
 
         <label className="flex flex-col gap-1.5">
@@ -80,7 +80,7 @@ export function SignIn({ email: startEmail = "", notice }: Props) {
         </label>
         {signingUp && (
           <label className="flex flex-col gap-1.5">
-            <span className="text-muted-foreground">Sign-up key</span>
+            <span className="text-muted-foreground">Sign-up code</span>
             <Input
               data-tap
               autoCapitalize="characters"
