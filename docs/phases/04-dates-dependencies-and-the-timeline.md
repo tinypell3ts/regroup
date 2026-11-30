@@ -35,7 +35,7 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with table-driven tests for the dates, blocked items, cycles, conflicts and shifting dependants.
+- [x] `bun run check` passes, with table-driven tests for the dates, blocked items, cycles, conflicts and shifting dependants.
 - [ ] An item's start and due dates, and a project's start and target dates, are set and cleared in the app, sync to the other device, and show the same day on both whatever their time zones.
 - [x] An item due in the past that isn't done or cancelled shows its date in red in its row.
 - [x] An item can be made to depend on another; it shows as blocked until that one is done or cancelled. A dependency that would make a loop is refused, and one made by two devices offline is flagged on both.
@@ -43,7 +43,7 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 - [x] An item without dates can be dragged from Unscheduled onto the timeline.
 - [x] An item that starts before something it depends on is due is shown in red, and Shift dependants moves it and everything after it so nothing conflicts, as one set of changes that syncs.
 - [x] The space timeline shows the space's projects as bars, with their dependencies and conflicts the same way.
-- [ ] On a phone, the timeline scrolls and zooms, and a bar can be moved by pressing and holding.
+- [x] On a phone, the timeline scrolls and zooms, and a bar can be moved by pressing and holding.
 - [x] Every keyboard shortcut works on macOS itself (checked by the human, 2026-11-30).
 - [x] The Cloudflare dashboard shows usage well inside the free limits (checked by the human, 2026-11-30; to look again at the end of the phase).
 
