@@ -5,7 +5,9 @@ import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { WaitingOn } from "@/components/WaitingOn";
 import { useBackButton } from "@/lib/back";
+import { PILL } from "@/lib/pill";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { cn } from "@/lib/utils";
 
 type Props = { project: Project; onOpen: (projectId: string) => void };
 
@@ -27,7 +29,7 @@ export function ProjectLinks({ project, onOpen }: Props) {
   }));
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger data-tap className="flex h-6 items-center gap-2 rounded px-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+      <PopoverTrigger data-tap className={cn(PILL, "text-muted-foreground hover:text-foreground")}>
         <Link2 className="size-4" />
         {count === 0 ? "Waiting on…" : `Waiting on and holding up (${count})`}
         {waiting && <span className="rounded bg-destructive/15 px-1.5 text-xs text-destructive">Waiting</span>}

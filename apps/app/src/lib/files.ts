@@ -82,6 +82,22 @@ export async function addFiles(noteId: string, picked: readonly File[]): Promise
   return problems;
 }
 
+/**
+ * Gives a project a photo: kept on this device and queued to send, its
+ * preview first, as for a note's photo. Says why not, if it can't.
+ */
+export async function setProjectPhoto(projectId: string, photo: File): Promise<string | undefined> {
+  if (photo.size > MAX_FILE_BYTES) return `${photo.name} is too big: files can be up to 25 MB`;
+  if (!isPhoto(photo.type)) return `${photo.name} isn't a photo`;
+  const files = await filesOf();
+  const preview = await makePreview(photo);
+  const previewHash = preview ? await files.keep(preview) : null;
+  const hash = await files.keep(new Uint8Array(await photo.arrayBuffer()));
+  await change((store) => store.setProjectPhoto(projectId, { hash, previewHash }));
+  sendWaitingFiles();
+  return undefined;
+}
+
 // One fetch at a time per space; asked again meanwhile, it's already on it.
 const fetching = new Set<string>();
 

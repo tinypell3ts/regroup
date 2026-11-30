@@ -18,10 +18,10 @@ export function ProjectStatusIcon({ status, className }: { status: string | null
   return <Icon aria-hidden className={cn("size-4 shrink-0", colour, className)} />;
 }
 
-export function ProjectStatusSelect({ status, onChange }: { status: string | null; onChange: (status: ProjectStatus) => void }) {
+export function ProjectStatusSelect({ status, onChange, className }: { status: string | null; onChange: (status: ProjectStatus) => void; className?: string }) {
   return (
     <Select value={shownProjectStatus(status) ?? "planned"} onValueChange={(v) => isProjectStatus(v) && onChange(v)}>
-      <SelectTrigger data-tap size="sm" aria-label="Project status" className="shrink-0 border-transparent">
+      <SelectTrigger data-tap size="sm" aria-label="Project status" className={cn("shrink-0 border-transparent", className)}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">

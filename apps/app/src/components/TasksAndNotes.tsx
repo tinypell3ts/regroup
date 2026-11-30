@@ -3,7 +3,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { change } from "@/lib/change";
 import { isTyping, onCommand, runCommand } from "@/lib/commands";
 import { linkFrom, makeLinkNote } from "@/lib/link-notes";
+import { PILL } from "@/lib/pill";
 import { isMacOS } from "@/lib/platform";
+import { cn } from "@/lib/utils";
 
 export type Tab = "tasks" | "notes";
 
@@ -133,17 +135,20 @@ function usePastedLinks(onLink: (url: string) => void): void {
 
 type Props = { tab: Tab; onTab: (tab: Tab) => void; tasks: ReactNode; notes: ReactNode };
 
+// Tasks and Notes as pill buttons, the one showing filled in.
+const TAB = cn(PILL, "flex-none border-border text-muted-foreground data-active:border-transparent data-active:bg-muted data-active:text-foreground data-active:shadow-none dark:data-active:border-transparent dark:data-active:bg-muted");
+
 // A project's two tabs. Both stay mounted, so the task list hears C even
 // while Notes is showing.
 export function TasksAndNotes({ tab, onTab, tasks, notes }: Props) {
   return (
     <Tabs value={tab} onValueChange={(value) => onTab(value === "notes" ? "notes" : "tasks")} className="gap-3">
       <div className="mx-auto w-full max-w-3xl px-4">
-        <TabsList variant="line">
-          <TabsTrigger data-tap value="tasks" title="Tasks (1)">
+        <TabsList className="h-auto gap-2 bg-transparent p-0">
+          <TabsTrigger data-tap value="tasks" title="Tasks (1)" className={TAB}>
             Tasks
           </TabsTrigger>
-          <TabsTrigger data-tap value="notes" title="Notes (2)">
+          <TabsTrigger data-tap value="notes" title="Notes (2)" className={TAB}>
             Notes
           </TabsTrigger>
         </TabsList>

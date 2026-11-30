@@ -1,8 +1,10 @@
 import type { Project } from "@regroup/core";
-import { ChartGantt, Ellipsis, List, Trash2 } from "lucide-react";
+import { ArrowRight, ChartGantt, Ellipsis, List, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
 import { ProjectLinks } from "@/components/ProjectLinks";
+import { ProjectPhoto } from "@/components/ProjectPhoto";
+import { SharedDoc } from "@/components/SharedDoc";
 import { ProjectTimeline } from "@/components/ProjectTimeline";
 import { InlineText } from "@/components/InlineText";
 import { ItemList } from "@/components/ItemList";
@@ -13,6 +15,9 @@ import { DragSpace, TopBar } from "@/components/TopBar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
+import { useDoc } from "@/lib/doc";
+import { PILL } from "@/lib/pill";
+import { cn } from "@/lib/utils";
 
 type Props = {
   project: Project;
@@ -23,8 +28,9 @@ type Props = {
   onOpenProject: (id: string) => void;
 };
 
-// One project: its title and status in the header, its dates under it,
-// its tasks and notes below, in two tabs.
+// One project, laid out like Linear's: its photo, a large title and its
+// description, its properties as pills (status, dates, what it waits on),
+// then its tasks and notes.
 export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, onOpenProject }: Props) {
   const [tab, setTab] = useTab(project.id, onOpenNote);
   const [mode, setMode] = useState<"list" | "timeline">(savedMode);
@@ -43,16 +49,8 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
   return (
     <div className="flex flex-col gap-4">
       <TopBar>
-        <InlineText
-          key={project.id}
-          aria-label="Project title"
-          value={project.title}
-          placeholder="Untitled project"
-          onSave={(title) => save({ title })}
-          className="w-full max-w-md font-medium pointer-coarse:min-h-12"
-        />
+        <span className="min-w-0 truncate font-medium">{project.title || "Untitled project"}</span>
         <DragSpace />
-        <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} />
         {tab === "tasks" && (
           <button
             type="button"
@@ -82,16 +80,24 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
           </DropdownMenuContent>
         </DropdownMenu>
       </TopBar>
-      <div className="mx-auto w-full max-w-3xl px-4">
-        <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="flex items-center gap-1 text-muted-foreground">
-            Start
-            <DatePicker label="Project start date" placeholder="None" value={project.startDate} notAfter={project.targetDate} onChange={(start_date) => save({ start_date })} />
-          </span>
-          <span className="flex items-center gap-1 text-muted-foreground">
-            Finish by
-            <DatePicker label="Project finish-by date" placeholder="None" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} />
-          </span>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pt-4">
+        <ProjectPhoto project={project} />
+        <InlineText
+          key={project.id}
+          aria-label="Project title"
+          value={project.title}
+          placeholder="Untitled project"
+          onSave={(title) => save({ title })}
+          className="w-full text-2xl font-semibold pointer-coarse:min-h-12"
+        />
+        <Description projectId={project.id} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} className={cn(PILL, "border-border")} />
+          <div className="flex h-8 items-center gap-0.5 rounded-full border bg-background/60 px-1.5 text-sm">
+            <DatePicker label="Project start date" placeholder="Start" value={project.startDate} notAfter={project.targetDate} onChange={(start_date) => save({ start_date })} className="rounded-full" />
+            <ArrowRight className="size-3.5 text-muted-foreground" />
+            <DatePicker label="Project finish-by date" placeholder="Finish by" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} className="rounded-full" />
+          </div>
           <ProjectLinks project={project} onOpen={onOpenProject} />
         </div>
       </div>
@@ -111,6 +117,12 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
       />
     </div>
   );
+}
+
+// What the project is for, in words of its own, shared like a note's.
+function Description({ projectId }: { projectId: string }) {
+  const doc = useDoc(projectId);
+  return <div className="min-h-12">{doc && <SharedDoc key={projectId} doc={doc} label="Description" placeholder="Add a description…" />}</div>;
 }
 
 const MODE_KEY = "regroup.projectMode";
