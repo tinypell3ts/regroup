@@ -659,6 +659,16 @@ export class LocalStore {
     await this.edit("attachment", attachmentId, { deleted_at: new Date(this.now()).toISOString() });
   }
 
+  /** Every preview a device should keep: those of files on notes that aren't deleted. */
+  async previewHashes(): Promise<string[]> {
+    const rows = await this.sql.select(
+      `SELECT DISTINCT attachment.preview_hash FROM attachment
+       JOIN note ON note.id = attachment.note_id AND note.deleted_at IS NULL
+       WHERE attachment.deleted_at IS NULL AND attachment.preview_hash IS NOT NULL ORDER BY attachment.preview_hash`,
+    );
+    return rows.flatMap((row) => (typeof row["preview_hash"] === "string" ? [row["preview_hash"]] : []));
+  }
+
   /** Queues a file kept on this device to send to the server. */
   async queueUpload(hash: string): Promise<void> {
     await this.sql.batch([{ sql: "INSERT INTO file_upload (hash, refused) VALUES (?, NULL) ON CONFLICT (hash) DO NOTHING", params: [hash] }]);

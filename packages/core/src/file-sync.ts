@@ -85,6 +85,27 @@ export class FileSync {
     return bytes;
   }
 
+  /**
+   * Fetches whichever of these files this device hasn't got, so they're
+   * there offline: every note's photo previews, say. Those not on the
+   * server yet are skipped for next time; offline, it stops. Returns how
+   * many arrived.
+   */
+  async fetchMissing(hashes: readonly string[]): Promise<number> {
+    let fetched = 0;
+    for (const hash of hashes) {
+      if (!isFileHash(hash) || (await this.files.has(hash))) continue;
+      try {
+        if ((await this.get(hash)) !== undefined) fetched++;
+      } catch (failure) {
+        // Damaged on the way: the next attempt fetches it again.
+        if (failure instanceof Error && failure.message === "the file arrived damaged") continue;
+        break;
+      }
+    }
+    return fetched;
+  }
+
   private async sendOnce(): Promise<void> {
     for (const { hash, refused } of await this.store.waitingUploads()) {
       if (refused !== null) continue;

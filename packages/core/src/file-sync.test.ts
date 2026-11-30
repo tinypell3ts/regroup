@@ -34,7 +34,7 @@ function setup() {
 const bytesOf = (text: string) => new TextEncoder().encode(text) as Uint8Array<ArrayBuffer>;
 
 async function deviceWith(files: LocalFiles, server: FileServer) {
-  const store = await LocalStore.open(bunSql(), { spaceId: "space-1", userId: "user_a" });
+  const store = await LocalStore.open(bunSql(), { spaceId: "0193f6c2-7a1e-7c3d-9f00-000000000001", userId: "user_a" });
   return { store, sync: new FileSync(store, files, server) };
 }
 
@@ -130,5 +130,42 @@ describe("FileSync", () => {
     stored.set(damaged, bytesOf("not what it says"));
     await expect(otherSync.get(damaged)).rejects.toThrow("the file arrived damaged");
     await expect(otherSync.get("../secret")).rejects.toThrow("not a file's hash");
+  });
+});
+
+describe("fetching what's missing", () => {
+  test("fetches only what this device hasn't got, skips what isn't sent yet, and keeps going past damage", async () => {
+    const { files, server, stored, kept } = setup();
+    const { sync } = await deviceWith(files, server);
+    const have = await sync.keep(bytesOf("already here"));
+    const there = await hashOf(bytesOf("on the server"));
+    stored.set(there, bytesOf("on the server"));
+    const damaged = "e".repeat(64);
+    stored.set(damaged, bytesOf("not what it says"));
+    const notYet = "f".repeat(64);
+    expect(await sync.fetchMissing([have, damaged, notYet, there, "nope"])).toBe(1);
+    expect(kept.has(there)).toBe(true);
+    expect(kept.has(damaged)).toBe(false);
+  });
+
+  test("offline, it stops and tries again next time", async () => {
+    const { files } = setup();
+    const offline: FileServer = { upload: async () => {}, download: async () => Promise.reject(new TypeError("Load failed")) };
+    const { sync } = await deviceWith(files, offline);
+    expect(await sync.fetchMissing(["a".repeat(64), "b".repeat(64)])).toBe(0);
+  });
+
+  test("every live note's photo previews, and no others", async () => {
+    const { store } = await deviceWith(setup().files, setup().server);
+    const kept = await store.addNote(null, { title: "Venue" });
+    const binned = await store.addNote(null, { title: "Old" });
+    const photo = { hash: "a".repeat(64), name: "barn.jpg", mime: "image/jpeg", size: 10, previewHash: "b".repeat(64) };
+    await store.attach(kept, photo);
+    await store.attach(kept, { hash: "c".repeat(64), name: "contract.pdf", mime: "application/pdf", size: 10 });
+    const removed = await store.attach(kept, { ...photo, hash: "d".repeat(64), previewHash: "e".repeat(64) });
+    await store.detach(removed);
+    await store.attach(binned, { ...photo, hash: "f".repeat(64), previewHash: "9".repeat(64) });
+    await store.remove("note", binned);
+    expect(await store.previewHashes()).toEqual(["b".repeat(64)]);
   });
 });

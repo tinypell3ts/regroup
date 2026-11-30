@@ -17,6 +17,24 @@ export function wontStore(used: number, size: number): "too_big" | "space_full" 
   return undefined;
 }
 
+/** How big a photo's preview is on its longer side, in pixels: sharp on a card, small to fetch. */
+export const PREVIEW_PIXELS = 480;
+
+/**
+ * A preview's size for a photo of `width` by `height`: the same shape,
+ * no longer than `PREVIEW_PIXELS` on either side, never larger than the
+ * photo, and at least a pixel each way.
+ */
+export function previewSize(width: number, height: number, longest = PREVIEW_PIXELS): { width: number; height: number } {
+  const scale = Math.min(1, longest / Math.max(width, height, 1));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
+/** Whether a file's type is a photo the device can make a preview of. */
+export function isPhoto(mime: string): boolean {
+  return /^image\/(jpeg|png|webp|gif|heic|heif|avif|bmp)$/.test(mime);
+}
+
 /** Where a space's file is kept in R2: under its space, by its hash. */
 export function fileKey(spaceId: string, hash: string): string {
   return `spaces/${spaceId}/files/${hash}`;

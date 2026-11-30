@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_FILE_BYTES, MAX_SPACE_BYTES, fileKey, isFileHash, wontStore } from "./files";
+import { MAX_FILE_BYTES, MAX_SPACE_BYTES, fileKey, isFileHash, isPhoto, previewSize, wontStore } from "./files";
 
 describe("isFileHash", () => {
   test.each([
@@ -33,4 +33,30 @@ describe("wontStore", () => {
 
 test("a file's key is under its space, by its hash", () => {
   expect(fileKey("space-1", "a".repeat(64))).toBe(`spaces/space-1/files/${"a".repeat(64)}`);
+});
+
+describe("previewSize", () => {
+  test.each([
+    ["a landscape photo", 4032, 3024, { width: 480, height: 360 }],
+    ["a portrait photo", 3024, 4032, { width: 360, height: 480 }],
+    ["a square", 1000, 1000, { width: 480, height: 480 }],
+    ["a small picture stays its size", 300, 200, { width: 300, height: 200 }],
+    ["a long, thin screenshot keeps at least a pixel", 10000, 5, { width: 480, height: 1 }],
+    ["nothing at all", 0, 0, { width: 1, height: 1 }],
+  ])("%s", (_name, width, height, expected) => {
+    expect(previewSize(width, height)).toEqual(expected);
+  });
+});
+
+describe("isPhoto", () => {
+  test.each([
+    ["image/jpeg", true],
+    ["image/heic", true],
+    ["image/png", true],
+    ["image/svg+xml", false],
+    ["application/pdf", false],
+    ["", false],
+  ])("%s: %p", (mime, expected) => {
+    expect(isPhoto(mime)).toBe(expected);
+  });
 });
