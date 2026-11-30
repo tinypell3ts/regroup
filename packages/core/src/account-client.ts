@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PBKDF2_ROUNDS, SessionInfo, SignedIn, credentials } from "./auth";
 import { LinkPreview } from "./link";
+import type { Profile } from "./people";
 import { Invite, Members, Space, Spaces, type Member } from "./spaces";
 
 // The device's side of the Worker's account endpoints, and of reading a
@@ -87,6 +88,27 @@ export class AccountClient {
     return this.getBytes(token, this.filePath(spaceId, hash));
   }
 
+  /** Sets your name, or clears it with null. */
+  async setName(token: string, name: string | null): Promise<void> {
+    const profile: Profile = { name };
+    await this.call("PUT", "/me/profile", { token, body: profile });
+  }
+
+  /** Makes this small square photo yours, sent under the hash of its content. */
+  async setPhoto(token: string, hash: string, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
+    await this.putBytes(token, `/me/photo/${encodeURIComponent(hash)}`, bytes);
+  }
+
+  /** Takes your photo away, back to your initials. */
+  async removePhoto(token: string): Promise<void> {
+    await this.call("DELETE", "/me/photo", { token });
+  }
+
+  /** Someone's photo, by its hash, or undefined if it's no longer theirs. */
+  async personPhoto(token: string, userId: string, hash: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+    return this.getBytes(token, `/people/${encodeURIComponent(userId)}/photo/${encodeURIComponent(hash)}`);
+  }
+
   private filePath(spaceId: string, hash: string): string {
     return `/spaces/${encodeURIComponent(spaceId)}/files/${encodeURIComponent(hash)}`;
   }
@@ -108,7 +130,7 @@ export class AccountClient {
     return new Uint8Array(await response.arrayBuffer());
   }
 
-  private async call(method: "GET" | "POST", path: string, { body, token }: { body?: unknown; token?: string }): Promise<unknown> {
+  private async call(method: "GET" | "POST" | "PUT" | "DELETE", path: string, { body, token }: { body?: unknown; token?: string }): Promise<unknown> {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (token !== undefined) headers["Authorization"] = `Bearer ${token}`;

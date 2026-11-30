@@ -25,7 +25,7 @@ export function replies(request: Request): Replies {
       ? {
           "Access-Control-Allow-Origin": origin,
           "Access-Control-Allow-Headers": "Authorization, Content-Type",
-          "Access-Control-Allow-Methods": "GET, POST, PUT",
+          "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE",
           "Access-Control-Max-Age": "86400",
           Vary: "Origin",
         }

@@ -79,7 +79,9 @@ describe("DeviceStore", () => {
     await device.setMembers("me", [{ id: "user-1", email: "andy@example.com" }]);
     expect((await device.members("us")).map((m) => m.email)).toEqual(["andy@example.com", "lily@example.com"]);
     await device.setMembers("us", [{ id: "user-1", email: "andy@example.com" }]);
-    expect(await device.members("us")).toEqual([{ id: "user-1", email: "andy@example.com" }]);
+    expect(await device.members("us")).toEqual([{ id: "user-1", email: "andy@example.com", name: null, photoHash: null }]);
+    await device.setMembers("us", [{ id: "user-1", email: "andy@example.com", name: "Andy", photoHash: "ab".repeat(32) }]);
+    expect(await device.members("us")).toEqual([{ id: "user-1", email: "andy@example.com", name: "Andy", photoHash: "ab".repeat(32) }]);
     await device.clear();
     expect(await device.members("me")).toEqual([]);
   });

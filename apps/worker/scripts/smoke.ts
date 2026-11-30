@@ -329,6 +329,33 @@ await signUpAs(locked, "correct horse battery");
 for (let i = 0; i < 10; i++) await post("/auth/sign-in", { email: locked, key: toBase64(crypto.getRandomValues(new Uint8Array(32))) });
 check("stops signing in after 10 wrong passwords", (await post("/auth/sign-in", await credentials(locked, "correct horse battery"))).status === 429);
 
+// Names and photos belong to the account, and show to whoever shares a space with it.
+const alexId = alexSignedIn?.user.id ?? "";
+const putJson = (path: string, body: unknown, withToken: string) =>
+  fetch(`${http}${path}`, { method: "PUT", headers: { "Content-Type": "application/json", ...auth(withToken) }, body: JSON.stringify(body) });
+check("won't set a name without a session", (await fetch(`${http}/me/profile`, { method: "PUT", body: JSON.stringify({ name: "Sam" }) })).status === 401);
+check("refuses a name that's too long", (await putJson("/me/profile", { name: "x".repeat(61) }, sam)).status === 400);
+check("sets a name", (await putJson("/me/profile", { name: "  Sam " }, sam)).status === 200);
+const portrait = new TextEncoder().encode(`A small square photo, ${Bun.randomUUIDv7()}`);
+const portraitHash = await sha256(portrait);
+const putPhoto = (hash: string, body: Uint8Array<ArrayBuffer>, withToken: string) => fetch(`${http}/me/photo/${hash}`, { method: "PUT", body, headers: auth(withToken) });
+check("refuses a photo that isn't what its hash says", (await putPhoto("0".repeat(64), portrait, sam)).status === 400);
+check("refuses a photo over 200 KB", (await putPhoto(portraitHash, new Uint8Array(200_001), sam)).status === 413);
+check("sets a photo", (await putPhoto(portraitHash, portrait, sam)).status === 201);
+const seen = Members.safeParse(await (await get(`/spaces/${home}/members`, alex)).json()).data?.members.find((m) => m.id === samId);
+check("lists a member's name and photo to the others in the space", seen?.name === "Sam" && seen.photoHash === portraitHash);
+const photoOf = (owner: string, hash: string, withToken: string) => fetch(`${http}/people/${owner}/photo/${hash}`, { headers: auth(withToken) });
+const photo = await photoOf(samId, portraitHash, alex);
+check("returns the photo to someone in a space with them", photo.status === 200 && (await sha256(new Uint8Array(await photo.arrayBuffer()))) === portraitHash);
+const outsiderUp = SignedIn.safeParse(await (await signUpAs(`smoke-${Bun.randomUUIDv7()}@example.com`, "correct horse battery")).json()).data;
+check("won't return a photo to someone who shares no space with them", (await photoOf(samId, portraitHash, outsiderUp?.token ?? "")).status === 404);
+check("won't return a photo that isn't theirs", (await photoOf(alexId, portraitHash, sam)).status === 404);
+check("takes a photo away", (await fetch(`${http}/me/photo`, { method: "DELETE", headers: auth(sam) })).status === 200);
+check("and no longer returns it", (await photoOf(samId, portraitHash, alex)).status === 404);
+await putJson("/me/profile", { name: "" }, sam);
+const unnamed = Members.safeParse(await (await get(`/spaces/${home}/members`, alex)).json()).data?.members.find((m) => m.id === samId);
+check("clears a name set to nothing", unnamed?.name === null && unnamed.photoHash === null);
+
 // An open connection ends with its session: once the last check is old
 // enough, its next edit finds the session gone and the server closes it.
 const later = SignedIn.safeParse(await (await post("/auth/sign-in", await credentials(email, "correct horse battery"))).json()).data;

@@ -18,8 +18,13 @@ export type SignUp = z.infer<typeof SignUp>;
 export const Spaces = z.object({ spaces: z.array(Space) });
 export type Spaces = z.infer<typeof Spaces>;
 
-/** Someone in a space, as the others see them: by their email. */
-export const Member = z.object({ id: z.string(), email: z.string() });
+/** Someone in a space, as the others see them: their email, and their own name and photo if they've set them. */
+export const Member = z.object({
+  id: z.string(),
+  email: z.string(),
+  name: z.string().nullable().optional(),
+  photoHash: z.string().nullable().optional(),
+});
 export type Member = z.infer<typeof Member>;
 
 export const Members = z.object({ members: z.array(Member) });

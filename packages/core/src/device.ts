@@ -21,12 +21,19 @@ export const DEVICE_MIGRATIONS: readonly (readonly string[])[] = [
     // Who's in each space, so comments can say who wrote them offline.
     `CREATE TABLE member (space_id TEXT NOT NULL, user_id TEXT NOT NULL, email TEXT NOT NULL, PRIMARY KEY (space_id, user_id))`,
   ],
+  [
+    // Their own names and photos, as each space's members list last said.
+    `ALTER TABLE member ADD COLUMN name TEXT`,
+    `ALTER TABLE member ADD COLUMN photo_hash TEXT`,
+  ],
 ];
 
 const AccountRow = z.object({ user_id: z.string(), email: z.string() });
 const SpaceRow = z.object({ id: z.string(), name: z.string() });
 const SettingRow = z.object({ value: z.string() });
-const MemberRow = z.object({ user_id: z.string(), email: z.string() }).transform((r): Member => ({ id: r.user_id, email: r.email }));
+const MemberRow = z
+  .object({ user_id: z.string(), email: z.string(), name: z.string().nullable(), photo_hash: z.string().nullable() })
+  .transform((r): Member => ({ id: r.user_id, email: r.email, name: r.name, photoHash: r.photo_hash }));
 
 export class DeviceStore {
   private constructor(private readonly sql: Sql) {}
@@ -83,7 +90,7 @@ export class DeviceStore {
 
   /** Who's in a space, as last heard from the server. */
   async members(spaceId: string): Promise<Member[]> {
-    const rows = await this.sql.select("SELECT user_id, email FROM member WHERE space_id = ? ORDER BY email", [spaceId]);
+    const rows = await this.sql.select("SELECT user_id, email, name, photo_hash FROM member WHERE space_id = ? ORDER BY email", [spaceId]);
     return rows.map((row) => MemberRow.parse(row));
   }
 
@@ -91,7 +98,10 @@ export class DeviceStore {
   async setMembers(spaceId: string, members: readonly Member[]): Promise<void> {
     await this.sql.batch([
       { sql: "DELETE FROM member WHERE space_id = ?", params: [spaceId] },
-      ...members.map((m) => ({ sql: "INSERT INTO member (space_id, user_id, email) VALUES (?, ?, ?)", params: [spaceId, m.id, m.email] })),
+      ...members.map((m) => ({
+        sql: "INSERT INTO member (space_id, user_id, email, name, photo_hash) VALUES (?, ?, ?, ?, ?)",
+        params: [spaceId, m.id, m.email, m.name ?? null, m.photoHash ?? null],
+      })),
     ]);
   }
 

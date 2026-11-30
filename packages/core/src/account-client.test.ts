@@ -115,6 +115,34 @@ describe("AccountClient", () => {
     expect(await new AccountClient("http://w", server(404, { error: "There's no such file" }).fetch).downloadFile(token, "space-1", "a".repeat(64))).toBeUndefined();
   });
 
+  test("sets your name, and takes it away", async () => {
+    const { fetch, sent } = server(200);
+    await new AccountClient("http://w", fetch).setName(token, "Andy");
+    await new AccountClient("http://w", fetch).setName(token, null);
+    expect(sent.map((s) => [s.url, s.method, s.body])).toEqual([
+      ["http://w/me/profile", "PUT", { name: "Andy" }],
+      ["http://w/me/profile", "PUT", { name: null }],
+    ]);
+  });
+
+  test("sets, fetches and removes a photo by its hash", async () => {
+    const hash = "b".repeat(64);
+    const sent: { url: string; method: string | undefined }[] = [];
+    const fetch: Fetch = async (url, init) => {
+      sent.push({ url, method: init.method });
+      return new Response(init.method === "GET" ? new Uint8Array([7]) : null, { status: 200 });
+    };
+    const client = new AccountClient("http://w", fetch);
+    await client.setPhoto(token, hash, new Uint8Array([7]));
+    expect(await client.personPhoto(token, "user-2", hash)).toEqual(new Uint8Array([7]));
+    await client.removePhoto(token);
+    expect(sent).toEqual([
+      { url: `http://w/me/photo/${hash}`, method: "PUT" },
+      { url: `http://w/people/user-2/photo/${hash}`, method: "GET" },
+      { url: "http://w/me/photo", method: "DELETE" },
+    ]);
+  });
+
   test("joins a space with a code", async () => {
     const { fetch, sent } = server(200, { id: "space-1", name: "Us" });
     expect(await new AccountClient("http://w", fetch).redeem(token, "abcde fghjk")).toEqual({ id: "space-1", name: "Us" });

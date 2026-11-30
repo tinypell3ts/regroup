@@ -3,6 +3,7 @@ import { handleAccounts } from "./accounts";
 import { replies } from "./http";
 import { findSession } from "./sessions";
 import { SESSION_HEADER, SPACE_ID_HEADER, USER_ID_HEADER } from "./space";
+import { handlePeople } from "./people";
 import { handleSpaces, isMember } from "./spaces";
 import { tidy } from "./tidy";
 
@@ -54,6 +55,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   const spaceId = SYNC_PATH.exec(path)?.[1];
   if (spaceId === undefined) {
     if (path === "/spaces" || path.startsWith("/spaces/") || path.startsWith("/invites/")) return handleSpaces(request, env, path);
+    if (path.startsWith("/me/") || path.startsWith("/people/")) return handlePeople(request, env, path);
     return new Response("Not found", { status: 404 });
   }
   if (request.headers.get("Upgrade") !== "websocket") {

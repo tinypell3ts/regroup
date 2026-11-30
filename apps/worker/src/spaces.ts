@@ -52,7 +52,7 @@ export async function handleSpaces(request: Request, env: Env, path: string): Pr
   if (membersOf !== undefined) {
     if (request.method !== "GET") return fail(405, "Use GET");
     if (!(await isMember(env, membersOf, userId))) return fail(404, "That space isn't one of yours");
-    const { results } = await env.DB.prepare("SELECT u.id, u.email FROM member m JOIN user u ON u.id = m.user_id WHERE m.space_id = ? ORDER BY m.joined_at, u.id")
+    const { results } = await env.DB.prepare("SELECT u.id, u.email, u.name, u.photo_hash AS photoHash FROM member m JOIN user u ON u.id = m.user_id WHERE m.space_id = ? ORDER BY m.joined_at, u.id")
       .bind(membersOf)
       .all<Member>();
     const members: Members = { members: results };

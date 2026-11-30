@@ -1,6 +1,6 @@
 # 0024. Keep a name and photo with each account
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 
 ## Context
@@ -16,7 +16,7 @@ A person isn't part of any one space: Andy is the same Andy in "Us" and in "Me".
 - **Who can see it**: the members list each space already gives its members (`GET /spaces/:id/members`) carries each member's name and photo hash; a photo is returned only to someone who shares a space with its owner (`GET /people/:id/photo`).
 - **Each device keeps what it was last told**, beside the members it already keeps, and keeps photos by hash like a space's files, so names and photos show offline.
 - **Without them**, people show as now: initials on a colour of their own and the start of their email.
-- An old photo is cleared from R2 by the daily tidy-up once no account names it.
+- **A photo is cleared from R2 as soon as it's replaced or removed**, unless another account has the same one, so photos need nothing from the daily tidy-up.
 
 ## Alternatives considered
 
@@ -30,4 +30,4 @@ A person isn't part of any one space: Andy is the same Andy in "Us" and in "Me".
 - The Worker gains a profile endpoint and a photo endpoint, with the same membership check as every other request; the smoke script covers both.
 - Changing your name or photo needs a connection; a device offline keeps showing the last one.
 - The members list a device keeps grows by two fields; older devices ignore them.
-- The tidy-up has one more kind of file to clear.
+- Photos live under `people/` in R2, apart from spaces' files under `spaces/`, which is all the tidy-up ever clears.
