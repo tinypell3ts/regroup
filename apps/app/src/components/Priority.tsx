@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 // As stored (PRIORITIES in core): 0 is no priority, then 1 (urgent) to 4 (low).
 export const priorities: readonly { value: number; label: string; Icon: LucideIcon; className: string }[] = [
-  { value: 0, label: "No priority", Icon: Minus, className: "text-muted-foreground" },
+  { value: 0, label: "None", Icon: Minus, className: "text-muted-foreground" },
   { value: 1, label: "Urgent", Icon: OctagonAlert, className: "text-[var(--danger)]" },
   { value: 2, label: "High", Icon: SignalHigh, className: "text-foreground" },
   { value: 3, label: "Medium", Icon: SignalMedium, className: "text-foreground" },

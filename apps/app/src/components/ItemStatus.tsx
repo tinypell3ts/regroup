@@ -4,9 +4,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from "@/lib/utils";
 
 export const itemStatuses: Record<ItemStatus, { label: string; Icon: LucideIcon; className: string }> = {
-  backlog: { label: "Backlog", Icon: CircleDashed, className: "text-muted-foreground" },
-  todo: { label: "Todo", Icon: Circle, className: "text-foreground" },
-  in_progress: { label: "In Progress", Icon: CircleDot, className: "text-[var(--warning)]" },
+  backlog: { label: "Someday", Icon: CircleDashed, className: "text-muted-foreground" },
+  todo: { label: "To do", Icon: Circle, className: "text-foreground" },
+  in_progress: { label: "Doing", Icon: CircleDot, className: "text-[var(--warning)]" },
   done: { label: "Done", Icon: CircleCheck, className: "text-primary" },
 };
 

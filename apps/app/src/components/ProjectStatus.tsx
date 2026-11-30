@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 
 export const projectStatuses: Record<ProjectStatus, { label: string; Icon: LucideIcon; className: string }> = {
   planned: { label: "Planned", Icon: CircleDashed, className: "text-muted-foreground" },
-  in_progress: { label: "In Progress", Icon: CircleDot, className: "text-[var(--warning)]" },
+  in_progress: { label: "Underway", Icon: CircleDot, className: "text-[var(--warning)]" },
   paused: { label: "Paused", Icon: CirclePause, className: "text-muted-foreground" },
-  completed: { label: "Completed", Icon: CircleCheck, className: "text-primary" },
+  completed: { label: "Done", Icon: CircleCheck, className: "text-primary" },
 };
 
 export const isProjectStatus = (value: string | null): value is ProjectStatus =>
