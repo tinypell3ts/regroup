@@ -21,7 +21,7 @@ British English throughout: colour, bin, organise.
 | **Section** | `note_section`: a group of a project's notes, such as Cake or Planning permission ([ADR-0011](adrs/0011-sort-notes-into-sections.md)) | New section, Delete section, Move up, Move down |
 | **Unsorted** | notes in no section (`section_id` null) | "New notes land here."; an empty section: "Drag notes here." |
 | **Files** | a note's attachments: photos and other files | Add files, Take a photo, Remove; "Not saved online yet"; "… isn't here yet: it arrives once it's saved online."; "Nothing on this device opens …" |
-| **Comments** | `comment` rows on a task or note | Write a comment, Send, Edit, Delete, Save, Cancel; "You", "just now, edited"; someone else by the start of their email |
+| **Comments** | `comment` rows on a task or note | "Leave a comment…", Send, Edit, Delete, Save, Cancel; "You", "just now, edited"; someone else by the start of their email, and everyone by their initials in a circle of their own colour |
 | **New comments** | others' comments newer than the latest seen on this device (`unseen`) | a dot on a task's row or a note's card |
 | **Reactions** | `reaction` rows: 👍 ❤️ 😂 🎉 👀 🙏 | Add a reaction; "🎉 2, yours" |
 | **Link** | a note's `link_url`, shown with its page's title and picture (`link_title`, `link_image`), or its address | Paste or drag a link in to make a note |

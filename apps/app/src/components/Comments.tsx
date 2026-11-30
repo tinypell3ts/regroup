@@ -1,8 +1,10 @@
 import type { Comment, Commentable, Member } from "@regroup/core";
-import { Send } from "lucide-react";
+import { ArrowUp, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
+import { Avatar } from "@/components/Avatar";
 import { Reactions } from "@/components/Reactions";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
 import { useMembers } from "@/lib/account";
 import { change } from "@/lib/change";
@@ -15,9 +17,10 @@ import { useStoreQuery } from "@/lib/use-store-query";
 
 type Props = { ownerType: Commentable; ownerId: string };
 
-// A task's or note's comments, oldest first, each with who wrote it and
-// when, its links clickable; a box to write another; your own can be
-// edited and deleted. Enter sends and Shift+Enter starts a new line, but
+// A task's or note's comments, oldest first, each a card with who wrote
+// it (their initials in a circle of their own colour) and when, its links
+// clickable; a box to write another; your own can be edited and deleted
+// from its menu. Enter sends and Shift+Enter starts a new line, but
 // on a phone, where there's no Shift, Enter is a new line and Send sends.
 export function Comments({ ownerType, ownerId }: Props) {
   const comments = useStoreQuery((store) => store.comments(ownerType, ownerId), [ownerType, ownerId]) ?? [];
@@ -43,14 +46,20 @@ export function Comments({ ownerType, ownerId }: Props) {
       {comments.length > 0 && (
         <ul className="flex flex-col gap-3">
           {comments.map((comment) => (
-            <CommentRow key={comment.id} comment={comment} writer={writerOf(comment, members, me)} mine={comment.writtenBy === me} />
+            <CommentRow
+              key={comment.id}
+              comment={comment}
+              writer={writerOf(comment, members, me)}
+              email={members.find((m) => m.id === comment.writtenBy)?.email}
+              mine={comment.writtenBy === me}
+            />
           ))}
         </ul>
       )}
-      <div className="flex items-end gap-2">
+      <div className="flex flex-col rounded-lg border bg-card focus-within:border-ring">
         <Textarea
-          aria-label="Write a comment"
-          placeholder="Write a comment"
+          aria-label="Leave a comment"
+          placeholder="Leave a comment…"
           value={draft}
           rows={1}
           onChange={(e) => setDraft(e.target.value)}
@@ -64,17 +73,27 @@ export function Comments({ ownerType, ownerId }: Props) {
               send();
             }
           }}
-          className="max-h-40 min-h-9 resize-none"
+          className="max-h-40 min-h-16 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
-        <Button data-tap size="icon" aria-label="Send" title="Send" disabled={draft.trim() === ""} onClick={send}>
-          <Send />
+        <Button
+          data-tap
+          size="icon-sm"
+          aria-label="Send"
+          title="Send"
+          disabled={draft.trim() === ""}
+          onClick={send}
+          className="m-2 mt-0 self-end rounded-full"
+        >
+          <ArrowUp />
         </Button>
       </div>
     </section>
   );
 }
 
-function CommentRow({ comment, writer, mine }: { comment: Comment; writer: string; mine: boolean }) {
+type RowProps = { comment: Comment; writer: string; email: string | undefined; mine: boolean };
+
+function CommentRow({ comment, writer, email, mine }: RowProps) {
   const [editing, setEditing] = useState<string>();
   const edited = comment.changedAt !== null && comment.writtenAt !== null && comment.changedAt > comment.writtenAt;
   const save = () => {
@@ -84,22 +103,30 @@ function CommentRow({ comment, writer, mine }: { comment: Comment; writer: strin
   };
 
   return (
-    <li className="flex flex-col gap-1">
-      <div className="flex items-baseline gap-2 text-muted-foreground">
+    <li className="flex flex-col gap-2 rounded-lg border bg-card p-3">
+      <div className="flex items-center gap-2 text-muted-foreground">
+        <Avatar id={comment.writtenBy ?? comment.id} email={email} />
         <span className="font-medium text-foreground">{writer}</span>
         <span className="text-xs">
           {comment.writtenAt ? ago(comment.writtenAt) : ""}
           {edited ? ", edited" : ""}
         </span>
         {mine && editing === undefined && (
-          <span className="ml-auto flex gap-1 text-xs">
-            <button type="button" data-tap onClick={() => setEditing(comment.body)} className="rounded px-1 hover:bg-muted hover:text-foreground">
-              Edit
-            </button>
-            <button type="button" data-tap onClick={() => void change((store) => store.deleteComment(comment.id))} className="rounded px-1 hover:bg-muted hover:text-destructive">
-              Delete
-            </button>
-          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger data-tap aria-label="Comment actions" className="ml-auto grid size-6 place-items-center rounded hover:bg-muted hover:text-foreground">
+              <Ellipsis className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setEditing(comment.body)}>
+                <Pencil />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem variant="destructive" onSelect={() => void change((store) => store.deleteComment(comment.id))}>
+                <Trash2 />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
       {editing === undefined ? (
