@@ -2,7 +2,7 @@ import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSens
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { moveTo, placeAt, type Project } from "@regroup/core";
-import { ChartGantt, Inbox, Plus, Search, Trash2 } from "lucide-react";
+import { ChartGantt, Inbox, Plus, Search, Trash2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccountMenu, type Account } from "@/components/AccountMenu";
 import { ProjectMenu } from "@/components/ProjectMenu";
@@ -111,6 +111,16 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
         </div>
       </SidebarHeader>
       <SidebarContent>
+        <SidebarGroup>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton data-tap isActive={view.kind === "me"} onClick={() => select({ kind: "me" })}>
+                <UserRound />
+                <span>Me</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
         <SidebarGroup>
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
           <SidebarGroupAction data-tap title="New project" onClick={() => setNaming(true)}>

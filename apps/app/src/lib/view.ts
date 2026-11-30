@@ -1,5 +1,5 @@
 // What the main area shows.
-export type View = { kind: "project"; id: string } | { kind: "no-project" } | { kind: "trash" } | { kind: "timeline" };
+export type View = { kind: "me" } | { kind: "project"; id: string } | { kind: "no-project" } | { kind: "trash" } | { kind: "timeline" };
 
 // A task or note open over the main area.
 export type Opened = { kind: "item"; id: string } | { kind: "note"; id: string };

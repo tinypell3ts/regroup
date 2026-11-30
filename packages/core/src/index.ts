@@ -92,6 +92,7 @@ export { DEVICE_MIGRATIONS, DeviceStore } from "./device";
 export { MAX_NAME, MAX_PHOTO_BYTES, PHOTO_PIXELS, PersonName, Profile, nameOf, photoKey, photoSquare } from "./people";
 export { AccountClient, AccountError, type Fetch } from "./account-client";
 export { StoredDate, addDays, daysBetween, isDate, isOverdue, localToday } from "./dates";
+export { WEEK_DAYS, dueGroupOf, dueGroups, type DueGroup } from "./due";
 export {
   conflicts,
   resolveConflicts,

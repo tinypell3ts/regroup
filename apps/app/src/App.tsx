@@ -5,6 +5,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { BackButton } from "@/components/BackButton";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
+import { MeView } from "@/components/MeView";
 import { NoProjectView } from "@/components/NoProjectView";
 import { NoteDetail } from "@/components/NoteDetail";
 import { ProfileDialog } from "@/components/ProfileDialog";
@@ -25,7 +26,7 @@ import { openOn, sameView, type Opened, type View } from "@/lib/view";
 
 export function App({ account }: { account: Account }) {
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
-  // Until you pick something, or once the project you picked is deleted, the first project is shown.
+  // Until you pick something, or once the project you picked is deleted, Me is shown.
   const [picked, setPicked] = useState<View>();
   const pickedProject = picked?.kind === "project" ? projects.find((p) => p.id === picked.id) : undefined;
   // A project just made isn't in the list until the query runs again, so
@@ -33,8 +34,7 @@ export function App({ account }: { account: Account }) {
   const seen = useRef(new Set<string>());
   for (const p of projects) seen.current.add(p.id);
   const pickedGone = picked?.kind === "project" && !pickedProject && seen.current.has(picked.id);
-  const first = projects[0];
-  const view: View = picked && !pickedGone ? picked : first ? { kind: "project", id: first.id } : { kind: "no-project" };
+  const view: View = picked && !pickedGone ? picked : { kind: "me" };
   const project = view.kind === "project" ? projects.find((p) => p.id === view.id) : undefined;
   // The tasks and notes opened one from another, the latest filling the
   // main area, with the page they started from kept behind them.
@@ -196,7 +196,9 @@ export function App({ account }: { account: Account }) {
           )}
           {/* Kept behind an open task or note, so its tabs, list and timeline are as you left them. */}
           <div className={cn("flex min-w-0 flex-1 flex-col", pageOpen && "hidden")}>
-            {view.kind === "trash" ? (
+            {view.kind === "me" ? (
+              <MeView onOpen={setOpenItem} />
+            ) : view.kind === "trash" ? (
               <TrashView />
             ) : view.kind === "timeline" ? (
               <SpaceTimeline onOpen={(id) => select({ kind: "project", id })} />

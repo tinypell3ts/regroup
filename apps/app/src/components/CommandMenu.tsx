@@ -199,6 +199,10 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
             {/* Only once something's typed, so the menu starts short. */}
             {search.trim() !== "" && <Found projects={projects} onFind={(found, projectId) => choose(() => onFind(found, projectId))} />}
             <CommandGroup heading="Go to">
+              <CommandItem onSelect={() => go({ kind: "me" })}>
+                <UserRound />
+                Me
+              </CommandItem>
               {projects.map((project) => (
                 <CommandItem key={project.id} value={`${project.title ?? ""} ${project.id}`} onSelect={() => go({ kind: "project", id: project.id })}>
                   <ProjectStatusIcon status={project.status} />
