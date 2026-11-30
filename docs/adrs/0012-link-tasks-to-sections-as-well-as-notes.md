@@ -12,7 +12,7 @@ Tasks and notes connect through links ([ADR-0010](0010-keep-everything-that-isnt
 - **A task links to sections as well as to notes**, through a second link table, `section_item` (a section and a task), next to `note_item`.
 - A linked section is live: the task shows whatever notes are in it now, including ones added or moved there later.
 - A task's panel lists its sections, each with its notes, then the notes linked one by one.
-- Deleting a section leaves its links in place, unseen, so restoring it brings them back; deleting a task or note works the same way.
+- Deleting a section, task or note leaves its links in place, unseen; a task or note restored from the Bin comes back with its links.
 
 ## Alternatives considered
 

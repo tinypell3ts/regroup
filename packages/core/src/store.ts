@@ -47,6 +47,7 @@ export const SYNCED_FIELDS = {
   note_section: ["project_id", "name", "sort_key", "deleted_at"],
   // A note linked to a task, as a link table.
   note_item: ["note_id", "item_id", "deleted_at"],
+  section_item: ["section_id", "item_id", "deleted_at"],
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
@@ -111,7 +112,7 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE INDEX project_dependency_by_blocked ON project_dependency (blocked_id, blocker_id)`,
     `CREATE INDEX project_dependency_by_blocker ON project_dependency (blocker_id)`,
   ],
-  // Schema version 5: notes, their sections, and notes linked to tasks.
+  // Schema version 5: notes, their sections, and tasks linked to notes and sections.
   [
     `CREATE TABLE note (id TEXT PRIMARY KEY, title TEXT, project_id TEXT, section_id TEXT, link_url TEXT, link_title TEXT, link_image TEXT, sort_key TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
     `CREATE INDEX note_by_project ON note (project_id, section_id)`,
@@ -120,6 +121,9 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE note_item (id TEXT PRIMARY KEY, note_id TEXT, item_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
     `CREATE INDEX note_item_by_note ON note_item (note_id, item_id)`,
     `CREATE INDEX note_item_by_item ON note_item (item_id)`,
+    `CREATE TABLE section_item (id TEXT PRIMARY KEY, section_id TEXT, item_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX section_item_by_section ON section_item (section_id, item_id)`,
+    `CREATE INDEX section_item_by_item ON section_item (item_id)`,
   ],
 ];
 
@@ -520,6 +524,27 @@ export class LocalStore {
     await this.unlink("note_item", { note_id: noteId, item_id: itemId });
   }
 
+  /** Links a task to a whole section of notes, so it shows whatever is in it. */
+  async linkSection(sectionId: string, itemId: string): Promise<void> {
+    await this.link("section_item", { section_id: sectionId, item_id: itemId });
+  }
+
+  /** Unlinks a task from a section, however many devices linked them. */
+  async unlinkSection(sectionId: string, itemId: string): Promise<void> {
+    await this.unlink("section_item", { section_id: sectionId, item_id: itemId });
+  }
+
+  /** The sections a task is linked to, leaving out deleted ones, in their project's order. */
+  async taskSections(itemId: string): Promise<NoteSection[]> {
+    const rows = await this.sql.select(
+      `SELECT DISTINCT note_section.id, note_section.project_id, note_section.name, note_section.sort_key FROM section_item
+       JOIN note_section ON note_section.id = section_item.section_id AND note_section.deleted_at IS NULL
+       WHERE section_item.item_id = ? AND section_item.deleted_at IS NULL ORDER BY note_section.sort_key, note_section.id`,
+      [itemId],
+    );
+    return rows.map((row) => NoteSection.parse(row));
+  }
+
   /** The tasks a note is linked to, leaving out deleted ones. */
   async noteTasks(noteId: string): Promise<Item[]> {
     const rows = await this.sql.select(
@@ -731,7 +756,7 @@ export class LocalStore {
 }
 
 /** The tables that only link two other rows. */
-type LinkTable = "item_label" | "item_dependency" | "project_dependency" | "note_item";
+type LinkTable = "item_label" | "item_dependency" | "project_dependency" | "note_item" | "section_item";
 
 /** A WHERE clause matching every column given; the columns are the store's own names, never input. */
 function matching(ends: Record<string, string>): [string, string[]] {

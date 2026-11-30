@@ -832,3 +832,54 @@ describe("notes and tasks", () => {
     expect((await store.trash()).map((t) => t.kind)).toEqual(["project"]);
   });
 });
+
+describe("tasks and sections", () => {
+  async function venues(store: LocalStore) {
+    const project = await store.create("project", { title: "Wedding" });
+    const section = await store.create("note_section", { project_id: project, name: "Venue", sort_key: "a" });
+    const task = await store.create("item", { title: "Book the venue", project_id: project, status: "todo", sort_key: "a" });
+    return { project, section, task };
+  }
+
+  test("a task linked to a section shows it on both devices, once however often it's linked", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const { section, task } = await venues(a.store);
+    await deliver(a.store, b.store);
+    await a.store.linkSection(section, task);
+    await b.store.linkSection(section, task);
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    for (const store of [a.store, b.store]) expect((await store.taskSections(task)).map((s) => s.name)).toEqual(["Venue"]);
+    await b.store.unlinkSection(section, task);
+    await deliver(b.store, a.store);
+    expect(await a.store.taskSections(task)).toEqual([]);
+  });
+
+  test("a linked section's notes are whatever is in it now, including ones added later", async () => {
+    const { store } = await device();
+    const { project, section, task } = await venues(store);
+    await store.linkSection(section, task);
+    const barn = await store.create("note", { title: "The barn", project_id: project, section_id: section, sort_key: "a" });
+    const [linked] = await store.taskSections(task);
+    const inIt = (await store.notes(project)).filter((n) => n.sectionId === linked?.id);
+    expect(inIt.map((n) => n.id)).toEqual([barn]);
+  });
+
+  test("a deleted section drops off the tasks it was linked to", async () => {
+    const { store } = await device();
+    const { section, task } = await venues(store);
+    await store.linkSection(section, task);
+    await store.removeSection(section);
+    expect(await store.taskSections(task)).toEqual([]);
+  });
+
+  test("a task's sections come in their project's order", async () => {
+    const { store } = await device();
+    const { project, section, task } = await venues(store);
+    const cake = await store.create("note_section", { project_id: project, name: "Cake", sort_key: "0" });
+    await store.linkSection(section, task);
+    await store.linkSection(cake, task);
+    expect((await store.taskSections(task)).map((s) => s.name)).toEqual(["Cake", "Venue"]);
+  });
+});
