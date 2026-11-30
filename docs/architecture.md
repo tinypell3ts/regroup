@@ -9,7 +9,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Part | Status |
 |---|---|
 | Tauri app shell (`apps/app`) | Built and run on macOS, an Android 17 emulator and an Android 16 phone; not yet on Windows |
-| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/lib.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns. Not yet: items' dates, dependencies, documents per project or item, attachments, comments |
+| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns. Not yet: items' dates, dependencies, documents per project or item, attachments, comments |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
@@ -181,7 +181,7 @@ The device's SQLite (`packages/core/src/store.ts`, [ADR-0003](adrs/0003-run-the-
 - **A local edit** ticks the device's clock, makes one change per field, and in one transaction writes the row, the fields' readings, the outbox entries and the clock. If any of it fails, none of it happens.
 - **Changes from the server** go through the same SQL: a field's reading moves only to a later one, and its value changes only if this change now owns it. Encoded readings compare as text in clock order, so SQLite applies the same rule as `merge.ts`. The device's clock moves past each reading it sees, and its place in the server's log is saved in the same transaction.
 - A change to a table or field this version doesn't know is skipped, but still counts towards the device's place in the log. Only names in `SYNCED_FIELDS` ever go into SQL.
-- The Tauri shell runs the SQL on one `rusqlite` connection, with SQLite bundled and the database in write-ahead-log mode, so a committed edit survives the app being killed.
+- The Tauri shell runs the SQL with SQLite bundled, on one `rusqlite` connection per database, each in write-ahead-log mode, so a committed edit survives the app being killed. Each space has its own database, `databases/<space id>.db` in the app's data folder ([ADR-0006](adrs/0006-keep-one-database-per-space-on-each-device.md)); the front end names the one it means, and a name is only ever lowercase letters, digits and dashes.
 
 ### Online
 

@@ -11,7 +11,7 @@ let opening: Promise<LocalStore> | undefined;
 // Opened once for the whole app: opening runs migrations, which mustn't
 // run twice at the same time (React's StrictMode mounts effects twice).
 export function openStore(): Promise<LocalStore> {
-  opening ??= LocalStore.open(tauriSql, { spaceId: DEV_SPACE_ID, userId: DEV_USER_ID });
+  opening ??= LocalStore.open(tauriSql(DEV_SPACE_ID), { spaceId: DEV_SPACE_ID, userId: DEV_USER_ID });
   return opening;
 }
 
