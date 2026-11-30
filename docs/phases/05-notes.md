@@ -1,6 +1,6 @@
 # Phase 05. Notes
 
-- **Status:** Proposed
+- **Status:** Agreed
 - **Started:** —
 - **Finished:** —
 
@@ -14,14 +14,15 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 
 **In**, in the order it's built:
 
-1. **Notes in the store:** a synced `note` table (a title, which project it's in or the Inbox, a link with its page's title and picture, its order) and `note_item` links between notes and tasks, as a new schema version, deployed to the Worker first. Notes go to the Bin and come back like tasks. Table-driven tests.
+1. **Notes in the store:** a synced `note` table (a title, which project it's in or the Inbox, which section, a link with its page's title and picture, its order), `note_section` for a project's sections ([ADR-0011](../adrs/0011-sort-notes-into-sections.md)), and `note_item` links between notes and tasks, as a new schema version, deployed to the Worker first. Notes go to the Bin and come back like tasks. Table-driven tests.
 2. **A note's words:** a TipTap document per note, synced as Yjs as the shared note already is, so two people writing at once merge, and edits made offline merge when back online, including for notes not open since. The one shared development note goes.
 3. **The Notes tab:** a project's page has two tabs, **Tasks** (its list and timeline, as now) and **Notes**, a grid of cards, each with its title, the start of its words and its link's picture. **New note** (and a key for it, in Search too), opening it to write; the Inbox shows its notes as well as its tasks. Notes can be reordered by dragging, and moved to another project or the Inbox.
-4. **Links:** pasting a web address (or dragging one in, on the Mac) makes a note with that link, and the Worker fetches the page's title and picture for its card. A site that won't give them still keeps the link, with its address as the title. The rules for reading a page's title and picture are pure and tested in core.
-5. **Save to Regroup** on Android: Regroup is in the share menu for links and text. Sharing to it opens a small screen to pick the project (or the Inbox) and change the title, and saves the note.
-6. **Notes and tasks:** a task's panel lists its notes and links more; a note lists its tasks; **Make a task** turns a note into a task linked to it.
-7. **Finding notes:** Search (⌘K) finds notes by title, beside projects and tasks.
-8. **The words:** the glossary has Note, Notes, Save to Regroup; anything new goes there first.
+4. **Sections** ([ADR-0011](../adrs/0011-sort-notes-into-sections.md), decided 2026-11-30): a project's Notes tab shows its notes in sections (Venue, Dresses and outfits, Cake; or Planning permission, Buying at auction, Grants), each a heading with its cards, after **Unsorted**, where new notes land. **+ Section** adds one; sections are renamed, reordered and deleted (their notes become unsorted); cards are dragged between them, by press and hold on a phone.
+5. **Links:** pasting a web address (or dragging one in, on the Mac) makes a note with that link, and the Worker fetches the page's title and picture for its card. A site that won't give them still keeps the link, with its address as the title. The rules for reading a page's title and picture are pure and tested in core.
+6. **Save to Regroup** on Android: Regroup is in the share menu for links and text. Sharing to it opens a small screen to pick the project (or the Inbox), a section if you like, and change the title, and saves the note.
+7. **Notes and tasks:** a task's panel lists its notes and links more; a note lists its tasks; **Make a task** turns a note into a task linked to it.
+8. **Finding notes:** Search (⌘K) finds notes by title, beside projects and tasks.
+9. **The words:** the glossary has Note, Notes, Section, Unsorted, Save to Regroup; anything new goes there first.
 
 **Out:**
 
@@ -29,14 +30,16 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 - **Comments and reactions:** later, on notes and tasks alike.
 - **Private notes:** notes are shared with the space, like everything else (decided 2026-11-30).
 - **Saving from other apps on the Mac** (a share extension) or a browser extension: on the Mac, paste or drag a link in.
+- **Sections for tasks:** tasks stay grouped by status; they could join sections later.
 - **Searching inside a note's words:** Search finds titles for now.
 - **Keeping copies of link pictures:** a card shows the picture from the site it came from.
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with tests for notes in the store (making, moving, the Bin, links to tasks, making a task from one) and for reading a page's title and picture.
+- [ ] `bun run check` passes, with tests for notes in the store (making, moving, sections, the Bin, links to tasks, making a task from one) and for reading a page's title and picture.
 - [ ] A note can be made in a project or the Inbox, written in, and seen on the other device; two people writing in one note at once both keep their words, and words written offline arrive once back online, even if the note isn't opened again.
 - [ ] A project's Notes tab shows its notes as cards with their titles, the start of their words and their links' pictures; they can be reordered and moved.
+- [ ] Notes can be sorted into a project's sections, which can be added, renamed, reordered and deleted (leaving their notes unsorted), and cards dragged between them, on the Mac and a phone.
 - [ ] Pasting a link makes a note with the page's title and picture for an ordinary site, and with the address for one that won't say.
 - [ ] On an Android phone, sharing a link from another app to Regroup makes a note in the chosen project or the Inbox, which then shows on the Mac.
 - [ ] A note can be linked to tasks, each shows the other, and a note can be made into a task.
