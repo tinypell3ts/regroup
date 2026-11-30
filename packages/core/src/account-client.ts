@@ -72,6 +72,28 @@ export class AccountClient {
     return LinkPreview.parse(await this.call("POST", `/spaces/${encodeURIComponent(spaceId)}/link-preview`, { token, body: { url } }));
   }
 
+  /** Sends a file to its space, under the hash of its content. */
+  async uploadFile(token: string, spaceId: string, hash: string, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
+    const response = await this.fetchFn(this.filePath(spaceId, hash), {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream" },
+      body: bytes,
+    });
+    if (!response.ok) throw await failureOf(response);
+  }
+
+  /** A file from its space, by its hash, or undefined if it isn't there (or not yet). */
+  async downloadFile(token: string, spaceId: string, hash: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+    const response = await this.fetchFn(this.filePath(spaceId, hash), { method: "GET", headers: { Authorization: `Bearer ${token}` } });
+    if (response.status === 404) return undefined;
+    if (!response.ok) throw await failureOf(response);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  private filePath(spaceId: string, hash: string): string {
+    return `${this.baseUrl}/spaces/${encodeURIComponent(spaceId)}/files/${encodeURIComponent(hash)}`;
+  }
+
   private async call(method: "GET" | "POST", path: string, { body, token }: { body?: unknown; token?: string }): Promise<unknown> {
     const headers: Record<string, string> = {};
     if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -81,16 +103,21 @@ export class AccountClient {
       headers,
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
-    const text = await response.text();
-    let json: unknown;
-    try {
-      json = text === "" ? undefined : JSON.parse(text);
-    } catch {
-      json = undefined;
-    }
-    if (!response.ok) {
-      throw new AccountError(response.status, Failure.safeParse(json).data?.error ?? `The server answered ${response.status}`);
-    }
-    return json;
+    if (!response.ok) throw await failureOf(response);
+    return jsonOf(await response.text());
   }
+}
+
+function jsonOf(text: string): unknown {
+  try {
+    return text === "" ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+// A refusal, with the server's own words when it gave them.
+async function failureOf(response: Response): Promise<AccountError> {
+  const said = Failure.safeParse(jsonOf(await response.text())).data?.error;
+  return new AccountError(response.status, said ?? `The server answered ${response.status}`);
 }

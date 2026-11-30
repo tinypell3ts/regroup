@@ -82,6 +82,31 @@ describe("AccountClient", () => {
     expect(sent[0]?.headers["Authorization"]).toBe(`Bearer ${token}`);
   });
 
+  test("sends a file under its hash", async () => {
+    const sent: { url: string; init: RequestInit }[] = [];
+    const fetch: Fetch = async (url, init) => {
+      sent.push({ url, init });
+      return new Response(null, { status: 201 });
+    };
+    await new AccountClient("http://w", fetch).uploadFile(token, "space-1", "a".repeat(64), new Uint8Array([1, 2, 3]));
+    expect(sent[0]?.url).toBe(`http://w/spaces/space-1/files/${"a".repeat(64)}`);
+    expect(sent[0]?.init.method).toBe("PUT");
+    expect(sent[0]?.init.body).toEqual(new Uint8Array([1, 2, 3]));
+    expect((sent[0]?.init.headers as Record<string, string>)["Authorization"]).toBe(`Bearer ${token}`);
+  });
+
+  test("a file refused says why, with its status", async () => {
+    const { fetch } = server(413, { error: "That file is too big: files can be up to 25 MB" });
+    const sending = new AccountClient("http://w", fetch).uploadFile(token, "space-1", "a".repeat(64), new Uint8Array([1]));
+    await expect(sending).rejects.toMatchObject({ status: 413, message: "That file is too big: files can be up to 25 MB" });
+  });
+
+  test("fetches a file's bytes, or nothing for one that isn't there yet", async () => {
+    const found: Fetch = async () => new Response(new Uint8Array([4, 5, 6]), { status: 200 });
+    expect(await new AccountClient("http://w", found).downloadFile(token, "space-1", "a".repeat(64))).toEqual(new Uint8Array([4, 5, 6]));
+    expect(await new AccountClient("http://w", server(404, { error: "There's no such file" }).fetch).downloadFile(token, "space-1", "a".repeat(64))).toBeUndefined();
+  });
+
   test("joins a space with a code", async () => {
     const { fetch, sent } = server(200, { id: "space-1", name: "Us" });
     expect(await new AccountClient("http://w", fetch).redeem(token, "abcde fghjk")).toEqual({ id: "space-1", name: "Us" });
