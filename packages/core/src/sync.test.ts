@@ -464,13 +464,29 @@ describe("documents that aren't open", () => {
     expect(await store.loadDoc(note)).toBeUndefined();
   });
 
-  test("saves edits other devices make while connected", async () => {
-    const { client, store, socket } = await setup();
+  test("saves edits other devices make while connected, and says so", async () => {
+    const { client, store, socket, remoteChanges } = await setup();
     const note = await store.create("note", { title: "Cake ideas" });
     client.start();
     socket().open();
     socket().reply({ type: "doc_update", docId: note, update: toBase64(stateWith("Typed there")) });
     await client.settled();
     expect(textOf(await store.loadDoc(note))).toBe("Typed there");
+    expect(remoteChanges()).toBe(1);
+  });
+
+  test("says when the server's words for a document arrive, but not when there were none", async () => {
+    const { client, store, socket, remoteChanges } = await setup();
+    const note = await store.create("note", { title: "Cake ideas" });
+    client.start();
+    socket().open();
+    await client.settled();
+    socket().reply({ type: "doc_sync", docId: note, update: toBase64(new Uint8Array([0, 0])), stateVector: toBase64(new Uint8Array([0])) });
+    await client.settled();
+    expect(remoteChanges()).toBe(0);
+    const theirs = stateWith("Theirs.");
+    socket().reply({ type: "doc_sync", docId: note, update: toBase64(theirs), stateVector: toBase64(Y.encodeStateVectorFromUpdate(theirs)) });
+    await client.settled();
+    expect(remoteChanges()).toBe(1);
   });
 });

@@ -57,7 +57,7 @@ export type SyncOptions = Readonly<{
   now?: () => number;
   random?: () => number;
   onStatus?: (status: SyncStatus) => void;
-  /** Changes from another device were applied: the UI should read the store again. */
+  /** Changes from another device were applied, or words saved for a document not open: the UI should read the store again. */
   onRemoteChanges?: () => void;
   onError?: (error: unknown) => void;
 }>;
@@ -221,7 +221,10 @@ export class SyncClient {
       case "doc_update": {
         const doc = this.docs.get(message.docId);
         if (doc) Y.applyUpdate(doc, fromBase64(message.update), FROM_SERVER);
-        else await this.store.mergeDoc(message.docId, fromBase64(message.update));
+        else {
+          await this.store.mergeDoc(message.docId, fromBase64(message.update));
+          this.options.onRemoteChanges?.();
+        }
         return;
       }
       case "error":
@@ -264,6 +267,7 @@ export class SyncClient {
   // back whatever the server is missing.
   private async syncSavedDoc(docId: string, update: Uint8Array, serverHas: Uint8Array): Promise<void> {
     const saved = isEmptyUpdate(update) ? await this.store.loadDoc(docId) : await this.store.mergeDoc(docId, update);
+    if (!isEmptyUpdate(update)) this.options.onRemoteChanges?.();
     if (!saved) return;
     const missing = Y.diffUpdate(saved, serverHas);
     if (!isEmptyUpdate(missing)) this.send({ type: "doc_update", docId, update: toBase64(missing) });
