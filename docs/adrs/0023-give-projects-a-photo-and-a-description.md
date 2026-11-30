@@ -1,6 +1,6 @@
 # 0023. Give projects a photo and a description
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 
 ## Context
