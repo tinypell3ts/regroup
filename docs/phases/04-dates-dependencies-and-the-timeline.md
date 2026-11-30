@@ -1,6 +1,6 @@
 # Phase 04. Dates, dependencies and the timeline
 
-- **Status:** Proposed
+- **Status:** Agreed
 - **Started:** —
 - **Finished:** —
 
@@ -21,7 +21,7 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 5. **Dependency arrows and conflicts:** an arrow from each item to what depends on it, drawn in our own SVG over the timeline; an arrow and both bars in red when an item starts before what it depends on is due, with **Shift dependants**, which moves them all later in one batch of changes. Nothing moves by itself.
 6. **The space timeline:** the space's projects as bars from start to target date, with dependencies between projects (`project_dependency`) drawn and checked the same way.
 7. **On a phone:** the timeline scrolls sideways and zooms; a bar moves by pressing and holding, as dragging does elsewhere. Dates are also set in the panel, which may be easier on a small screen.
-8. **Carried from phase 03:** trying every keyboard shortcut on macOS itself, and checking the Cloudflare dashboard shows usage well inside the free limits after some real use.
+8. **Carried from phase 03:** trying every keyboard shortcut on macOS itself, and checking the Cloudflare dashboard shows usage well inside the free limits after some real use. Both checked by the human on 2026-11-30.
 
 **Out:**
 
@@ -43,8 +43,8 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 - [ ] An item that starts before something it depends on is due is shown in red, and Shift dependants moves it and everything after it so nothing conflicts, as one set of changes that syncs.
 - [ ] The space timeline shows the space's projects as bars, with their dependencies and conflicts the same way.
 - [ ] On a phone, the timeline scrolls and zooms, and a bar can be moved by pressing and holding.
-- [ ] Every keyboard shortcut works on macOS itself.
-- [ ] The Cloudflare dashboard shows usage well inside the free limits.
+- [x] Every keyboard shortcut works on macOS itself (checked by the human, 2026-11-30).
+- [x] The Cloudflare dashboard shows usage well inside the free limits (checked by the human, 2026-11-30; to look again at the end of the phase).
 
 ## Risks and open questions
 
