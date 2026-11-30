@@ -659,6 +659,24 @@ export class LocalStore {
     await this.edit("attachment", attachmentId, { deleted_at: new Date(this.now()).toISOString() });
   }
 
+  /** Each note's first photo with a preview, by the preview's hash, for its card. */
+  async notePictures(noteIds: readonly string[]): Promise<Map<string, string>> {
+    const pictures = new Map<string, string>();
+    if (noteIds.length === 0) return pictures;
+    const rows = await this.sql.select(
+      `SELECT note_id, preview_hash FROM attachment
+       WHERE deleted_at IS NULL AND preview_hash IS NOT NULL AND note_id IN (${noteIds.map(() => "?").join(", ")})
+       ${BY_SORT_KEY}`,
+      [...noteIds],
+    );
+    for (const row of rows) {
+      const noteId = row["note_id"];
+      const preview = row["preview_hash"];
+      if (typeof noteId === "string" && typeof preview === "string" && !pictures.has(noteId)) pictures.set(noteId, preview);
+    }
+    return pictures;
+  }
+
   /** Every preview a device should keep: those of files on notes that aren't deleted. */
   async previewHashes(): Promise<string[]> {
     const rows = await this.sql.select(

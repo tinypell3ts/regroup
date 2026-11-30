@@ -1090,3 +1090,18 @@ describe("files on notes", () => {
     expect((await store.attachments(note)).map((f) => f.name)).toEqual(["barn.jpg"]);
   });
 });
+
+test("a note's card picture is its first photo with a preview", async () => {
+  const { store } = await device();
+  const venue = await store.addNote(null, { title: "Venue" });
+  const papers = await store.addNote(null, { title: "Papers" });
+  const plain = await store.addNote(null, { title: "Plain" });
+  await store.attach(venue, { hash: "c".repeat(64), name: "contract.pdf", mime: "application/pdf", size: 1 });
+  const first = await store.attach(venue, { hash: "a".repeat(64), name: "barn.jpg", mime: "image/jpeg", size: 1, previewHash: "1".repeat(64) });
+  await store.attach(venue, { hash: "b".repeat(64), name: "lake.jpg", mime: "image/jpeg", size: 1, previewHash: "2".repeat(64) });
+  await store.attach(papers, { hash: "d".repeat(64), name: "letter.pdf", mime: "application/pdf", size: 1 });
+  expect(await store.notePictures([venue, papers, plain])).toEqual(new Map([[venue, "1".repeat(64)]]));
+  await store.detach(first);
+  expect(await store.notePictures([venue])).toEqual(new Map([[venue, "2".repeat(64)]]));
+  expect(await store.notePictures([])).toEqual(new Map());
+});
