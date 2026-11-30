@@ -329,6 +329,22 @@ describe("projects, items and labels", () => {
     expect(await store.subtaskCounts()).toEqual(new Map([[item, { done: 2, total: 3 }]]));
   });
 
+  test("an item moved to another project goes to the end of its list there, with its subtasks", async () => {
+    const { store } = await device();
+    const kitchen = await store.create("project", { title: "Kitchen" });
+    const garden = await store.create("project", { title: "Garden" });
+    await store.create("item", { title: "Already there", project_id: garden, sort_key: "V" });
+    const item = await store.create("item", { title: "Get quotes", project_id: kitchen, sort_key: "k" });
+    const subtask = await store.createSubtask(item, { title: "Call builders" });
+    await store.moveToProject(item, garden);
+    expect(await store.projectItems(kitchen)).toEqual([]);
+    expect((await store.projectItems(garden)).map((i) => i.title)).toEqual(["Already there", "Get quotes"]);
+    expect(await store.item(subtask)).toMatchObject({ projectId: garden, parentItemId: item });
+    await expect(store.moveToProject(subtask, kitchen)).rejects.toThrow("a subtask moves with its parent");
+    await store.moveToProject(item, null);
+    expect((await store.projectItems(null)).map((i) => i.title)).toEqual(["Get quotes"]);
+  });
+
   test("a subtask can't have subtasks", async () => {
     const { store } = await device();
     const item = await store.create("item", { title: "Get quotes" });

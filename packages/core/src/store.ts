@@ -3,6 +3,7 @@ import { fromBase64, toBase64 } from "./bytes";
 import { Change, SCHEMA_VERSION, type FieldValue } from "./change";
 import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
+import { placeAt } from "./sortkey";
 import type { Refusal } from "./judge";
 import type { LoggedChange } from "./protocol";
 
@@ -386,6 +387,22 @@ export class LocalStore {
     if (parent["parent_item_id"] !== null) throw new Error("a subtask can't have subtasks");
     const projectId = parent["project_id"];
     return this.create("item", { ...fields, parent_item_id: parentId, project_id: typeof projectId === "string" ? projectId : null });
+  }
+
+  /**
+   * Moves an item to another project, or to none, at the end of its list
+   * there. Its subtasks go with it; a subtask only moves with its parent.
+   */
+  async moveToProject(itemId: string, projectId: string | null): Promise<void> {
+    const item = await this.item(itemId);
+    if (!item) throw new Error("no such item");
+    if (item.parentItemId) throw new Error("a subtask moves with its parent");
+    if (item.projectId === projectId) return;
+    const there = await this.projectItems(projectId);
+    const placement = placeAt(there, there.length);
+    await this.edit("item", itemId, { project_id: projectId, sort_key: placement.key });
+    for (const row of placement.rekey) await this.edit("item", row.id, { sort_key: row.key });
+    for (const subtask of await this.subtasks(itemId)) await this.edit("item", subtask.id, { project_id: projectId });
   }
 
   async projects(): Promise<Project[]> {
