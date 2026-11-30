@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { contrast, hexOf, paletteOf, varsOf, type Oklch } from "./theme-colours";
+import { contrast, hexOf, hueBetween, paletteOf, varsOf, type Oklch } from "./theme-colours";
 import { PRESETS } from "./theme";
 
 // Everything text sits on: the gradient's two ends, the page, and the surfaces.
@@ -29,6 +29,19 @@ function checkReadable(from: number, to: number, dark: boolean): string[] {
   if (onAccent < 4.5) failures.push(`a button's text: ${onAccent.toFixed(2)}`);
   return failures;
 }
+
+describe("hueBetween", () => {
+  test.each([
+    [0, 100, 0.5, 50],
+    [350, 10, 0.5, 0],
+    [10, 350, 0.5, 0],
+    [300, 255, 1, 255],
+    [55, 15, 0, 55],
+    [170, 340, 0.5, 255],
+  ])("%p to %p, %p of the way: %p", (from, to, t, expected) => {
+    expect(hueBetween(from, to, t)).toBe(expected);
+  });
+});
 
 describe("hexOf", () => {
   test.each([

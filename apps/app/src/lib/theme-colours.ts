@@ -12,18 +12,22 @@ export type Token = "canvas" | "surface-1" | "surface-2" | "surface-3" | "hairli
 
 export type Palette = Readonly<{ tokens: Readonly<Record<Token, Oklch>>; stops: readonly [Oklch, Oklch] }>;
 
-type Recipe = Readonly<Record<Token, { l: number; c: number; at: "from" | "to" | "grey" }>> & { stop: { l: number; c: number } };
+// Where a colour takes its hue: the gradient's start or end, the page's
+// (the gradient where the main area sits), or none.
+type HueAt = "from" | "to" | "page" | "grey";
 
-// Pale and soft: the gradient a pastel; the page off-white, with only a
-// hint of the hue, and surfaces a touch deeper; text near black.
+type Recipe = Readonly<Record<Token, { l: number; c: number; at: HueAt }>> & { stop: { l: number; c: number } };
+
+// Pale and soft: the gradient a pastel; the page a very light tint of the
+// colour beside it, and surfaces a touch deeper; text near black.
 const LIGHT: Recipe = {
   stop: { l: 0.93, c: 0.045 },
-  canvas: { l: 0.985, c: 0.004, at: "from" },
-  "surface-1": { l: 0.967, c: 0.006, at: "from" },
-  "surface-2": { l: 0.95, c: 0.008, at: "from" },
-  "surface-3": { l: 0.93, c: 0.01, at: "from" },
-  hairline: { l: 0.885, c: 0.012, at: "from" },
-  "hairline-strong": { l: 0.84, c: 0.016, at: "from" },
+  canvas: { l: 0.975, c: 0.018, at: "page" },
+  "surface-1": { l: 0.958, c: 0.022, at: "page" },
+  "surface-2": { l: 0.94, c: 0.025, at: "page" },
+  "surface-3": { l: 0.92, c: 0.028, at: "page" },
+  hairline: { l: 0.875, c: 0.03, at: "page" },
+  "hairline-strong": { l: 0.83, c: 0.034, at: "page" },
   ink: { l: 0.24, c: 0.02, at: "from" },
   "ink-muted": { l: 0.36, c: 0.02, at: "from" },
   "ink-subtle": { l: 0.5, c: 0.02, at: "from" },
@@ -32,16 +36,16 @@ const LIGHT: Recipe = {
   "on-accent": { l: 1, c: 0, at: "grey" },
 };
 
-// Deep and rich: the gradient a dusky colour; the page off-black, with
-// only a hint of the hue, and surfaces a touch lighter; text near white.
+// Deep and rich: the gradient a dusky colour; the page a very dark tint of
+// the colour beside it, and surfaces a touch lighter; text near white.
 const DARK: Recipe = {
   stop: { l: 0.27, c: 0.06 },
-  canvas: { l: 0.165, c: 0.005, at: "from" },
-  "surface-1": { l: 0.19, c: 0.007, at: "from" },
-  "surface-2": { l: 0.22, c: 0.009, at: "from" },
-  "surface-3": { l: 0.25, c: 0.011, at: "from" },
-  hairline: { l: 0.31, c: 0.012, at: "from" },
-  "hairline-strong": { l: 0.37, c: 0.016, at: "from" },
+  canvas: { l: 0.18, c: 0.026, at: "page" },
+  "surface-1": { l: 0.205, c: 0.028, at: "page" },
+  "surface-2": { l: 0.235, c: 0.03, at: "page" },
+  "surface-3": { l: 0.265, c: 0.032, at: "page" },
+  hairline: { l: 0.32, c: 0.032, at: "page" },
+  "hairline-strong": { l: 0.38, c: 0.034, at: "page" },
   ink: { l: 0.97, c: 0.008, at: "from" },
   "ink-muted": { l: 0.87, c: 0.012, at: "from" },
   "ink-subtle": { l: 0.71, c: 0.016, at: "from" },
@@ -55,9 +59,20 @@ const TOKENS = Object.keys(LIGHT).filter((t): t is Token => t !== "stop");
 /** Every colour a gradient theme of these two hues sets. */
 export function paletteOf(from: number, to: number, dark: boolean): Palette {
   const recipe = dark ? DARK : LIGHT;
-  const hue = (at: "from" | "to" | "grey") => (at === "to" ? to : at === "from" ? from : 0);
+  const hue = (at: HueAt) => (at === "to" ? to : at === "from" ? from : at === "page" ? hueBetween(from, to, PAGE_AT) : 0);
   const tokens = Object.fromEntries(TOKENS.map((token) => [token, { l: recipe[token].l, c: recipe[token].c, h: hue(recipe[token].at) }])) as Record<Token, Oklch>;
   return { tokens, stops: [{ ...recipe.stop, h: from }, { ...recipe.stop, h: to }] };
+}
+
+// The gradient runs from the top-left to the bottom-right, and the main
+// area is to the right, under the title bar's later part, so the page
+// takes its hue from there.
+const PAGE_AT = 0.7;
+
+/** The hue `t` of the way from one hue to another, the short way round the wheel. */
+export function hueBetween(from: number, to: number, t: number): number {
+  const turn = ((((to - from) % 360) + 540) % 360) - 180;
+  return Math.round((((from + turn * t) % 360) + 360) % 360);
 }
 
 /** A colour as CSS. */
