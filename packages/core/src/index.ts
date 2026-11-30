@@ -34,6 +34,7 @@ export {
   type SyncStatus,
 } from "./sync";
 export { fromBase64, toBase64 } from "./bytes";
+export { LinkPreview, LinkPreviewRequest, MAX_PAGE_CHARS, MAX_URL, linkIn, mayFetch, readPreview } from "./link";
 export { previewOf } from "./preview";
 export { compareBySortKey, isSortKey, keyBetween, moveTo, placeAt, type Placement, type Sortable } from "./sortkey";
 export {
