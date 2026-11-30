@@ -50,7 +50,7 @@ export function ItemRow({ item, labels, subtasks, blocked, open, onSave, onOpen 
         </span>
       )}
       {subtasks && (
-        <span className="shrink-0 text-xs text-muted-foreground" title="Subtasks finished">
+        <span className="shrink-0 text-xs text-muted-foreground" title="Steps done">
           {subtasks.done}/{subtasks.total}
         </span>
       )}

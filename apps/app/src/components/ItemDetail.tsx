@@ -61,8 +61,8 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
           <button
             type="button"
             data-tap
-            aria-label="Delete item"
-            title="Delete item"
+            aria-label="Delete task"
+            title="Delete task"
             onClick={() => {
               // Back to the parent for a subtask, else the panel closes.
               if (item.parentItemId) onOpen(item.parentItemId);
@@ -143,7 +143,7 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
           {!item.parentItemId && <Subtasks parent={item} subtasks={subtasks} onOpen={onOpen} onSave={save} />}
         </div>
       ) : (
-        <p className="p-4 text-muted-foreground">This item has been deleted.</p>
+        <p className="p-4 text-muted-foreground">This task has been deleted.</p>
       )}
     </div>
   );
@@ -205,9 +205,9 @@ function Subtasks({ parent, subtasks, onOpen, onSave }: SubtasksProps) {
   }
 
   return (
-    <section aria-label="Subtasks" className="flex flex-col gap-1">
+    <section aria-label="Steps" className="flex flex-col gap-1">
       <h3 className="flex items-center gap-2 font-medium">
-        Subtasks
+        Steps
         {subtasks.length > 0 && (
           <span className="font-normal text-muted-foreground">
             {done}/{subtasks.length}
@@ -226,8 +226,8 @@ function Subtasks({ parent, subtasks, onOpen, onSave }: SubtasksProps) {
         <li className="flex h-9 items-center gap-1.5 px-1">
           <ItemStatusIcon status="todo" className="mx-1 text-muted-foreground" />
           <input
-            aria-label="New subtask"
-            placeholder="Add a subtask"
+            aria-label="New step"
+            placeholder="Add a step"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => {

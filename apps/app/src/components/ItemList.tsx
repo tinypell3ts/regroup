@@ -166,7 +166,7 @@ function Group({ status, count, onAdd, children }: GroupProps) {
         <button
           type="button"
           data-tap
-          aria-label={`Add an item to ${itemStatuses[status].label}`}
+          aria-label={`Add a task to ${itemStatuses[status].label}`}
           onClick={onAdd}
           className="ml-auto grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
         >
@@ -226,8 +226,8 @@ function AddItem({ status, onAdd, onClose }: AddProps) {
       <ItemStatusIcon status={status} className="mx-1" />
       <input
         autoFocus
-        aria-label={`New ${itemStatuses[status].label} item`}
-        placeholder="Item title"
+        aria-label={`New ${itemStatuses[status].label} task`}
+        placeholder="Task title"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onBlur={() => {

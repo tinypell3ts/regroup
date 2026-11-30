@@ -72,7 +72,7 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
             <CommandGroup heading="Actions">
               <CommandItem onSelect={() => run("new-item")}>
                 <SquarePen />
-                New item
+                New task
                 <CommandShortcut>C</CommandShortcut>
               </CommandItem>
               <CommandItem onSelect={() => run("new-project")}>

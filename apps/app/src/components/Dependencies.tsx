@@ -41,7 +41,7 @@ export function Dependencies({ item, onOpen }: Props) {
         <button
           type="button"
           data-tap
-          aria-label={`Remove the link to ${other.title || "this item"}`}
+          aria-label={`Remove the link to ${other.title || "this task"}`}
           onClick={() => void remove(other)}
           className="grid size-6 place-items-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
@@ -115,7 +115,7 @@ function AddLink({ label, candidates, elsewhere, onPick }: AddLinkProps) {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">
         <Command>
-          <CommandInput placeholder="Find an item" />
+          <CommandInput placeholder="Find a task" />
           <CommandList>
             <CommandEmpty>No item can be linked.</CommandEmpty>
             <CommandGroup>

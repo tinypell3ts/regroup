@@ -109,8 +109,8 @@ export function App({ account }: { account: Account }) {
         {isMobile && (
           <Sheet open={openItem !== undefined} onOpenChange={(open) => !open && setOpenItem(undefined)}>
             <SheetContent side="right" showCloseButton={false} className="w-full! max-w-none! gap-0 p-0">
-              <SheetTitle className="sr-only">Item</SheetTitle>
-              <SheetDescription className="sr-only">The item's details and subtasks</SheetDescription>
+              <SheetTitle className="sr-only">Task</SheetTitle>
+              <SheetDescription className="sr-only">The task's details and steps</SheetDescription>
               {detail}
             </SheetContent>
           </Sheet>
