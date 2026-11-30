@@ -1229,3 +1229,16 @@ describe("what's new", () => {
     expect(await b.store.unseen("note", [note])).toEqual(new Set());
   });
 });
+
+test("the Bin keeps what's deleted for 30 days, then lets it go", async () => {
+  const time = clock();
+  const { store } = await device("user_a", time);
+  const old = await store.create("item", { title: "Old", status: "todo" });
+  await store.remove("item", old);
+  time.advance(25 * 86_400_000);
+  const recent = await store.create("item", { title: "Recent", status: "todo" });
+  await store.remove("item", recent);
+  expect((await store.trash()).map((t) => t.title)).toEqual(["Recent", "Old"]);
+  time.advance(6 * 86_400_000);
+  expect((await store.trash()).map((t) => t.title)).toEqual(["Recent"]);
+});

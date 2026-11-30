@@ -5,7 +5,7 @@ import { Change, SCHEMA_VERSION, type FieldValue } from "./change";
 import { StoredDate } from "./dates";
 import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
-import { MAX_FILE_BYTES, isFileHash } from "./files";
+import { KEEP_DELETED_MS, MAX_FILE_BYTES, isFileHash } from "./files";
 import { previewOf } from "./preview";
 import { moveTo, placeAt } from "./sortkey";
 import { wouldLoop, type Dependency, type Task } from "./schedule";
@@ -533,7 +533,7 @@ export class LocalStore {
 
   /**
    * Deletes a row: it's hidden everywhere, and kept so it can be restored
-   * from the Trash. A project's items, and an item's subtasks, are hidden
+   * from the Bin for 30 days. A project's items, and an item's subtasks, are hidden
    * with it without being deleted themselves, so they come back with it.
    */
   async remove(table: "project" | "item" | "note", id: string): Promise<void> {
@@ -547,8 +547,11 @@ export class LocalStore {
 
   /** What's in the Trash, most recently deleted first. */
   async trash(): Promise<Trashed[]> {
+    // Kept for 30 days, then gone for good.
+    const since = new Date(this.now() - KEEP_DELETED_MS).toISOString();
     const rows = await this.sql.select(
-      `SELECT 'project' AS kind, id, title, deleted_at, NULL AS project_title, NULL AS parent_title
+      `SELECT * FROM (
+       SELECT 'project' AS kind, id, title, deleted_at, NULL AS project_title, NULL AS parent_title
          FROM project WHERE deleted_at IS NOT NULL
        UNION ALL
        SELECT 'item', item.id, item.title, item.deleted_at, project.title, parent.title
@@ -561,7 +564,8 @@ export class LocalStore {
          FROM note
          LEFT JOIN project ON project.id = note.project_id
          WHERE note.deleted_at IS NOT NULL AND project.deleted_at IS NULL
-       ORDER BY deleted_at DESC, id`,
+       ) WHERE deleted_at >= ? ORDER BY deleted_at DESC, id`,
+      [since],
     );
     return rows.map((row) => Trashed.parse(row));
   }

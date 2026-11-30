@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_FILE_BYTES, MAX_SPACE_BYTES, fileKey, isFileHash, isPhoto, previewSize, wontStore } from "./files";
+import { MAX_FILE_BYTES, MAX_SPACE_BYTES, fileKey, filesToClear, isFileHash, isPhoto, previewSize, wantedFiles, wontStore } from "./files";
 
 describe("isFileHash", () => {
   test.each([
@@ -58,5 +58,42 @@ describe("isPhoto", () => {
     ["", false],
   ])("%s: %p", (mime, expected) => {
     expect(isPhoto(mime)).toBe(expected);
+  });
+});
+
+describe("wantedFiles", () => {
+  const now = Date.parse("2026-11-30T12:00:00Z");
+  const daysAgo = (days: number) => new Date(now - days * 86_400_000).toISOString();
+  const use = (hash: string, over: Partial<{ previewHash: string | null; deletedAt: string | null; noteDeletedAt: string | null }> = {}) => ({
+    fileHash: hash.repeat(64),
+    previewHash: null,
+    deletedAt: null,
+    noteDeletedAt: null,
+    ...over,
+  });
+  test.each([
+    ["a file on a live note", [use("a")], ["a"]],
+    ["its preview too", [use("a", { previewHash: "b".repeat(64) })], ["a", "b"]],
+    ["taken off a note a week ago", [use("a", { deletedAt: daysAgo(7) })], ["a"]],
+    ["taken off a note 31 days ago", [use("a", { deletedAt: daysAgo(31) })], []],
+    ["on a note in the Bin for a week", [use("a", { noteDeletedAt: daysAgo(7) })], ["a"]],
+    ["on a note in the Bin for 31 days", [use("a", { noteDeletedAt: daysAgo(31) })], []],
+    ["long gone from one note, still on another", [use("a", { deletedAt: daysAgo(90) }), use("a")], ["a"]],
+    ["something that isn't a hash", [{ fileHash: "../secret", previewHash: null, deletedAt: null, noteDeletedAt: null }], []],
+  ] as const)("%s", (_name, uses, expected) => {
+    expect([...wantedFiles(uses, now)].map((h) => h[0])).toEqual(expected.map((h) => h));
+  });
+});
+
+describe("filesToClear", () => {
+  const now = Date.parse("2026-11-30T12:00:00Z");
+  const day = 86_400_000;
+  test("clears only files nothing wants, stored long enough ago", () => {
+    const stored = [
+      { hash: "wanted", storedAt: now - 90 * day },
+      { hash: "old-and-unwanted", storedAt: now - 31 * day },
+      { hash: "new-and-unwanted", storedAt: now - day },
+    ];
+    expect(filesToClear(stored, new Set(["wanted"]), now)).toEqual(["old-and-unwanted"]);
   });
 });
