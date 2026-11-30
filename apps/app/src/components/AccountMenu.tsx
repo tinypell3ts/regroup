@@ -1,5 +1,5 @@
 import type { Space } from "@regroup/core";
-import { Check, ChevronsUpDown, Cloud, CloudOff, LogIn, LogOut, UserPlus } from "lucide-react";
+import { Check, ChevronsUpDown, Cloud, CloudOff, LogIn, LogOut, Palette, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -8,8 +8,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -19,7 +17,6 @@ import { signOut, switchSpace } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
 import { onCommand, runCommand } from "@/lib/commands";
 import { useSync } from "@/lib/sync";
-import { BLACK, WHITE, useTheme, showTheme } from "@/lib/theme";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 export type Account = { email: string; space: Space; spaces: readonly Space[] };
@@ -28,7 +25,6 @@ export type Account = { email: string; space: Space; spaces: readonly Space[] };
 // to switch to, and signing out. Signing out always asks first, since signing out deletes this device's copy of
 // your data, and anything not yet synced with it.
 export function AccountMenu({ account }: { account: Account }) {
-  const theme = useTheme();
   const [asking, setAsking] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const waiting = useStoreQuery(async (store) => (await store.outbox()).length, []) ?? 0;
@@ -80,11 +76,10 @@ export function AccountMenu({ account }: { account: Account }) {
               {status === "offline" ? "Go back online" : "Work offline"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-muted-foreground">Theme</DropdownMenuLabel>
-            <DropdownMenuRadioGroup value={theme.kind} onValueChange={(kind) => showTheme(kind === "white" ? WHITE : BLACK)}>
-              <DropdownMenuRadioItem value="black">Black</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="white">White</DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
+            <DropdownMenuItem onSelect={() => runCommand("theme")}>
+              <Palette />
+              Theme…
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="truncate text-muted-foreground">{account.email}</DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => setAsking(true)}>

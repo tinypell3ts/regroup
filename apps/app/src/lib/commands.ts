@@ -7,6 +7,7 @@ export type Command =
   | "new-note"
   | "new-section"
   | "make-task"
+  | "theme"
   | "new-project"
   | "open-command-menu"
   | "sign-out"

@@ -138,22 +138,31 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
                 Show notes
                 <CommandShortcut>2</CommandShortcut>
               </CommandItem>
-              <CommandItem onSelect={() => choose(() => showTheme(BLACK))}>
-                <Moon />
-                Theme: Black
+              <CommandItem onSelect={() => run("theme")}>
+                <Palette />
+                Theme…
               </CommandItem>
-              <CommandItem onSelect={() => choose(() => showTheme(WHITE))}>
-                <Sun />
-                Theme: White
-              </CommandItem>
-              {PRESETS.flatMap((preset) =>
-                [false, true].map((dark) => (
-                  <CommandItem key={`${preset.name}${dark}`} onSelect={() => choose(() => showTheme({ kind: "gradient", from: preset.from, to: preset.to, dark }))}>
-                    <Palette />
-                    Theme: {preset.name}
-                    {dark ? ", dark" : ""}
+              {/* Each theme by name, once something's typed: "peach". */}
+              {search.trim() !== "" && (
+                <>
+                  <CommandItem onSelect={() => choose(() => showTheme(BLACK))}>
+                    <Moon />
+                    Theme: Black
                   </CommandItem>
-                )),
+                  <CommandItem onSelect={() => choose(() => showTheme(WHITE))}>
+                    <Sun />
+                    Theme: White
+                  </CommandItem>
+                  {PRESETS.flatMap((preset) =>
+                    [false, true].map((dark) => (
+                      <CommandItem key={`${preset.name}${dark}`} onSelect={() => choose(() => showTheme({ kind: "gradient", from: preset.from, to: preset.to, dark }))}>
+                        <Palette />
+                        Theme: {preset.name}
+                        {dark ? ", dark" : ""}
+                      </CommandItem>
+                    )),
+                  )}
+                </>
               )}
               <CommandItem onSelect={() => choose(zoomIn)}>
                 <ZoomIn />

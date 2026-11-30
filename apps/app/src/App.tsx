@@ -10,6 +10,7 @@ import { ProjectView } from "@/components/ProjectView";
 import { SaveToRegroup } from "@/components/SaveToRegroup";
 import { SpaceTimeline } from "@/components/SpaceTimeline";
 import { showNotes } from "@/components/TasksAndNotes";
+import { ThemePicker } from "@/components/ThemePicker";
 import { TrashView } from "@/components/TrashView";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -130,6 +131,7 @@ export function App({ account }: { account: Account }) {
           account={account}
           noteOpen={opened?.kind === "note"}
         />
+        <ThemePicker />
         <SaveToRegroup
           projects={projects}
           onSaved={(projectId) => {

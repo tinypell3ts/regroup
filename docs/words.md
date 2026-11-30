@@ -68,7 +68,7 @@ British English throughout: colour, bin, organise.
 | **Up to date**, **Saving…**, **Connecting…**, **Offline: saved on this device** | sync status synced, syncing, connecting, offline |
 | **Saved online** / **not saved online yet** | acknowledged by the server / waiting in the outbox |
 | **Search** | the command menu: finds projects, tasks and notes by title |
-| **Theme**: **Black**, **White**, **Peach**, **Rose**, **Lavender**, **Sky**, **Mint**, **Lemon** | a device's theme (`lib/theme.ts`): the dark tokens, the light ones, or a gradient of two hues | Theme: Black, Theme: Peach, Theme: Peach, dark |
+| **Theme**: **Black**, **White**, **Peach**, **Rose**, **Lavender**, **Sky**, **Mint**, **Lemon** | a device's theme (`lib/theme.ts`): the dark tokens, the light ones, or a gradient of two hues | Theme…, Theme: Black, Theme: Peach, Theme: Peach, dark; Light, Dark; Your own: First colour, Second colour; "How Regroup looks on this device. Your other devices keep their own." |
 | "Can't connect right now. Check your internet and try again." | the server couldn't be reached |
 | "That file is too big: files can be up to 25 MB", "barn.mov is too big: files can be up to 25 MB" | a file over `MAX_FILE_BYTES` |
 | "This space is full: it holds up to 2 GB of files" | a space past `MAX_SPACE_BYTES` |

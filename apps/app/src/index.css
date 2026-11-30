@@ -156,6 +156,24 @@ html.gradient [data-slot="sidebar"][data-mobile="true"] {
   background: var(--app-gradient);
 }
 
+/* The theme picker's hue sliders: the track is the hues themselves, the
+   thumb a plain circle that shows on any of them. */
+.hue-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: var(--surface-1);
+  border: 2px solid var(--ink);
+}
+.hue-slider::-moz-range-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: var(--surface-1);
+  border: 2px solid var(--ink);
+}
+
 /* On a touch screen every control is at least 3rem (45px) across,
    whatever it looks like (data-tap marks them). */
 @media (pointer: coarse) {
