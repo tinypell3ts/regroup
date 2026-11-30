@@ -9,7 +9,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Part | Status |
 |---|---|
 | Tauri app shell (`apps/app`) | Built and run on macOS, an Android 17 emulator and an Android 16 phone; not yet on Windows |
-| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns; items' start and due dates and milestones, and projects' start and target dates (schema version 2); `item_dependency`, items waiting on items (schema version 3); `project_dependency`, projects waiting on projects (schema version 4); `note`, `note_section`, and tasks linked to notes (`note_item`) and to sections (`section_item`), with notes in the Bin like tasks (schema version 5); `attachment`, a note's files by their hashes (schema version 6, in the store but not yet on screen). Not yet: comments |
+| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns; items' start and due dates and milestones, and projects' start and target dates (schema version 2); `item_dependency`, items waiting on items (schema version 3); `project_dependency`, projects waiting on projects (schema version 4); `note`, `note_section`, and tasks linked to notes (`note_item`) and to sections (`section_item`), with notes in the Bin like tasks (schema version 5); `attachment`, a note's files by their hashes (schema version 6); `comment` on tasks and notes and `reaction` on tasks, notes and comments (schema version 7, in the store but not yet on screen) |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
@@ -136,7 +136,8 @@ section_item   id, section_id, item_id              -- a whole section linked to
 
 attachment     id, note_id, file_hash, name, mime, size, preview_hash, sort_key   -- a file on a note, by its content's SHA-256
 
-comment        id, owner_type (note|item), owner_id, body
+comment        id, owner_type (item|note), owner_id, body          -- its writer and time from its changes
+reaction       id, owner_type (item|note|comment), owner_id, emoji -- one of six; one each per person
 
 -- Local only (each device)
 field_version  tbl, row_id, field, hlc: the clock reading of each field's current value

@@ -52,6 +52,8 @@ export const SYNCED_FIELDS = {
   note_item: ["note_id", "item_id", "deleted_at"],
   section_item: ["section_id", "item_id", "deleted_at"],
   attachment: ["note_id", "file_hash", "name", "mime", "size", "preview_hash", "sort_key", "deleted_at"],
+  comment: ["owner_type", "owner_id", "body", "deleted_at"],
+  reaction: ["owner_type", "owner_id", "emoji", "deleted_at"],
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
@@ -136,6 +138,13 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     // Files kept on this device that the server hasn't got yet, and why
     // it refused one, if it did. Local only: never synced.
     `CREATE TABLE file_upload (hash TEXT PRIMARY KEY, refused TEXT)`,
+  ],
+  // Schema version 7: comments on tasks and notes, and reactions.
+  [
+    `CREATE TABLE comment (id TEXT PRIMARY KEY, owner_type TEXT, owner_id TEXT, body TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX comment_by_owner ON comment (owner_type, owner_id)`,
+    `CREATE TABLE reaction (id TEXT PRIMARY KEY, owner_type TEXT, owner_id TEXT, emoji TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX reaction_by_owner ON reaction (owner_type, owner_id)`,
   ],
 ];
 
@@ -258,6 +267,25 @@ const ATTACHMENT_COLUMNS = "id, note_id, file_hash, name, mime, size, preview_ha
 
 /** A file being attached to a note. */
 export type NewAttachment = { hash: string; name: string; mime: string; size: number; previewHash?: string };
+
+/** What a comment can be on, and what a reaction can be on. */
+export type Commentable = "item" | "note";
+export type Reactable = Commentable | "comment";
+
+/** The reactions there are, to tap. */
+export const REACTIONS = ["👍", "❤️", "😂", "🎉", "👀", "🙏"] as const;
+export type ReactionEmoji = (typeof REACTIONS)[number];
+
+/** As long as a comment may be. */
+export const MAX_COMMENT = 10_000;
+
+export const Comment = z
+  .object({ id: z.string(), body: text, created_by: text, created_at: text, updated_at: text })
+  .transform((r) => ({ id: r.id, body: r.body ?? "", writtenBy: r.created_by, writtenAt: r.created_at, changedAt: r.updated_at }));
+export type Comment = z.output<typeof Comment>;
+
+/** Reactions on one thing: each emoji used, how many, and whether one's yours. */
+export type Reactions = { emoji: ReactionEmoji; count: number; mine: boolean }[];
 
 export const Label = z.object({ id: z.string(), name: text, color: text });
 export type Label = z.infer<typeof Label>;
@@ -687,6 +715,66 @@ export class LocalStore {
     return rows.flatMap((row) => (typeof row["preview_hash"] === "string" ? [row["preview_hash"]] : []));
   }
 
+  /** The comments on a task or note, oldest first. */
+  async comments(ownerType: Commentable, ownerId: string): Promise<Comment[]> {
+    const rows = await this.sql.select(
+      "SELECT id, body, created_by, created_at, updated_at FROM comment WHERE owner_type = ? AND owner_id = ? AND deleted_at IS NULL ORDER BY created_hlc, id",
+      [ownerType, ownerId],
+    );
+    return rows.map((row) => Comment.parse(row));
+  }
+
+  /** Writes a comment on a task or note; refuses one with no words or too many. */
+  async addComment(ownerType: Commentable, ownerId: string, body: string): Promise<string> {
+    return this.create("comment", { owner_type: ownerType, owner_id: ownerId, body: commentText(body) });
+  }
+
+  /** Changes a comment's words. */
+  async editComment(commentId: string, body: string): Promise<void> {
+    await this.edit("comment", commentId, { body: commentText(body) });
+  }
+
+  /** Deletes a comment: it just goes, rather than to the Bin. */
+  async deleteComment(commentId: string): Promise<void> {
+    await this.edit("comment", commentId, { deleted_at: new Date(this.now()).toISOString() });
+  }
+
+  /** The reactions on each of these, by id, in the order of `REACTIONS`; one with none isn't in the map. */
+  async reactions(ownerType: Reactable, ownerIds: readonly string[]): Promise<Map<string, Reactions>> {
+    const found = new Map<string, Reactions>();
+    if (ownerIds.length === 0) return found;
+    const rows = await this.sql.select(
+      `SELECT owner_id, emoji, created_by FROM reaction WHERE owner_type = ? AND deleted_at IS NULL AND owner_id IN (${ownerIds.map(() => "?").join(", ")})`,
+      [ownerType, ...ownerIds],
+    );
+    for (const ownerId of ownerIds) {
+      const mine = rows.filter((row) => row["owner_id"] === ownerId);
+      const counted = REACTIONS.flatMap((emoji) => {
+        const these = mine.filter((row) => row["emoji"] === emoji);
+        // One each: two devices of one person reacting offline count once.
+        const people = new Set(these.map((row) => String(row["created_by"])));
+        return people.size === 0 ? [] : [{ emoji, count: people.size, mine: people.has(this.userId) }];
+      });
+      if (counted.length > 0) found.set(ownerId, counted);
+    }
+    return found;
+  }
+
+  /** Adds your reaction, or takes it back if it's there. */
+  async react(ownerType: Reactable, ownerId: string, emoji: ReactionEmoji): Promise<void> {
+    if (!REACTIONS.includes(emoji)) throw new Error("not one of the reactions");
+    const yours = await this.sql.select(
+      "SELECT id FROM reaction WHERE owner_type = ? AND owner_id = ? AND emoji = ? AND created_by = ? AND deleted_at IS NULL",
+      [ownerType, ownerId, emoji, this.userId],
+    );
+    if (yours.length === 0) {
+      await this.create("reaction", { owner_type: ownerType, owner_id: ownerId, emoji });
+      return;
+    }
+    const now = new Date(this.now()).toISOString();
+    for (const row of yours) await this.edit("reaction", String(row["id"]), { deleted_at: now });
+  }
+
   /** Queues a file kept on this device to send to the server. */
   async queueUpload(hash: string): Promise<void> {
     await this.sql.batch([{ sql: "INSERT INTO file_upload (hash, refused) VALUES (?, NULL) ON CONFLICT (hash) DO NOTHING", params: [hash] }]);
@@ -975,4 +1063,12 @@ type LinkTable = "item_label" | "item_dependency" | "project_dependency" | "note
 function matching(ends: Record<string, string>): [string, string[]] {
   const pairs = Object.entries(ends);
   return [pairs.map(([column]) => `${column} = ?`).join(" AND "), pairs.map(([, value]) => value)];
+}
+
+// A comment's words, trimmed; none, or too many, isn't a comment.
+function commentText(body: string): string {
+  const trimmed = body.trim();
+  if (trimmed === "") throw new Error("a comment needs words");
+  if (trimmed.length > MAX_COMMENT) throw new Error("too long a comment");
+  return trimmed;
 }

@@ -19,7 +19,7 @@ export {
   parseServerMessage,
 } from "./protocol";
 export { uuidv7 } from "./id";
-export { Attachment, ITEM_STATUSES, Item, Note, NoteSection, type NewAttachment, isFinished, projectTaskOf, shownItemStatus, shownProjectStatus, taskOf, Label, LocalStore, Trashed, PRIORITIES, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectStatus, type SyncedTable, type Linkable } from "./store";
+export { Attachment, Comment, ITEM_STATUSES, Item, MAX_COMMENT, Note, NoteSection, REACTIONS, type Commentable, type NewAttachment, type Reactable, type ReactionEmoji, type Reactions, isFinished, projectTaskOf, shownItemStatus, shownProjectStatus, taskOf, Label, LocalStore, Trashed, PRIORITIES, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectStatus, type SyncedTable, type Linkable } from "./store";
 export {
   MAX_RETRY_MS,
   PING_EVERY_MS,

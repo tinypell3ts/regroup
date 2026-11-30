@@ -1105,3 +1105,92 @@ test("a note's card picture is its first photo with a preview", async () => {
   expect(await store.notePictures([venue])).toEqual(new Map([[venue, "2".repeat(64)]]));
   expect(await store.notePictures([])).toEqual(new Map());
 });
+
+describe("comments", () => {
+  test("a comment on a task shows on both devices, oldest first, with who wrote it and when", async () => {
+    const time = clock();
+    const a = await device("user_a", time);
+    const b = await device("user_b", time);
+    const task = await a.store.create("item", { title: "Book the venue", status: "todo" });
+    await a.store.addComment("item", task, "  Shall we book the barn?  ");
+    await deliver(a.store, b.store);
+    time.advance(60_000);
+    await b.store.addComment("item", task, "Yes, the barn.");
+    await deliver(b.store, a.store);
+    for (const store of [a.store, b.store]) {
+      const comments = await store.comments("item", task);
+      expect(comments.map((c) => [c.body, c.writtenBy])).toEqual([
+        ["Shall we book the barn?", "user_a"],
+        ["Yes, the barn.", "user_b"],
+      ]);
+      expect(comments[0]?.writtenAt).toMatch(/^\d{4}-\d\d-\d\dT/);
+    }
+  });
+
+  test("a comment can be edited, saying when, and deleted", async () => {
+    const time = clock();
+    const { store } = await device("user_a", time);
+    const note = await store.addNote(null, { title: "Venue" });
+    const comment = await store.addComment("note", note, "Barn?");
+    time.advance(60_000);
+    await store.editComment(comment, "The barn, or the lake?");
+    const [edited] = await store.comments("note", note);
+    expect(edited?.body).toBe("The barn, or the lake?");
+    expect(edited?.changedAt).not.toBe(edited?.writtenAt);
+    await store.deleteComment(comment);
+    expect(await store.comments("note", note)).toEqual([]);
+    expect((await store.trash()).map((t) => t.kind)).toEqual([]);
+  });
+
+  test.each([
+    ["no words", "   ", "a comment needs words"],
+    ["too many words", "x".repeat(10_001), "too long a comment"],
+  ])("refuses a comment with %s", async (_name, body, message) => {
+    const { store } = await device();
+    await expect(store.addComment("item", "any", body)).rejects.toThrow(message);
+  });
+
+  test("comments on a task in the Bin come back with it", async () => {
+    const { store } = await device();
+    const task = await store.create("item", { title: "Book the venue", status: "todo" });
+    await store.addComment("item", task, "Barn?");
+    await store.remove("item", task);
+    await store.restore("item", task);
+    expect((await store.comments("item", task)).map((c) => c.body)).toEqual(["Barn?"]);
+  });
+});
+
+describe("reactions", () => {
+  test("each person's reactions count once, show as theirs, and only theirs come off", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const note = await a.store.addNote(null, { title: "Venue" });
+    await a.store.react("note", note, "👍");
+    await a.store.react("note", note, "🎉");
+    await deliver(a.store, b.store);
+    await b.store.react("note", note, "👍");
+    await deliver(b.store, a.store);
+    expect((await a.store.reactions("note", [note])).get(note)).toEqual([
+      { emoji: "👍", count: 2, mine: true },
+      { emoji: "🎉", count: 1, mine: true },
+    ]);
+    await b.store.react("note", note, "👍");
+    await deliver(b.store, a.store);
+    expect((await a.store.reactions("note", [note])).get(note)).toEqual([
+      { emoji: "👍", count: 1, mine: true },
+      { emoji: "🎉", count: 1, mine: true },
+    ]);
+    expect((await b.store.reactions("note", [note])).get(note)?.[0]).toEqual({ emoji: "👍", count: 1, mine: false });
+  });
+
+  test("reactions on comments and tasks are kept apart, and only the six are allowed", async () => {
+    const { store } = await device();
+    const task = await store.create("item", { title: "Book the venue", status: "todo" });
+    const comment = await store.addComment("item", task, "Barn?");
+    await store.react("comment", comment, "❤️");
+    expect([...(await store.reactions("comment", [comment, "other"]))]).toEqual([[comment, [{ emoji: "❤️", count: 1, mine: true }]]]);
+    expect(await store.reactions("item", [task])).toEqual(new Map());
+    await expect(store.react("item", task, "🍕" as "👍")).rejects.toThrow("not one of the reactions");
+    expect(await store.reactions("item", [])).toEqual(new Map());
+  });
+});
