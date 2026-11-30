@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, Trash2, X } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
+import { NoteTasks } from "@/components/NoteTasks";
 import { SectionPicker } from "@/components/SectionPicker";
 import { SharedDoc } from "@/components/SharedDoc";
 import { DragSpace } from "@/components/TopBar";
@@ -11,11 +12,11 @@ import { useDoc } from "@/lib/doc";
 import { linkNote } from "@/lib/link-notes";
 import { useStoreQuery } from "@/lib/use-store-query";
 
-type Props = { noteId: string; onClose: () => void };
+type Props = { noteId: string; onOpenTask: (id: string) => void; onClose: () => void };
 
-// One note in full: its title, its words, and which project (and
-// section) it's in.
-export function NoteDetail({ noteId, onClose }: Props) {
+// One note in full: its title, its words, which project (and section)
+// it's in, and its tasks.
+export function NoteDetail({ noteId, onOpenTask, onClose }: Props) {
   const note = useStoreQuery((store) => store.note(noteId), [noteId]);
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   const doc = useDoc(noteId);
@@ -108,6 +109,7 @@ export function NoteDetail({ noteId, onClose }: Props) {
             )}
           </dl>
           <div className="min-h-40">{doc && <SharedDoc key={note.id} doc={doc} label="Note" placeholder="Write something…" className="min-h-40" />}</div>
+          <NoteTasks note={note} onOpenTask={onOpenTask} />
         </div>
       ) : (
         <p className="p-4 text-muted-foreground">This note has been deleted.</p>

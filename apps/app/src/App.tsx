@@ -63,9 +63,10 @@ export function App({ account }: { account: Account }) {
   }, []);
 
   // The keyboard, when you're not typing: C adds a task, N a note and S a
-  // section of a project's notes, 1 and 2 show a project's tasks and
-  // notes, V switches its tasks between list and timeline, ↑ and ↓ move
-  // through the list (Enter opens the task), Escape closes the panel.
+  // section of a project's notes, T makes the open note a task, 1 and 2
+  // show a project's tasks and notes, V switches its tasks between list
+  // and timeline, ↑ and ↓ move through the list (Enter opens the task),
+  // Escape closes the panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
@@ -75,6 +76,9 @@ export function App({ account }: { account: Account }) {
       } else if (e.key === "n" || e.key === "N") {
         e.preventDefault();
         runCommand("new-note");
+      } else if (e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        runCommand("make-task");
       } else if (e.key === "s" || e.key === "S") {
         e.preventDefault();
         runCommand("new-section");
@@ -108,14 +112,14 @@ export function App({ account }: { account: Account }) {
     opened?.kind === "item" ? (
       <ItemDetail itemId={opened.id} onOpen={setOpenItem} onOpenNote={setOpenNote} onClose={close} />
     ) : opened?.kind === "note" ? (
-      <NoteDetail key={opened.id} noteId={opened.id} onClose={close} />
+      <NoteDetail key={opened.id} noteId={opened.id} onOpenTask={setOpenItem} onClose={close} />
     ) : undefined;
 
   return (
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar projects={projects} view={view} onSelect={select} account={account} />
-        <CommandMenu projects={projects} onSelect={select} account={account} />
+        <CommandMenu projects={projects} onSelect={select} account={account} noteOpen={opened?.kind === "note"} />
         <SaveToRegroup
           projects={projects}
           onSaved={(projectId) => {

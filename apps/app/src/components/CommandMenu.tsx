@@ -14,6 +14,8 @@ import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 
 type Props = {
   projects: readonly Project[];
+  /** A note is open in the panel, so it can be made a task. */
+  noteOpen: boolean;
   onSelect: (view: View) => void;
   account: Account;
 };
@@ -22,7 +24,7 @@ const mod = isMacOS ? "⌘" : "Ctrl+";
 
 // ⌘K (Ctrl+K elsewhere), from anywhere: go to a project, No project or
 // the Trash, or make an item or a project.
-export function CommandMenu({ projects, onSelect, account }: Props) {
+export function CommandMenu({ projects, onSelect, account, noteOpen }: Props) {
   const [open, setOpen] = useState(false);
   // What to do once the menu has closed. It runs in place of focus going
   // back to where it was, so a field it opens keeps its focus.
@@ -80,6 +82,13 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
                 New note
                 <CommandShortcut>N</CommandShortcut>
               </CommandItem>
+              {noteOpen && (
+                <CommandItem onSelect={() => run("make-task")}>
+                  <SquarePen />
+                  Make a task from this note
+                  <CommandShortcut>T</CommandShortcut>
+                </CommandItem>
+              )}
               <CommandItem onSelect={() => run("new-section")}>
                 <LayoutList />
                 New section
