@@ -79,7 +79,20 @@ export class AccountClient {
 
   /** Sends a file to its space, under the hash of its content. */
   async uploadFile(token: string, spaceId: string, hash: string, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
-    const response = await this.fetchFn(this.filePath(spaceId, hash), {
+    await this.putBytes(token, this.filePath(spaceId, hash), bytes);
+  }
+
+  /** A file from its space, by its hash, or undefined if it isn't there (or not yet). */
+  async downloadFile(token: string, spaceId: string, hash: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+    return this.getBytes(token, this.filePath(spaceId, hash));
+  }
+
+  private filePath(spaceId: string, hash: string): string {
+    return `/spaces/${encodeURIComponent(spaceId)}/files/${encodeURIComponent(hash)}`;
+  }
+
+  private async putBytes(token: string, path: string, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
+    const response = await this.fetchFn(`${this.baseUrl}${path}`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream" },
       body: bytes,
@@ -87,16 +100,12 @@ export class AccountClient {
     if (!response.ok) throw await failureOf(response);
   }
 
-  /** A file from its space, by its hash, or undefined if it isn't there (or not yet). */
-  async downloadFile(token: string, spaceId: string, hash: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
-    const response = await this.fetchFn(this.filePath(spaceId, hash), { method: "GET", headers: { Authorization: `Bearer ${token}` } });
+  // Undefined for something that isn't there (or not yet).
+  private async getBytes(token: string, path: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+    const response = await this.fetchFn(`${this.baseUrl}${path}`, { method: "GET", headers: { Authorization: `Bearer ${token}` } });
     if (response.status === 404) return undefined;
     if (!response.ok) throw await failureOf(response);
     return new Uint8Array(await response.arrayBuffer());
-  }
-
-  private filePath(spaceId: string, hash: string): string {
-    return `${this.baseUrl}/spaces/${encodeURIComponent(spaceId)}/files/${encodeURIComponent(hash)}`;
   }
 
   private async call(method: "GET" | "POST", path: string, { body, token }: { body?: unknown; token?: string }): Promise<unknown> {
