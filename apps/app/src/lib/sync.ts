@@ -1,4 +1,5 @@
 import { SyncClient, type SyncStatus } from "@regroup/core";
+import { keychain, syncToken } from "./session-token";
 import { DEV_SPACE_ID, openStore, storeChanged } from "./store";
 
 // On Android, `adb reverse tcp:8787 tcp:8787` makes the phone's own
@@ -21,9 +22,8 @@ let starting: Promise<SyncClient> | undefined;
 // mounts effects twice). It reconnects at once when the app comes back
 // to the foreground or the network returns.
 export function startSync(): Promise<SyncClient> {
-  starting ??= openStore().then((store) => {
-    const token = import.meta.env.VITE_DEV_TOKEN;
-    if (!token) throw new Error("VITE_DEV_TOKEN isn't set: copy apps/app/.env.example to apps/app/.env");
+  starting ??= Promise.all([openStore(), syncToken(keychain, import.meta.env.VITE_DEV_TOKEN)]).then(([store, token]) => {
+    if (!token) throw new Error("No session token: set VITE_DEV_TOKEN in apps/app/.env (copied from .env.example)");
     const client = new SyncClient(store, {
       url: `${base}/spaces/${DEV_SPACE_ID}/sync`,
       token,

@@ -6,6 +6,8 @@ use serde::Deserialize;
 use serde_json::{Map, Number, Value};
 use tauri::{Manager, State};
 
+mod secrets;
+
 // The device's SQLite database. The front end decides what to run (all
 // the sync rules are in TypeScript); this only runs it. One connection
 // behind a lock, so a batch's transaction can't interleave with anything.
@@ -92,9 +94,16 @@ pub fn run() {
         .setup(|app| {
             let conn = open(app)?;
             app.manage(Db(Mutex::new(conn)));
+            app.manage(secrets::Secrets(secrets::platform_store()?));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![db_batch, db_select])
+        .invoke_handler(tauri::generate_handler![
+            db_batch,
+            db_select,
+            secrets::session_token_get,
+            secrets::session_token_set,
+            secrets::session_token_delete
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

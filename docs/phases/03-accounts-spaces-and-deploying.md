@@ -51,7 +51,7 @@ It comes now because the app is worth using (phase 02), but only on one person's
 
 - **You need a Cloudflare account**, and to sign Wrangler in to it (`bunx wrangler login`, which opens a browser): an account is yours to create, and I can't sign in for you.
 - **The development space's data** (decided 2026-11-30): it isn't copied. Your first real space starts empty, and the development space stays on the local Worker for testing.
-- **The keychain on Android** is the part most likely to need native code: if no Tauri plugin covers the Android Keystore well, a small Kotlin plugin will.
+- **The keychain on Android** needed no native code of our own (found 2026-11-30): `keyring-core`'s Android store keeps the token in the app's private preferences, encrypted with a key held in the Android Keystore, and Tauri already sets up the Android context it needs.
 - **Hashing passwords on the Worker** doesn't fit the free plan's 10ms of CPU (decided 2026-11-30, [ADR-0005](../adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md)): the device stretches the password with PBKDF2, and the Worker runs its own accounts rather than Better Auth.
 - **The development space's Durable Object** knows its space from a setting today; each space's object has to learn its own id, and the deployed Worker starts with no data at all.
 
