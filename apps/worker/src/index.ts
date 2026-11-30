@@ -1,5 +1,6 @@
 import { SUBPROTOCOL } from "@regroup/core";
 import { handleAccounts } from "./accounts";
+import { replies } from "./http";
 import { findSession } from "./sessions";
 import { SPACE_ID_HEADER } from "./space";
 import { handleSpaces, isMember } from "./spaces";
@@ -15,6 +16,11 @@ const SYNC_PATH = /^\/spaces\/([^/]+)\/sync$/;
 export default {
   async fetch(request, env): Promise<Response> {
     const path = new URL(request.url).pathname;
+    if (request.method !== "OPTIONS" && !(await withinLimit(request, env, path))) {
+      const response = replies(request).fail(429, "Too many requests: try again in a minute");
+      response.headers.set("Retry-After", "60");
+      return response;
+    }
     if (path.startsWith("/auth/")) return handleAccounts(request, env, path);
 
     const spaceId = SYNC_PATH.exec(path)?.[1];
@@ -40,6 +46,14 @@ export default {
     return env.SPACE.getByName(spaceId).fetch(new Request(request, { headers }));
   },
 } satisfies ExportedHandler<Env>;
+
+// Each IP address gets so many requests a minute: fewest for signing up
+// (where the sign-up key could be guessed), then signing in, then the rest.
+async function withinLimit(request: Request, env: Env, path: string): Promise<boolean> {
+  const limiter = path === "/auth/sign-up" ? env.SIGNUP_LIMIT : path === "/auth/sign-in" ? env.SIGNIN_LIMIT : env.REQUEST_LIMIT;
+  const { success } = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
+  return success;
+}
 
 /**
  * Whether a token may sync a space: a live session whose user is a member.
