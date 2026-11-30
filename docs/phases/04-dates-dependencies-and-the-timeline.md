@@ -1,8 +1,8 @@
 # Phase 04. Dates, dependencies and the timeline
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-11-30
-- **Finished:** —
+- **Finished:** 2026-11-30
 
 ## Goal
 
@@ -36,7 +36,7 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 ## Acceptance criteria
 
 - [x] `bun run check` passes, with table-driven tests for the dates, blocked items, cycles, conflicts and shifting dependants.
-- [ ] An item's start and due dates, and a project's start and target dates, are set and cleared in the app, sync to the other device, and show the same day on both whatever their time zones.
+- [x] An item's start and due dates, and a project's start and target dates, are set and cleared in the app, sync to the other device, and show the same day on both whatever their time zones.
 - [x] An item due in the past that isn't done or cancelled shows its date in red in its row.
 - [x] An item can be made to depend on another; it shows as blocked until that one is done or cancelled. A dependency that would make a loop is refused, and one made by two devices offline is flagged on both.
 - [x] The project timeline shows the project's items as bars and milestones, with arrows for their dependencies; dragging a bar or its ends changes its dates, saved once on dropping, and syncs.
@@ -57,4 +57,32 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 
 ## Outcome
 
-Filled in when the phase ends.
+**Regroup is a planner now, not just a list:** tasks and projects have dates, tasks wait on tasks and projects on projects, and both a project's tasks and the space's projects show on a timeline with arrows between them, conflicts in red and a way to fix them. It also speaks everyday language throughout. All eleven criteria pass, tried on the Android emulator, a real phone and the Mac; dates were checked syncing between the human's Mac and phone.
+
+**Built:**
+
+- **Dates:** start and due dates and key dates (milestones) on tasks, start and finish-by dates on projects, as plain calendar days; a date picker; late tasks in red.
+- **The scheduling rules in core:** waiting (blocked), refusing loops and finding ones made offline, conflicts, and moving later tasks back, as little as needed, all at once.
+- **Waiting on and Holding up**, for tasks (`item_dependency`) and projects (`project_dependency`), in a task's panel and beside a project's dates.
+- **Our own timeline** ([ADR-0008](../adrs/0008-build-our-own-timeline.md)), its layout pure and tested in core: bars and key dates, today, zoom, dragging to move or resize (by press and hold on a touch screen), No date yet to drag from, arrows under the bars, conflicts in red with Move later … back. One component for a project's tasks and for the space's projects.
+- **Everyday words** ([docs/words.md](../words.md)), with a rule in AGENTS.md that anything people see uses them; and no cancelled status ([ADR-0009](../adrs/0009-drop-the-cancelled-status.md)).
+- **Schema versions 2, 3 and 4**, each deployed to the Worker before any device sent it.
+
+**Learnt:**
+
+- **Kibo UI's Gantt didn't fit**: four more libraries, a mouse-only drag, no milestones or arrows, and Date objects. Our own came out smaller than adapting it would have.
+- **The app's words came from work tools**: backlog, issues, blocked, quarters, sync. Reviewing every string the app shows, and keeping a glossary, was worth it.
+- **Rows are sized in rem**, which zoom and the phone's text size change, so the arrows measure the rows rather than assume a height.
+- **On a touch screen, a short bar's end handles covered its middle**, so pressing it resized it; they now sit outside short bars.
+- **Testing by `adb draganddrop`** (a long press, then a move) exercises press-and-hold dragging much as a finger does.
+
+**Changed from the plan:**
+
+- The timeline is our own rather than Kibo UI's (ADR-0008).
+- Everyday words and dropping cancelled were added during the phase, at the human's request.
+- A link to a task in another project shows in the task's panel, not as an arrow on the timeline.
+- Dragging a bar sets both its dates, so it stays as drawn.
+
+**Left for later:** documents per project or task, files and comments (the next big pieces); seeing a link to another project's task on a timeline; a single-key shortcut for switching spaces.
+
+**ADRs:** [0008](../adrs/0008-build-our-own-timeline.md) (build our own timeline), [0009](../adrs/0009-drop-the-cancelled-status.md) (drop the cancelled status).
