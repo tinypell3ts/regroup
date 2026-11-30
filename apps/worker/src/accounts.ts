@@ -1,8 +1,22 @@
-import { Credentials, addFailure, bearerToken, fromBase64, keyHash, sameText, signInLocked, uuidv7, type Failures, type User } from "@regroup/core";
+import {
+  Credentials,
+  DEFAULT_SPACE_NAME,
+  SignUp,
+  addFailure,
+  bearerToken,
+  fromBase64,
+  keyHash,
+  sameText,
+  signInLocked,
+  uuidv7,
+  type Failures,
+  type User,
+} from "@regroup/core";
 import { readJson, replies } from "./http";
 import { endSession, findSession, startSession } from "./sessions";
 
-// Signing up, in and out, and checking a session, all in D1. The device
+// Signing up (which makes the account's first space), in and out, and
+// checking a session, all in D1. The device
 // has already done the slow part of hashing the password, so nothing
 // here comes near the free plan's CPU limit per request.
 
@@ -16,17 +30,28 @@ export async function handleAccounts(request: Request, env: Env, path: string): 
   if (path === "/auth/sign-up" || path === "/auth/sign-in") {
     if (request.method !== "POST") return fail(405, "Use POST");
     const body = await readJson(request);
-    const parsed = Credentials.safeParse(body);
+    const parsed = (path === "/auth/sign-up" ? SignUp : Credentials).safeParse(body);
     if (!parsed.success) return fail(400, "Expected an email and a stretched key");
     const { email, key } = parsed.data;
     const hash = await keyHash(new Uint8Array(fromBase64(key)), env.AUTH_PEPPER);
 
     if (path === "/auth/sign-up") {
       const user: User = { id: uuidv7(now), email };
-      const inserted = await env.DB.prepare("INSERT INTO user (id, email, key_hash, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING")
-        .bind(user.id, email, hash, now)
-        .run();
-      if (inserted.meta.changes === 0) return fail(409, "That email already has an account");
+      const spaceId = uuidv7(now);
+      const spaceName = ("spaceName" in parsed.data ? parsed.data.spaceName : undefined) ?? DEFAULT_SPACE_NAME;
+      // The account and its first space are made together; if the email
+      // is taken, the new user row isn't there, so neither is the space.
+      const [inserted] = await env.DB.batch([
+        env.DB.prepare("INSERT INTO user (id, email, key_hash, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING").bind(user.id, email, hash, now),
+        env.DB.prepare("INSERT INTO space (id, name, created_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM user WHERE id = ?)").bind(spaceId, spaceName, now, user.id),
+        env.DB.prepare("INSERT INTO member (space_id, user_id, joined_at) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM user WHERE id = ?)").bind(
+          spaceId,
+          user.id,
+          now,
+          user.id,
+        ),
+      ]);
+      if (inserted?.meta.changes !== 1) return fail(409, "That email already has an account");
       return reply(201, await startSession(env, user, now));
     }
 

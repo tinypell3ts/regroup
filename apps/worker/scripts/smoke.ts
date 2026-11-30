@@ -6,8 +6,11 @@
 import {
   SCHEMA_VERSION,
   SUBPROTOCOL,
+  Invite,
   SessionInfo,
   SignedIn,
+  Space,
+  Spaces,
   credentials,
   hlc,
   toBase64,
@@ -168,6 +171,34 @@ check("signs in with the right password, however the email is typed", second?.us
 const signOut = await post("/auth/sign-out", {}, { Authorization: `Bearer ${first.token}` });
 check("signs out", signOut.status === 204 && (await session(first.token)).status === 401);
 check("leaves the account's other sessions signed in", (await session(second?.token ?? "")).status === 200);
+
+// Spaces and invites, as the account signed in above and a partner.
+const get = (path: string, withToken: string) => fetch(`${http}${path}`, { headers: { Authorization: `Bearer ${withToken}` } });
+const auth = (withToken: string) => ({ Authorization: `Bearer ${withToken}` });
+const sam = second?.token ?? "";
+const samSpaces = Spaces.safeParse(await (await get("/spaces", sam)).json()).data?.spaces ?? [];
+check("signing up made the account's first space", samSpaces.length === 1 && samSpaces[0]?.name === "My space");
+const home = samSpaces[0]?.id ?? "";
+
+const partnerEmail = `smoke-${Bun.randomUUIDv7()}@example.com`;
+const partnerUp = await post("/auth/sign-up", { ...(await credentials(partnerEmail, "correct horse battery")), spaceName: "Alex's" });
+const alex = SignedIn.safeParse(await partnerUp.json()).data?.token ?? "";
+const alexBefore = Spaces.safeParse(await (await get("/spaces", alex)).json()).data?.spaces ?? [];
+check("names a first space at sign-up", alexBefore.length === 1 && alexBefore[0]?.name === "Alex's");
+
+check("won't make an invite to someone else's space", (await post(`/spaces/${alexBefore[0]?.id}/invites`, {}, auth(sam))).status === 404);
+check("won't make an invite without a session", (await post(`/spaces/${home}/invites`, {})).status === 401);
+const invite = Invite.safeParse(await (await post(`/spaces/${home}/invites`, {}, auth(sam))).json()).data;
+check("a member makes an invite code that lasts a week", invite !== undefined && Math.abs(invite.expiresAt - Date.now() - 7 * 86_400_000) < 60_000);
+
+check("refuses a made-up invite code", (await post("/invites/redeem", { code: "00000-00000" }, auth(alex))).status === 404);
+const joined = await post("/invites/redeem", { code: invite?.code.toLowerCase().replace("-", " ") ?? "" }, auth(alex));
+check("joins the space with the code, however it's typed", joined.status === 200 && Space.safeParse(await joined.json()).data?.id === home);
+const alexAfter = Spaces.safeParse(await (await get("/spaces", alex)).json()).data?.spaces ?? [];
+check("and is then in both spaces", alexAfter.length === 2 && alexAfter.some((space) => space.id === home));
+check("refuses a code that's been used", (await post("/invites/redeem", { code: invite?.code ?? "" }, auth(sam))).status === 410);
+const another = Invite.safeParse(await (await post(`/spaces/${home}/invites`, {}, auth(alex))).json()).data;
+check("refuses to add someone already in the space", (await post("/invites/redeem", { code: another?.code ?? "" }, auth(sam))).status === 409);
 
 const locked = `smoke-${Bun.randomUUIDv7()}@example.com`;
 await post("/auth/sign-up", await credentials(locked, "correct horse battery"));

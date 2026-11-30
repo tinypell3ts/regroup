@@ -111,9 +111,9 @@ Current:
 │   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.regroup.planner), capabilities/, icons/, src/lib.rs (db_batch and db_select on the device's SQLite), src/secrets.rs (the session token in the keychain)
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
-│       ├── src/         # index.ts (the Worker), accounts.ts (signing up, in and out, and checking a session, in D1), sessions.ts (sessions in D1: starting, finding and renewing, ending), http.ts (CORS, JSON replies, reading a body), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)
+│       ├── src/         # index.ts (the Worker), accounts.ts (signing up, in and out, and checking a session, in D1), sessions.ts (sessions in D1: starting, finding and renewing, ending), http.ts (CORS, JSON replies, reading a body), spaces.ts (listing your spaces, making and redeeming invite codes), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)
 │       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets; sync-e2e.ts: simulated devices run the sync scenarios against it
-│       ├── migrations/  # D1's schema: accounts
+│       ├── migrations/  # D1's schema: accounts, then spaces, members and invites
 │       ├── wrangler.jsonc  # bindings, the development space id
 │       └── .env.example # DEV_TOKEN, AUTH_PEPPER (copy to .env; never commit .env)
 └── docs/

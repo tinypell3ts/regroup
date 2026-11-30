@@ -1,5 +1,6 @@
 import { SUBPROTOCOL } from "@regroup/core";
 import { handleAccounts } from "./accounts";
+import { handleSpaces } from "./spaces";
 
 export { Space } from "./space";
 
@@ -15,7 +16,10 @@ export default {
     if (path.startsWith("/auth/")) return handleAccounts(request, env, path);
 
     const spaceId = SYNC_PATH.exec(path)?.[1];
-    if (spaceId === undefined) return new Response("Not found", { status: 404 });
+    if (spaceId === undefined) {
+      if (path === "/spaces" || path.startsWith("/spaces/") || path.startsWith("/invites/")) return handleSpaces(request, env, path);
+      return new Response("Not found", { status: 404 });
+    }
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("Expected a WebSocket", { status: 426 });
     }

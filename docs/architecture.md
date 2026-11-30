@@ -15,7 +15,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
 | Sync client (`packages/core/src/sync.ts`, started by `apps/app/src/lib/sync.ts`) | Built; syncing macOS and an Android emulator live through `wrangler dev`, with the development token |
 | Worker and per-space Durable Object (`apps/worker`) | Built for one development space and token; runs locally with `wrangler dev`, not deployed |
-| Accounts, spaces and invites | Accounts built on the Worker (`apps/worker/src/accounts.ts`, in D1, rules in `packages/core/src/auth.ts`): signing up, in and out, and checking a session, run locally with `wrangler dev`. The device keeps its session token in the keychain (`apps/app/src-tauri/src/secrets.rs`) on macOS and Android, and sync reads it from there, though for now it's still the development token. Not yet: spaces, members and invites, or signing in from the app |
+| Accounts, spaces and invites | Accounts built on the Worker (`apps/worker/src/accounts.ts`, in D1, rules in `packages/core/src/auth.ts`): signing up, in and out, and checking a session, run locally with `wrangler dev`. The device keeps its session token in the keychain (`apps/app/src-tauri/src/secrets.rs`) on macOS and Android, and sync reads it from there, though for now it's still the development token. Spaces, members and invites are built on the Worker (`apps/worker/src/spaces.ts`): signing up makes a space, members make invite codes, and redeeming one joins. Not yet: signing in from the app, or one database per space on a device |
 | Projects and items: list view | Projects in a sidebar (`components/AppSidebar.tsx`): create, rename, reorder by dragging or ⌥↑/⌥↓, set their status. A project's items (`components/ItemList.tsx`) are grouped by status in Linear's order, each row showing priority and status (each a menu), the title edited in place, and labels; + on a group adds items to it inline; items are reordered by dragging within a group, dragged into another group to change status, or moved with ⌥↑/⌥↓. Clicking or tapping an item opens its detail panel (`components/ItemDetail.tsx`): beside the list, or full screen on a phone, with its title, status, priority, labels and subtasks. Labels are added, taken off and created from the panel (`components/LabelPicker.tsx`). Not yet: renaming, recolouring or deleting a label |
 | Timeline and dependencies | Not built |
 | Documents (TipTap + Yjs) | Built for one shared development document (`apps/app/src/lib/doc.ts`, `components/SharedDoc.tsx`), synced live and after offline edits on macOS and Android; not yet one per project or item |
@@ -84,7 +84,9 @@ If Tauri on Android falls short in the spike, the fallback is Electron on deskto
 - **Guessing is limited:** after 10 wrong passwords for an email within 15 minutes, signing in to it is refused until the 15 minutes are up. A wrong email and a wrong password get the same answer.
 - **The endpoints** take and give JSON, checked with Zod (`packages/core/src/auth.ts`): `POST /auth/sign-up` and `POST /auth/sign-in` (`{ email, key }`, the key as base64) answer `{ token, user }`; `GET /auth/session` and `POST /auth/sign-out` take the token as `Authorization: Bearer`. They answer the app's own origins for CORS.
 - A **space** is a group of projects shared by its members. A user can be in several spaces (for example "Us" and "Me"). Every project belongs to exactly one space, and **every member of a space can see and edit everything in it**. There are no per-project permissions.
-- You join a space with an **invite code or link** from an existing member.
+- **Signing up makes your first space** ("My space", unless the sign-up names it).
+- You join a space with an **invite code** from an existing member (`packages/core/src/spaces.ts`): ten characters of Crockford's base 32, shown as `ABCDE-FGHJK`, so it can be read aloud and typed on a phone; case, spaces and dashes don't matter, and O, I and L read as 0, 1 and 1. A code works once, within 7 days, and D1 keeps only its SHA-256. Redeeming takes the code and adds the member in one transaction, so two people can't both use one code.
+- **The endpoints** (`apps/worker/src/spaces.ts`), each needing a session: `GET /spaces` lists yours; `POST /spaces/<id>/invites` makes a code, for a member of that space only; `POST /invites/redeem` (`{ code }`) joins its space.
 - **Signing in happens once, online.** The device keeps a long-lived session token in the operating system's keychain, renewed on every sync. The Tauri shell holds it through `keyring-core`: in the login keychain on macOS, and on Android in the app's private preferences, encrypted with an AES key that never leaves the Android Keystore. Windows will use its Credential Manager. It's never in SQLite or the web view's storage. Offline, the app doesn't check auth at all. If a token expires after a long time offline, you sign in again; nothing local is lost.
 - The Worker checks the token and the user's membership on every request, then connects it to that space's Durable Object.
 
@@ -97,9 +99,9 @@ Every synced table also has a synced `deleted_at`, and `created_at`, `created_by
 user           id, email, key_hash, created_at
 session        token_hash, user_id, created_at, expires_at, renewed_at
 sign_in_failure  email, failures, first_at          -- for limiting guesses
-space          id, name
-member         space_id, user_id, display_name, joined_at
-invite         code, space_id, created_by, expires_at, used_by
+space          id, name, created_at
+member         space_id, user_id, joined_at
+invite         code_hash, space_id, created_by, created_at, expires_at, used_by, used_at
 
 -- Synced, one copy per space (Durable Object and every member's device)
 project        id, space_id, title, status, lead_id,
