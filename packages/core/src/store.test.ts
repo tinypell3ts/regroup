@@ -967,3 +967,42 @@ describe("making and placing notes", () => {
     expect(await store.notePreviews([])).toEqual(new Map());
   });
 });
+
+describe("adding and ordering sections", () => {
+  const namesOf = async (store: LocalStore, projectId: string) => (await store.noteSections(projectId)).map((s) => s.name);
+
+  test("a new section goes last", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    await store.addSection(project, "Venue");
+    await store.addSection(project, "Cake");
+    expect(await namesOf(store, project)).toEqual(["Venue", "Cake"]);
+  });
+
+  const moves: [string, number, string[]][] = [
+    ["first", 0, ["Cake", "Venue", "Dresses"]],
+    ["second", 1, ["Venue", "Cake", "Dresses"]],
+    ["last", 2, ["Venue", "Dresses", "Cake"]],
+  ];
+  test.each(moves)("moving a section to be %s", async (_name, index, expected) => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    await store.addSection(project, "Venue");
+    await store.addSection(project, "Dresses");
+    const cake = await store.addSection(project, "Cake");
+    await store.placeSection(cake, index);
+    expect(await namesOf(store, project)).toEqual(expected);
+  });
+
+  test("a deleted section's notes become unsorted, and the section can't be moved", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    const venue = await store.addSection(project, "Venue");
+    const barn = await store.addNote(project, { title: "The barn" });
+    await store.placeNote(barn, venue, 0);
+    await store.removeSection(venue);
+    expect(await store.note(barn)).toMatchObject({ sectionId: null });
+    expect(await namesOf(store, project)).toEqual([]);
+    await expect(store.placeSection(venue, 0)).rejects.toThrow("no such section");
+  });
+});

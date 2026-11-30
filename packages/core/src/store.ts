@@ -6,7 +6,7 @@ import { StoredDate } from "./dates";
 import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
 import { previewOf } from "./preview";
-import { placeAt } from "./sortkey";
+import { moveTo, placeAt } from "./sortkey";
 import { wouldLoop, type Dependency, type Task } from "./schedule";
 import type { Refusal } from "./judge";
 import type { LoggedChange } from "./protocol";
@@ -641,6 +641,25 @@ export class LocalStore {
     for (const row of placement.rekey) await this.edit("item", row.id, { sort_key: row.key });
     await this.linkNote(noteId, itemId);
     return itemId;
+  }
+
+  /** A new section, last in its project. */
+  async addSection(projectId: string, name: string): Promise<string> {
+    const sections = await this.noteSections(projectId);
+    const placement = placeAt(sections, sections.length);
+    const id = await this.create("note_section", { project_id: projectId, name, sort_key: placement.key });
+    for (const row of placement.rekey) await this.edit("note_section", row.id, { sort_key: row.key });
+    return id;
+  }
+
+  /** Moves a section to `index` among its project's sections. */
+  async placeSection(sectionId: string, index: number): Promise<void> {
+    const [row] = await this.sql.select("SELECT project_id FROM note_section WHERE id = ? AND deleted_at IS NULL", [sectionId]);
+    const projectId = row?.["project_id"];
+    if (typeof projectId !== "string") throw new Error("no such section");
+    const placement = moveTo(await this.noteSections(projectId), sectionId, index);
+    await this.edit("note_section", sectionId, { sort_key: placement.key });
+    for (const other of placement.rekey) await this.edit("note_section", other.id, { sort_key: other.key });
   }
 
   /** Deletes a section; its notes become unsorted, not deleted. */
