@@ -288,9 +288,8 @@ A project holds two kinds of thing: tasks, and **notes**, everything kept that i
 ## Files
 
 - Files are attached to notes ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)), and so to the tasks a note is linked to. Each file is stored by the **SHA-256 hash of its content**, locally and in **R2**, so it never conflicts and is uploaded only once.
-- The Worker gives the app a short-lived signed URL, and the app uploads to or downloads from R2 directly.
+- Files go up and come down **through the Worker**, which checks the session, membership, the size and the hash ([ADR-0016](adrs/0016-send-files-through-the-worker.md), proposed). Each space may hold 2 GB and each file 25 MB ([ADR-0015](adrs/0015-keep-files-in-r2-capped-per-space.md)).
 - **Every device syncs the metadata and thumbnails** (images and PDFs). The full file downloads when it's opened, or when it's **pinned** for offline use.
-- There's a **maximum size per file** (the exact figure is set when files are built).
 - A file no longer attached to anything (after Bin is emptied) is **deleted from R2**, to stay under the 10GB free limit.
 
 ## Projects and items on screen
