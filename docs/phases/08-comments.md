@@ -1,8 +1,8 @@
 # Phase 08. Comments and reactions
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-11-30
-- **Finished:** —
+- **Finished:** 2026-11-30
 
 ## Goal
 
@@ -31,12 +31,12 @@ It comes now because a plan shared by two people needs somewhere to discuss it, 
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with tests for comments and reactions in the store, the writer-only rule, the 30-day Bin and which files are still wanted; the smoke script checks the Worker refuses a change to someone else's comment.
-- [ ] A comment written on a task or note on one device shows on the other with who wrote it and when; its writer can edit and delete it, and nobody else can, even by sending the change themselves.
-- [ ] Reactions on tasks, notes and comments show on both devices, with counts, and each person can take back only their own.
-- [ ] A task or note with comments you haven't seen shows a mark until you open it, on each device separately.
-- [ ] Something deleted more than 30 days ago no longer shows in the Bin; a file nothing in its space wants any more is cleared from R2 by the tidy-up, and the space's usage goes down.
-- [ ] Comments and reactions work on the Mac and an Android phone, by keyboard and by touch, and read well in every theme.
+- [x] `bun run check` passes, with tests for comments and reactions in the store, the writer-only rule, the 30-day Bin and which files are still wanted; the smoke script checks the Worker refuses a change to someone else's comment.
+- [x] A comment written on a task or note on one device shows on the other with who wrote it and when; its writer can edit and delete it, and nobody else can, even by sending the change themselves.
+- [x] Reactions on tasks, notes and comments show on both devices, with counts, and each person can take back only their own.
+- [x] A task or note with comments you haven't seen shows a mark until you open it, on each device separately.
+- [x] Something deleted more than 30 days ago no longer shows in the Bin; a file nothing in its space wants any more is cleared from R2 by the tidy-up, and the space's usage goes down.
+- [x] Comments and reactions work on the Mac and an Android phone, by keyboard and by touch, and read well in every theme.
 
 ## Risks and open questions
 
@@ -46,4 +46,26 @@ It comes now because a plan shared by two people needs somewhere to discuss it, 
 
 ## Outcome
 
-Filled in when the phase ends.
+**The people sharing a space can now talk about what's in it.** Tasks and notes have comments, with who wrote them and when; tasks, notes and comments have reactions; anything with comments you haven't seen is marked; and only a comment's writer can change it, enforced by the Worker. The Bin keeps things for 30 days, and the daily tidy-up clears files nothing wants, so a space's usage can go down. All six criteria pass, tried on the emulator and by the human on the Mac and an Android phone against the deployed Worker.
+
+**Built:**
+
+- **Comments and reactions in the store** (schema version 7, deployed first): `comment` on tasks and notes, `reaction` on tasks, notes and comments, one of six emoji, each person counting once.
+- **Only the writer:** each space remembers who made each comment and reaction, and the judge refuses anyone else's change as not theirs; checked by the smoke script.
+- **Who wrote it:** the Worker lists a space's members to its members, and each device keeps the list, so names show offline.
+- **Comments on screen** in task and note panels, links clickable, Enter to send (Send on a phone), Edit and Delete on your own; **reactions** under a task's description, a note's words and each comment.
+- **What's new:** a dot on a task's row or a note's card while someone else has commented since you last looked on that device, from a local table that never syncs.
+- **The 30-day Bin and clearing files:** each space works out which files it still wants, and the tidy-up removes the rest from R2 once stored over 30 days, skipping any space with no history; checked by the smoke script.
+
+**Learnt:**
+
+- **The Worker already judged every change**, so "only the writer" was one more refusal beside "wrong user", plus a small table of who made what.
+- **Local migrations and the synced schema version are separate**, so a local-only table (what you've seen) needs no new schema version or Worker deploy.
+- **Shared-but-yours data needs names:** a comment has to say who wrote it, which meant listing a space's members for the first time.
+- **Popovers stack their contents by default**; a row of emoji needed saying so.
+
+**Changed from the plan:** listing a space's members was added (comments need names); a deleted comment just goes, rather than to the Bin, as the phase's open question suggested.
+
+**Left for later:** @mentions and notifications; comments on projects; replies; display names rather than the start of an email; a full emoji picker.
+
+**ADRs:** [0021](../adrs/0021-let-only-a-comments-writer-change-it.md) (only a comment's writer can change it), [0022](../adrs/0022-keep-the-bin-for-30-days.md) (the Bin keeps things for 30 days).
