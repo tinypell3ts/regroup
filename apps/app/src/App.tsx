@@ -16,7 +16,7 @@ import { isTyping, runCommand } from "@/lib/commands";
 import { isMacOS } from "@/lib/platform";
 import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 import { useStoreQuery } from "@/lib/use-store-query";
-import type { View } from "@/lib/view";
+import type { Opened, View } from "@/lib/view";
 
 export function App({ account }: { account: Account }) {
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
@@ -31,15 +31,17 @@ export function App({ account }: { account: Account }) {
   const first = projects[0];
   const view: View = picked && !pickedGone ? picked : first ? { kind: "project", id: first.id } : { kind: "no-project" };
   const project = view.kind === "project" ? projects.find((p) => p.id === view.id) : undefined;
-  // The item open in the detail panel: beside the list, or the whole screen on a phone.
-  const [openItem, setOpenItem] = useState<string>();
+  // What's open in the panel: beside the main area, or the whole screen on a phone.
+  const [opened, setOpened] = useState<Opened>();
+  const openItem = opened?.kind === "item" ? opened.id : undefined;
+  const setOpenItem = (id: string | undefined) => setOpened(id === undefined ? undefined : { kind: "item", id });
   const isMobile = useIsMobile();
 
   // The project you picked was deleted (here or on another device): back to the first, with the panel closed.
   useEffect(() => {
     if (!pickedGone) return;
     setPicked(undefined);
-    setOpenItem(undefined);
+    setOpened(undefined);
   }, [pickedGone]);
 
   // Zoom, as in a browser: ⌘+ and ⌘− (Ctrl on Windows and Android), ⌘0 for actual size. Works while typing too.
@@ -75,7 +77,7 @@ export function App({ account }: { account: Account }) {
         const next = at < 0 ? (e.key === "ArrowDown" ? 0 : titles.length - 1) : Math.min(titles.length - 1, Math.max(0, at + (e.key === "ArrowDown" ? 1 : -1)));
         titles[next]?.focus();
       } else if (e.key === "Escape") {
-        setOpenItem(undefined);
+        setOpened(undefined);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -84,16 +86,17 @@ export function App({ account }: { account: Account }) {
 
   const select = (next: View) => {
     setPicked(next);
-    setOpenItem(undefined);
+    setOpened(undefined);
   };
-  const detail = openItem && <ItemDetail itemId={openItem} onOpen={setOpenItem} onClose={() => setOpenItem(undefined)} />;
+  const close = () => setOpened(undefined);
+  const detail = opened?.kind === "item" && <ItemDetail itemId={opened.id} onOpen={setOpenItem} onClose={close} />;
 
   return (
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar projects={projects} view={view} onSelect={select} account={account} />
         <CommandMenu projects={projects} onSelect={select} account={account} />
-        <BackButton panelOpen={openItem !== undefined} closePanel={() => setOpenItem(undefined)} />
+        <BackButton panelOpen={opened !== undefined} closePanel={close} />
         <SidebarInset className="min-w-0 flex-row">
           <div className="flex min-w-0 flex-1 flex-col">
             {view.kind === "trash" ? (
@@ -110,7 +113,7 @@ export function App({ account }: { account: Account }) {
           {!isMobile && detail && <aside className="flex w-[400px] shrink-0 flex-col border-l">{detail}</aside>}
         </SidebarInset>
         {isMobile && (
-          <Sheet open={openItem !== undefined} onOpenChange={(open) => !open && setOpenItem(undefined)}>
+          <Sheet open={opened !== undefined} onOpenChange={(open) => !open && close()}>
             <SheetContent side="right" showCloseButton={false} className="w-full! max-w-none! gap-0 p-0">
               <SheetTitle className="sr-only">Task</SheetTitle>
               <SheetDescription className="sr-only">The task's details and steps</SheetDescription>

@@ -1,5 +1,5 @@
 import { isFinished, isOverdue, localToday, placeAt, type Item, type Project } from "@regroup/core";
-import { ChevronRight, Diamond, Inbox, Trash2, X } from "lucide-react";
+import { ChevronRight, Diamond, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
 import { Dependencies } from "@/components/Dependencies";
@@ -8,9 +8,8 @@ import type { ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelPicker } from "@/components/LabelPicker";
 import { PriorityMenu } from "@/components/Priority";
-import { ProjectStatusIcon } from "@/components/ProjectStatus";
+import { ProjectPicker } from "@/components/ProjectPicker";
 import { SharedDoc } from "@/components/SharedDoc";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DragSpace } from "@/components/TopBar";
 import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
@@ -137,7 +136,7 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
             </dd>
             <dt className="text-muted-foreground">Project</dt>
             <dd>
-              <ProjectPicker item={item} projects={projects} />
+              <ItemProject item={item} projects={projects} />
             </dd>
             <dt className="text-muted-foreground">Labels</dt>
             <dd>
@@ -156,37 +155,13 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
   );
 }
 
-const NO_PROJECT = "none";
-
-// Moves the item, with its subtasks, to another project. A subtask shows
-// its parent's project, and moves with its parent.
-function ProjectPicker({ item, projects }: { item: Item; projects: readonly Project[] }) {
-  const current = projects.find((p) => p.id === item.projectId);
+// A subtask shows its parent's project, and moves with its parent.
+function ItemProject({ item, projects }: { item: Item; projects: readonly Project[] }) {
   if (item.parentItemId) {
-    return <span className="px-1.5 text-muted-foreground">{current?.title || "Inbox"}</span>;
+    return <span className="px-1.5 text-muted-foreground">{projects.find((p) => p.id === item.projectId)?.title || "Inbox"}</span>;
   }
-  return (
-    <Select
-      value={item.projectId ?? NO_PROJECT}
-      onValueChange={(id) => void change((store) => store.moveToProject(item.id, id === NO_PROJECT ? null : id))}
-    >
-      <SelectTrigger data-tap size="sm" aria-label="Project" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent position="popper">
-        {projects.map((project) => (
-          <SelectItem key={project.id} value={project.id}>
-            <ProjectStatusIcon status={project.status} />
-            {project.title || "Untitled project"}
-          </SelectItem>
-        ))}
-        <SelectItem value={NO_PROJECT}>
-          <Inbox />
-          Inbox
-        </SelectItem>
-      </SelectContent>
-    </Select>
-  );
+  // The item moves with its subtasks.
+  return <ProjectPicker value={item.projectId} projects={projects} onChange={(id) => void change((store) => store.moveToProject(item.id, id))} />;
 }
 
 type SubtasksProps = {
