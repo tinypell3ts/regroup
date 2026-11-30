@@ -1,4 +1,5 @@
 import { LocalStore } from "@regroup/core";
+import { coalesce } from "./coalesce";
 import { tauriSql } from "./sql";
 
 // The space the app shows, and who's editing it: set once the app knows
@@ -37,7 +38,8 @@ export function onStoreChanged(listener: () => void): () => void {
   return () => changeListeners.delete(listener);
 }
 
-/** Tells every live query to read the store again. */
-export function storeChanged(): void {
-  changeListeners.forEach((listener) => listener());
-}
+/**
+ * Tells every live query to read the store again: at once, and then at
+ * most every tenth of a second while changes keep coming.
+ */
+export const storeChanged = coalesce(() => changeListeners.forEach((listener) => listener()), 100);
