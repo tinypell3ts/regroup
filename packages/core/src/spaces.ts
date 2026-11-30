@@ -18,6 +18,13 @@ export type SignUp = z.infer<typeof SignUp>;
 export const Spaces = z.object({ spaces: z.array(Space) });
 export type Spaces = z.infer<typeof Spaces>;
 
+/** Someone in a space, as the others see them: by their email. */
+export const Member = z.object({ id: z.string(), email: z.string() });
+export type Member = z.infer<typeof Member>;
+
+export const Members = z.object({ members: z.array(Member) });
+export type Members = z.infer<typeof Members>;
+
 // Invite codes are read aloud and typed on a phone, so they use Crockford's
 // base 32: digits and capitals without I, L, O and U. Ten characters is 50
 // random bits, far too many to guess, and a code works once, within a week.

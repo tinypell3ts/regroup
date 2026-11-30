@@ -7,6 +7,8 @@ import {
   normalizeInviteCode,
   tokenHash,
   type Invite,
+  type Member,
+  type Members,
   type Space,
   type Spaces,
 } from "@regroup/core";
@@ -15,14 +17,15 @@ import { handleFile } from "./files";
 import { linkPreview } from "./links";
 import { findSession } from "./sessions";
 
-// Listing your spaces, making invite codes and redeeming them, in D1,
-// reading links for notes, and a space's files. Every request needs a
+// Listing your spaces and who's in them, making invite codes and
+// redeeming them, in D1, reading links for notes, and a space's files. Every request needs a
 // session; only a member can invite to a space, read links in it or
 // reach its files.
 
 const INVITES_PATH = /^\/spaces\/([^/]+)\/invites$/;
 const LINK_PREVIEW_PATH = /^\/spaces\/([^/]+)\/link-preview$/;
 const FILE_PATH = /^\/spaces\/([^/]+)\/files\/([^/]+)$/;
+const MEMBERS_PATH = /^\/spaces\/([^/]+)\/members$/;
 
 export async function handleSpaces(request: Request, env: Env, path: string): Promise<Response> {
   const { preflight, reply, fail } = replies(request);
@@ -43,6 +46,17 @@ export async function handleSpaces(request: Request, env: Env, path: string): Pr
       .all<Space>();
     const spaces: Spaces = { spaces: results };
     return reply(200, spaces);
+  }
+
+  const membersOf = MEMBERS_PATH.exec(path)?.[1];
+  if (membersOf !== undefined) {
+    if (request.method !== "GET") return fail(405, "Use GET");
+    if (!(await isMember(env, membersOf, userId))) return fail(404, "That space isn't one of yours");
+    const { results } = await env.DB.prepare("SELECT u.id, u.email FROM member m JOIN user u ON u.id = m.user_id WHERE m.space_id = ? ORDER BY m.joined_at, u.id")
+      .bind(membersOf)
+      .all<Member>();
+    const members: Members = { members: results };
+    return reply(200, members);
   }
 
   const file = FILE_PATH.exec(path);

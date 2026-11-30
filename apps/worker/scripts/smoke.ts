@@ -8,6 +8,7 @@ import {
   SUBPROTOCOL,
   Invite,
   LinkPreview,
+  Members,
   MAX_DOC_BYTES,
   RECHECK_EDITS_MS,
   SessionInfo,
@@ -220,6 +221,9 @@ check("and is then in both spaces", alexAfter.length === 2 && alexAfter.some((sp
 check("refuses a code that's been used", (await post("/invites/redeem", { code: invite?.code ?? "" }, auth(sam))).status === 410);
 const another = Invite.safeParse(await (await post(`/spaces/${home}/invites`, {}, auth(alex))).json()).data;
 check("refuses to add someone already in the space", (await post("/invites/redeem", { code: another?.code ?? "" }, auth(sam))).status === 409);
+const members = Members.safeParse(await (await get(`/spaces/${home}/members`, alex)).json()).data?.members ?? [];
+check("lists a space's members, by email, to its members", members.length === 2 && members.some((m) => m.email === email) && members.some((m) => m.email === partnerEmail));
+check("won't list the members of someone else's space", (await get(`/spaces/${alexBefore[0]?.id}/members`, sam)).status === 404);
 
 // Syncing: a session and membership of the space, nothing less.
 const samDevice = await Device.open(sam, home);

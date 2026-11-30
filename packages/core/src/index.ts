@@ -75,6 +75,8 @@ export {
   INVITE_MS,
   KEEP_INVITES_MS,
   Invite,
+  Member,
+  Members,
   Redeem,
   SignUp,
   Space,

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { PBKDF2_ROUNDS, SessionInfo, SignedIn, credentials } from "./auth";
 import { LinkPreview } from "./link";
-import { Invite, Space, Spaces } from "./spaces";
+import { Invite, Members, Space, Spaces, type Member } from "./spaces";
 
 // The device's side of the Worker's account endpoints, and of reading a
 // link for a note. Every answer is checked with Zod. The password is stretched here, so it never leaves
@@ -55,6 +55,11 @@ export class AccountClient {
 
   async spaces(token: string): Promise<Space[]> {
     return Spaces.parse(await this.call("GET", "/spaces", { token })).spaces;
+  }
+
+  /** Who's in a space you're in, so their comments can say who wrote them. */
+  async members(token: string, spaceId: string): Promise<Member[]> {
+    return Members.parse(await this.call("GET", `/spaces/${encodeURIComponent(spaceId)}/members`, { token })).members;
   }
 
   /** A new invite code to a space you're in. */

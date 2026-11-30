@@ -65,6 +65,14 @@ describe("AccountClient", () => {
     expect(await new AccountClient("http://w", server(status, body).fetch).session(token)).toEqual(expected);
   });
 
+  test("lists who's in a space", async () => {
+    const members = [{ id: "user-1", email: "sam@example.com" }];
+    const { fetch, sent } = server(200, { members });
+    expect(await new AccountClient("http://w", fetch).members(token, "space-1")).toEqual(members);
+    expect(sent[0]?.url).toBe("http://w/spaces/space-1/members");
+    expect(sent[0]?.headers["Authorization"]).toBe(`Bearer ${token}`);
+  });
+
   test("makes an invite code for a space", async () => {
     const { fetch, sent } = server(201, { code: "ABCDE-FGHJK", expiresAt: 9 });
     expect(await new AccountClient("http://w", fetch).invite(token, "space-1")).toEqual({ code: "ABCDE-FGHJK", expiresAt: 9 });
