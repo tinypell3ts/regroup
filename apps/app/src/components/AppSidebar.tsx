@@ -2,7 +2,7 @@ import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSens
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { moveTo, placeAt, type Project } from "@tiny-planner/core";
-import { Inbox, Plus } from "lucide-react";
+import { Inbox, Plus, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { SyncStatus } from "@/components/SyncStatus";
@@ -16,23 +16,26 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
 import { applyPlacement, change } from "@/lib/change";
+import { useStoreQuery } from "@/lib/use-store-query";
+import { sameView, type View } from "@/lib/view";
 
 type Props = {
   projects: readonly Project[];
-  /** The project shown, or null for items in no project. */
-  selected: string | null;
-  onSelect: (id: string | null) => void;
+  /** What the main area shows. */
+  view: View;
+  onSelect: (view: View) => void;
 };
 
 // After a keyboard move re-renders the list, focus goes back to the project moved.
 let refocus: string | undefined;
 
-export function AppSidebar({ projects, selected, onSelect }: Props) {
+export function AppSidebar({ projects, view, onSelect }: Props) {
   const { setOpenMobile } = useSidebar();
   // A short drag with the mouse, or a press and hold on a touch screen, so clicks and scrolling still work.
   const sensors = useSensors(
@@ -43,8 +46,10 @@ export function AppSidebar({ projects, selected, onSelect }: Props) {
   // + opens a field for the new project's name; Enter creates it.
   const [naming, setNaming] = useState(false);
 
-  const select = (id: string | null) => {
-    onSelect(id);
+  const trashed = useStoreQuery(async (store) => (await store.trash()).length, []) ?? 0;
+
+  const select = (next: View) => {
+    onSelect(next);
     setOpenMobile(false);
   };
 
@@ -61,7 +66,7 @@ export function AppSidebar({ projects, selected, onSelect }: Props) {
       for (const row of placement.rekey) await store.edit("project", row.id, { sort_key: row.key });
       return created;
     });
-    select(id);
+    select({ kind: "project", id });
   }
 
   function onDragEnd({ active, over }: DragEndEvent) {
@@ -92,8 +97,8 @@ export function AppSidebar({ projects, selected, onSelect }: Props) {
                     <SortableProject
                       key={project.id}
                       project={project}
-                      active={project.id === selected}
-                      onSelect={() => select(project.id)}
+                      active={sameView(view, { kind: "project", id: project.id })}
+                      onSelect={() => select({ kind: "project", id: project.id })}
                       onMove={(by) => {
                         refocus = project.id;
                         void move(project.id, index + by);
@@ -113,10 +118,17 @@ export function AppSidebar({ projects, selected, onSelect }: Props) {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton isActive={selected === null} onClick={() => select(null)}>
+              <SidebarMenuButton isActive={view.kind === "no-project"} onClick={() => select({ kind: "no-project" })}>
                 <Inbox />
                 <span>No project</span>
               </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton isActive={view.kind === "trash"} onClick={() => select({ kind: "trash" })}>
+                <Trash2 />
+                <span>Trash</span>
+              </SidebarMenuButton>
+              {trashed > 0 && <SidebarMenuBadge>{trashed}</SidebarMenuBadge>}
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>

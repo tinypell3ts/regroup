@@ -1,5 +1,5 @@
 import { placeAt, type Item } from "@tiny-planner/core";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { InlineText } from "@/components/InlineText";
 import type { ItemFields } from "@/components/ItemRow";
@@ -52,6 +52,22 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
           </>
         )}
         <DragSpace />
+        {item && (
+          <button
+            type="button"
+            aria-label="Delete item"
+            title="Delete item"
+            onClick={() => {
+              // Back to the parent for a subtask, else the panel closes.
+              if (item.parentItemId) onOpen(item.parentItemId);
+              else onClose();
+              void change((store) => store.remove("item", item.id));
+            }}
+            className="grid size-7 place-items-center rounded hover:bg-muted hover:text-destructive"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        )}
         <button type="button" aria-label="Close" onClick={onClose} className="grid size-7 place-items-center rounded hover:bg-muted hover:text-foreground">
           <X className="size-4" />
         </button>

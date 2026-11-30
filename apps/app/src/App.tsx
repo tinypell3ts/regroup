@@ -1,26 +1,42 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
 import { ItemDetail } from "@/components/ItemDetail";
 import { NoProjectView } from "@/components/NoProjectView";
 import { ProjectView } from "@/components/ProjectView";
+import { TrashView } from "@/components/TrashView";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useStoreQuery } from "@/lib/use-store-query";
+import type { View } from "@/lib/view";
 
 export function App() {
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
-  // Until you pick one, the first project is shown.
-  const [picked, setPicked] = useState<string | null>();
-  const selected = picked === undefined ? (projects[0]?.id ?? null) : picked;
-  const project = projects.find((p) => p.id === selected);
+  // Until you pick something, or once the project you picked is deleted, the first project is shown.
+  const [picked, setPicked] = useState<View>();
+  const pickedProject = picked?.kind === "project" ? projects.find((p) => p.id === picked.id) : undefined;
+  // A project just made isn't in the list until the query runs again, so
+  // it's only gone once the list has shown it and then lost it.
+  const seen = useRef(new Set<string>());
+  for (const p of projects) seen.current.add(p.id);
+  const pickedGone = picked?.kind === "project" && !pickedProject && seen.current.has(picked.id);
+  const first = projects[0];
+  const view: View = picked && !pickedGone ? picked : first ? { kind: "project", id: first.id } : { kind: "no-project" };
+  const project = view.kind === "project" ? projects.find((p) => p.id === view.id) : undefined;
   // The item open in the detail panel: beside the list, or the whole screen on a phone.
   const [openItem, setOpenItem] = useState<string>();
   const isMobile = useIsMobile();
 
-  const select = (id: string | null) => {
-    setPicked(id);
+  // The project you picked was deleted (here or on another device): back to the first, with the panel closed.
+  useEffect(() => {
+    if (!pickedGone) return;
+    setPicked(undefined);
+    setOpenItem(undefined);
+  }, [pickedGone]);
+
+  const select = (next: View) => {
+    setPicked(next);
     setOpenItem(undefined);
   };
   const detail = openItem && <ItemDetail itemId={openItem} onOpen={setOpenItem} onClose={() => setOpenItem(undefined)} />;
@@ -28,11 +44,14 @@ export function App() {
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <AppSidebar projects={projects} selected={project ? project.id : null} onSelect={select} />
+        <AppSidebar projects={projects} view={view} onSelect={select} />
         <SidebarInset className="min-w-0 flex-row">
           <div className="flex min-w-0 flex-1 flex-col">
-            {project ? (
-              <ProjectView project={project} openId={openItem} onOpen={setOpenItem} />
+            {view.kind === "trash" ? (
+              <TrashView />
+            ) : view.kind === "project" ? (
+              // Empty for the moment between making a project and the list showing it.
+              project && <ProjectView project={project} openId={openItem} onOpen={setOpenItem} />
             ) : (
               <NoProjectView openId={openItem} onOpen={setOpenItem} />
             )}

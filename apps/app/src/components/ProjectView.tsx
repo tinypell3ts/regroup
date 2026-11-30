@@ -1,8 +1,10 @@
 import type { Project } from "@tiny-planner/core";
+import { Ellipsis, Trash2 } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ItemList } from "@/components/ItemList";
 import { ProjectStatusSelect } from "@/components/ProjectStatus";
 import { DragSpace, TopBar } from "@/components/TopBar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { change } from "@/lib/change";
 
 type Props = { project: Project; openId: string | undefined; onOpen: (id: string) => void };
@@ -23,6 +25,18 @@ export function ProjectView({ project, openId, onOpen }: Props) {
         />
         <DragSpace />
         <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} />
+        <DropdownMenu>
+          <DropdownMenuTrigger aria-label="Project actions" className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Ellipsis className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {/* Into the Trash, with its items, until restored. */}
+            <DropdownMenuItem variant="destructive" onSelect={() => void change((store) => store.remove("project", project.id))}>
+              <Trash2 />
+              Delete project
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </TopBar>
       <div className="mx-auto w-full max-w-3xl px-4">
         <ItemList projectId={project.id} openId={openId} onOpen={onOpen} />

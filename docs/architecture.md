@@ -22,7 +22,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Files | Not built |
 | Comments and activity | Not built |
 | Search | Not built |
-| Trash | Not built |
+| Trash | Deleting and restoring projects and items, and the Trash view (`components/TrashView.tsx`). Not yet: emptying it for good after 30 days |
 
 The riskiest parts are proved first, in a sync spike: SQLite inside Tauri on Android, a WebSocket that reconnects after the phone sleeps, merging by per-field clock, and TipTap + Yjs over the same connection.
 
@@ -258,6 +258,7 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 - **Rows open items.** An item's title is edited in its detail panel, not in the row, so a tap on a phone opens it. The row's status and priority are menus, and it shows how many of its subtasks are finished (done or cancelled) out of how many.
 - **The detail panel** shows where the item is (its project, and its parent if it's a subtask), its title edited in place, its status, priority and labels, and, for an item that isn't itself a subtask, its subtasks with a field to add more. Escape closes it, except in a field, where Escape undoes the typing. Switching project closes it.
 - **Labels** are picked in the panel from a searchable list of every label in the space: a tick shows the item has it, and picking it again takes it off. Typing a name no label has offers to create one, in the next of Linear's eight label colours unless you pick another.
+- **Deleting** a project (its ⋯ menu) or an item (its panel) moves it to **Trash**, in the sidebar with a count. Trash lists each thing once, most recently deleted first, with where it was and when, and **Restore** brings it back with what was inside it. If the project you're looking at is deleted, here or on another device, the first project shows instead.
 - **Order** within a group is the items' sort keys. Dragging an item within its group is one change to its key; dragging it into another group changes its status and places it where it was dropped. ⌥↑ and ⌥↓ move it one place within its group, keeping focus on it. Changing an item's status from its menu keeps its key, so it lands in its new group where that key falls.
 
 ## Timeline and dependencies
