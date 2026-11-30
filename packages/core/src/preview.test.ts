@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as Y from "yjs";
-import { previewOf } from "./preview";
+import { previewOf, wordsFrom } from "./preview";
 
 // Builds a document the way TipTap stores one: blocks of text in the "body" fragment.
 type Block = string | { list: string[] } | { bold: [string, string] } | { breakBetween: [string, string] };
@@ -65,5 +65,14 @@ describe("previewOf", () => {
 
   test("an empty saved state has no words", () => {
     expect(previewOf(new Uint8Array([0, 0]))).toBe("");
+  });
+});
+
+describe("wordsFrom", () => {
+  test.each([
+    ["one line", "Lemon and elderflower", "Lemon and elderflower"],
+    ["a paragraph per line, blank ones kept but not shown", "Venue\n\nBarn or lake?", "Venue\nBarn or lake?"],
+  ])("%s", (_name, text, preview) => {
+    expect(previewOf(wordsFrom(text))).toBe(preview);
   });
 });

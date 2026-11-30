@@ -38,3 +38,21 @@ function lineOf(block: Y.XmlElement): string {
     .map((c) => (c instanceof Y.XmlText ? c.toDelta().map((d: { insert?: unknown }) => (typeof d.insert === "string" ? d.insert : "")).join("") : " "))
     .join("");
 }
+
+/** A document holding plain text as a note's words: a paragraph per line. */
+export function wordsFrom(text: string): Uint8Array {
+  const doc = new Y.Doc();
+  const paragraphs = text.split(/\r?\n/).map((line) => {
+    const paragraph = new Y.XmlElement("paragraph");
+    if (line !== "") {
+      const run = new Y.XmlText();
+      run.insert(0, line);
+      paragraph.insert(0, [run]);
+    }
+    return paragraph;
+  });
+  doc.getXmlFragment("body").insert(0, paragraphs);
+  const update = Y.encodeStateAsUpdate(doc);
+  doc.destroy();
+  return update;
+}

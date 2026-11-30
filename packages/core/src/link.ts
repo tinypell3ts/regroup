@@ -136,3 +136,51 @@ function httpsAddress(raw: string, base: string): string | undefined {
     return undefined;
   }
 }
+
+export const Shared = z.object({ text: z.string().max(10_000), subject: z.string().max(500).nullable() });
+export type Shared = z.infer<typeof Shared>;
+
+/** A note made from what another app shared: its link, its title, and any words. */
+export type SharedNote = { url: string | null; title: string | null; words: string | null };
+
+const MAX_SHARED_TITLE = 120;
+
+/**
+ * What to save from a share. Apps share a link alone, or with its page's
+ * title as the subject, or inside some words ("Look at this https://…");
+ * the link is the note's link, and the words, if any, its title. Text
+ * with no link is the note's words, with its first line as the title.
+ */
+export function fromShared({ text, subject }: Shared): SharedNote {
+  const trimmed = text.trim();
+  const whole = linkIn(trimmed);
+  const found = whole === undefined ? linkInside(trimmed) : { url: whole, raw: trimmed };
+  const title = subject?.trim() || null;
+  if (found !== undefined) {
+    // The words around the link, without the punctuation left at their ends.
+    const rest = trimmed
+      .replace(found.raw, " ")
+      .replace(/\s+/g, " ")
+      .replace(/^[\s.,;:!?()[\]{}'"-]+|[\s.,;:!?()[\]{}'"-]+$/g, "");
+    const restTitle = rest.length > 0 && rest.length <= MAX_SHARED_TITLE ? rest : null;
+    const words = rest.length > MAX_SHARED_TITLE ? rest : null;
+    return { url: found.url, title: title ?? restTitle, words };
+  }
+  const firstLine = trimmed.split(/\r?\n/)[0]?.trim() ?? "";
+  return {
+    url: null,
+    title: title ?? (firstLine ? cut(firstLine, MAX_SHARED_TITLE) : null),
+    words: trimmed === "" ? null : trimmed,
+  };
+}
+
+// The first web address among other words, without the full stop or
+// bracket that often follows one.
+function linkInside(text: string): { url: string; raw: string } | undefined {
+  for (const match of text.matchAll(/https?:\/\/[^\s<>"]+/gi)) {
+    const raw = match[0].replace(/[.,;:!?)\]}'"]+$/, "");
+    const url = linkIn(raw);
+    if (url !== undefined) return { url, raw };
+  }
+  return undefined;
+}

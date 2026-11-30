@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_PAGE_CHARS, linkIn, mayFetch, readPreview } from "./link";
+import { MAX_PAGE_CHARS, fromShared, linkIn, mayFetch, readPreview } from "./link";
 
 describe("linkIn", () => {
   const cases: [string, string | undefined][] = [
@@ -98,5 +98,21 @@ describe("readPreview", () => {
     const { title } = readPreview(`<meta ${"a".repeat(200_000)}><title>Fine</title>`, page);
     expect(title).toBe("Fine");
     expect(performance.now() - started).toBeLessThan(200);
+  });
+});
+
+describe("fromShared", () => {
+  const cases: [string, string, string | null, { url: string | null; title: string | null; words: string | null }][] = [
+    ["a link alone", "https://example.com/barn", null, { url: "https://example.com/barn", title: null, words: null }],
+    ["a link with its page's title", "https://example.com/barn", "The Old Barn", { url: "https://example.com/barn", title: "The Old Barn", words: null }],
+    ["a link inside a few words", "Look at this venue https://example.com/barn.", null, { url: "https://example.com/barn", title: "Look at this venue", words: null }],
+    ["a link in brackets", "(https://example.com/cake)", null, { url: "https://example.com/cake", title: null, words: null }],
+    ["a link with a long passage", `https://example.com/a ${"word ".repeat(40)}`, null, { url: "https://example.com/a", title: null, words: "word ".repeat(40).trim() }],
+    ["text with no link", "Ask Sam about the band\nand the DJ", null, { url: null, title: "Ask Sam about the band", words: "Ask Sam about the band\nand the DJ" }],
+    ["text with a subject", "Lemon and elderflower", "Cake", { url: null, title: "Cake", words: "Lemon and elderflower" }],
+    ["nothing", "   ", null, { url: null, title: null, words: null }],
+  ];
+  test.each(cases)("%s", (_name, text, subject, expected) => {
+    expect(fromShared({ text, subject })).toEqual(expected);
   });
 });
