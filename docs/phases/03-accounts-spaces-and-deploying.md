@@ -1,8 +1,8 @@
 # Phase 03. Accounts, spaces and deploying
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-11-30
-- **Finished:** —
+- **Finished:** 2026-11-30
 
 ## Goal
 
@@ -66,4 +66,33 @@ It comes now because the app is worth using (phase 02), but only on one person's
 
 ## Outcome
 
-Filled in when the phase ends.
+**Regroup is live and shared:** each person signs up (with the sign-up key) and in, the token is kept in the keychain, spaces are joined with invite codes and switched between in the sidebar, and the Worker runs on Cloudflare's free plan, where the Mac and a real Android phone sync over the internet, including after time offline. Nine of the eleven criteria pass; trying every keyboard shortcut on macOS and checking the free limits after some real use carry over to phase 04.
+
+**Built:**
+
+- **Accounts:** our own, in D1, with the password stretched on the device ([ADR-0005](../adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md)); 90-day sessions renewed on use; limits on guessing.
+- **Spaces, members and invite codes**, checked on every sync connection and again while it stays open.
+- **The app:** sign-in, sign-up and signing out; the token in the macOS keychain and the Android Keystore; a database per space and one for the device ([ADR-0006](../adrs/0006-keep-one-database-per-space-on-each-device.md)); switching spaces, with every space syncing; inviting and joining.
+- **Deploying:** the Worker, D1, Durable Objects and secrets on the free plan; release builds pointed at it; "Regroup Dev" as a separate app for development.
+- **Fixes from a security review** after deploying: a shared sign-up key ([ADR-0007](../adrs/0007-require-a-shared-sign-up-key.md)); rate limits; open connections ending with their session; a change must carry its sender's user id; HTTPS only with security headers; no development token; a daily tidy-up of D1; size limits; a release-signed, non-debuggable Android build with no backups; dependencies audited.
+- **Added at the human's request:** the logo as the macOS and Android icons, and signed macOS builds.
+
+**Learnt:**
+
+- **Cloudflare's free plan allows 10ms of CPU per request**, too little for a proper password hash, so the device does the slow part.
+- **The macOS keychain asks again after each rebuild** unless every build is signed by a certificate with an Apple team; a self-signed one still leaves it going by each build's code hash. A free Apple Development certificate should fix it.
+- **A development build and a release build with one identity share the keychain and data**, and signing in to one could have deleted the other's real data, so they're separate apps.
+- **`keyring-core`'s Android store** needed no native code of our own: Tauri already sets up the Android context it needs.
+- **Giving D1 its Cloudflare id moved `wrangler dev` to an empty local copy**; `preview_database_id` keeps the old one.
+- **The rate-limiting binding works on the free plan**, and counts every request, including a script polling to see whether the limit has cleared.
+
+**Changed from the plan:**
+
+- Better Auth was replaced by our own accounts (ADR-0005).
+- Steps 4 and 5 swapped, so signing in came before switching spaces.
+- Sign-up became gated by a shared key, after the security review.
+- Step 7 (the tests signing up their own accounts) was done as part of the security fixes.
+
+**Left for later:** trying the keyboard on macOS; checking usage against the free limits; an Apple Development certificate for signing; password reset; leaving a space and removing a member.
+
+**ADRs:** [0005](../adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md) (stretch passwords on the device, run our own accounts), [0006](../adrs/0006-keep-one-database-per-space-on-each-device.md) (a database per space on each device), [0007](../adrs/0007-require-a-shared-sign-up-key.md) (a shared sign-up key).
