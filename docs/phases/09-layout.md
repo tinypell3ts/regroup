@@ -1,8 +1,8 @@
 # Phase 09. Layout, after Linear
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-11-30
-- **Finished:** —
+- **Finished:** 2026-11-30
 
 ## Goal
 
@@ -31,12 +31,12 @@ It comes now because every part is built (tasks, dates, notes, files, comments, 
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with tests for projects' photos and descriptions in the store and photos counted as wanted files; the smoke script still passes.
-- [ ] A project's page shows its photo (or letter), large title, description, properties as pills and the Tasks and Notes buttons, on the Mac and a phone.
-- [ ] A project's photo added on one device shows on the other, and offline once synced; its description is written and synced like a task's.
-- [ ] Opening a task or a note fills the main area with its properties beside it (under its title on a phone); its breadcrumbs lead back to its project (and section, or parent task), and Back and Escape return to where you were.
-- [ ] Comments show each person's initials in their own colour, name and time, with a reply box like Linear's.
-- [ ] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
+- [x] `bun run check` passes, with tests for projects' photos and descriptions in the store and photos counted as wanted files; the smoke script still passes.
+- [x] A project's page shows its photo (or letter), large title, description, properties as pills and the Tasks and Notes buttons, on the Mac and a phone.
+- [x] A project's photo added on one device shows on the other, and offline once synced; its description is written and synced like a task's.
+- [x] Opening a task or a note fills the main area with its properties beside it (under its title on a phone); its breadcrumbs lead back to its project (and section, or parent task), and Back and Escape return to where you were.
+- [x] Comments show each person's initials in their own colour, name and time, with a reply box like Linear's.
+- [x] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
 
 ## Risks and open questions
 
@@ -47,4 +47,25 @@ It comes now because every part is built (tasks, dates, notes, files, comments, 
 
 ## Outcome
 
-Filled in when the phase ends.
+**Regroup now reads as one app, shaped like Linear's.** A project opens on its own page (a photo or its letter, a large title, a description, its properties as pills, then Tasks and Notes); tasks and notes open full screen with breadcrumbs back; comments are cards with each person's initials in their own colour. All six criteria pass, tested by the human on the Mac and an Android phone against the deployed Worker, after a fix found in that testing.
+
+**Built:**
+
+- **Projects' photos and descriptions** (schema version 8, deployed first): a photo kept and synced like a note's, counted as wanted by the tidy-up, and a description written like a task's.
+- **The project page**, its photo picked or dragged in, its letter on a colour its id always gets.
+- **Tasks and notes full screen**, on one shared layout: breadcrumbs, the title, properties on the right (under the title on a phone), the rest down the middle; the side panel and the phone's sheet are gone.
+- **Comments like Linear's**: cards, initials in a coloured circle, Edit and Delete in a menu, "Leave a comment…" with a send arrow.
+- **Getting around**: a trail of what was opened from what, so Escape and Back step back one at a time, to the page as it was left, scrolled and with the focus on what was opened; shortcuts for the page close what's open first.
+
+**Learnt:**
+
+- **Full screen needs a way back:** with no panel beside the list, a task opened from a note replaced it, so the app keeps a trail rather than one open thing.
+- **Keeping the page mounted behind** keeps its tabs, list and timeline as they were, but means its keyboard commands must close what's in front first.
+- **Newer Android web views return a promise from `scrollTo`.** An effect written as `useLayoutEffect(scrollToToday)` handed that promise to React as its clean-up, which threw on the next project switch and blanked the screen. The emulator's older web view hid it; a release build with web debugging switched on for a moment found it on the phone.
+- **Container queries** let one layout put the properties beside or under the title by the space it has, whatever the window.
+
+**Changed from the plan:** Waiting on and Holding up, and a note's tasks, sit down the middle rather than at the side, where their lists have room.
+
+**Left for later:** people's own photos and names (initials and the start of an email for now); an emoji or icon for a project; scrolling a section to the top when the page is too short to.
+
+**ADRs:** [0023](../adrs/0023-give-projects-a-photo-and-a-description.md) (projects' photos and descriptions).
