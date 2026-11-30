@@ -73,6 +73,15 @@ describe("AccountClient", () => {
     expect(sent[0]?.headers["Authorization"]).toBe(`Bearer ${token}`);
   });
 
+  test("asks for a link's title and picture", async () => {
+    const preview = { title: "The Old Barn", image: "https://cdn.example.com/barn.jpg" };
+    const { fetch, sent } = server(200, preview);
+    expect(await new AccountClient("http://w", fetch).linkPreview(token, "space-1", "https://example.com/barn")).toEqual(preview);
+    expect(sent[0]?.url).toBe("http://w/spaces/space-1/link-preview");
+    expect(sent[0]?.body).toEqual({ url: "https://example.com/barn" });
+    expect(sent[0]?.headers["Authorization"]).toBe(`Bearer ${token}`);
+  });
+
   test("joins a space with a code", async () => {
     const { fetch, sent } = server(200, { id: "space-1", name: "Us" });
     expect(await new AccountClient("http://w", fetch).redeem(token, "abcde fghjk")).toEqual({ id: "space-1", name: "Us" });

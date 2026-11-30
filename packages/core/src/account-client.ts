@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { PBKDF2_ROUNDS, SessionInfo, SignedIn, credentials } from "./auth";
+import { LinkPreview } from "./link";
 import { Invite, Space, Spaces } from "./spaces";
 
-// The device's side of the Worker's account endpoints. Every answer is
-// checked with Zod. The password is stretched here, so it never leaves
+// The device's side of the Worker's account endpoints, and of reading a
+// link for a note. Every answer is checked with Zod. The password is stretched here, so it never leaves
 // the device.
 
 /** A refusal from the server, with its status and the message to show. */
@@ -64,6 +65,11 @@ export class AccountClient {
   /** Joins the space an invite code is for. */
   async redeem(token: string, code: string): Promise<Space> {
     return Space.parse(await this.call("POST", "/invites/redeem", { token, body: { code } }));
+  }
+
+  /** A link's title and picture, read by the Worker for a member of the space. */
+  async linkPreview(token: string, spaceId: string, url: string): Promise<LinkPreview> {
+    return LinkPreview.parse(await this.call("POST", `/spaces/${encodeURIComponent(spaceId)}/link-preview`, { token, body: { url } }));
   }
 
   private async call(method: "GET" | "POST", path: string, { body, token }: { body?: unknown; token?: string }): Promise<unknown> {
