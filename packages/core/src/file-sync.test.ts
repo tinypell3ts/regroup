@@ -169,3 +169,15 @@ describe("fetching what's missing", () => {
     expect(await store.previewHashes()).toEqual(["b".repeat(64)]);
   });
 });
+
+test("a file known to be here isn't looked for again", async () => {
+  const { files, server } = setup();
+  let looks = 0;
+  const counting: LocalFiles = { ...files, has: async (hash) => (looks++, files.has(hash)) };
+  const { sync } = await deviceWith(counting, server);
+  const hash = await sync.keep(bytesOf("photo"));
+  looks = 0;
+  await sync.fetchMissing([hash, hash]);
+  await sync.get(hash);
+  expect(looks).toBe(0);
+});

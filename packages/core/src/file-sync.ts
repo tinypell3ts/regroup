@@ -34,6 +34,8 @@ const FOR_GOOD = new Set([400, 413, 507]);
 export class FileSync {
   private sending: Promise<void> | undefined;
   private again = false;
+  // Hashes known to be on this device, so asking again costs nothing.
+  private readonly here = new Set<string>();
 
   constructor(
     private readonly store: LocalStore,
@@ -44,7 +46,8 @@ export class FileSync {
   /** Keeps a file on this device and queues it to send; returns its hash. */
   async keep(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
     const hash = await hashOf(bytes);
-    if (!(await this.files.has(hash))) await this.files.write(hash, bytes);
+    if (!(await this.has(hash))) await this.files.write(hash, bytes);
+    this.here.add(hash);
     await this.store.queueUpload(hash);
     return hash;
   }
@@ -77,12 +80,20 @@ export class FileSync {
    */
   async get(hash: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
     if (!isFileHash(hash)) throw new Error("not a file's hash");
-    if (await this.files.has(hash)) return this.files.read(hash);
+    if (await this.has(hash)) return this.files.read(hash);
     const bytes = await this.server.download(hash);
     if (bytes === undefined) return undefined;
     if ((await hashOf(bytes)) !== hash) throw new Error("the file arrived damaged");
     await this.files.write(hash, bytes);
+    this.here.add(hash);
     return bytes;
+  }
+
+  private async has(hash: string): Promise<boolean> {
+    if (this.here.has(hash)) return true;
+    const found = await this.files.has(hash);
+    if (found) this.here.add(hash);
+    return found;
   }
 
   /**
@@ -94,7 +105,7 @@ export class FileSync {
   async fetchMissing(hashes: readonly string[]): Promise<number> {
     let fetched = 0;
     for (const hash of hashes) {
-      if (!isFileHash(hash) || (await this.files.has(hash))) continue;
+      if (!isFileHash(hash) || (await this.has(hash))) continue;
       try {
         if ((await this.get(hash)) !== undefined) fetched++;
       } catch (failure) {
