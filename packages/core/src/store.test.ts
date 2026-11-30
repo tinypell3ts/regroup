@@ -626,3 +626,43 @@ describe("shown statuses", () => {
     [null, null],
   ] as [string | null, string | null][])("a project's %p shows as %p", (stored, shown) => expect<string | null>(shownProjectStatus(stored)).toBe(shown));
 });
+
+describe("dependencies between projects", () => {
+  test("a project waits on another, the link syncs, and a loop is refused", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const house = await a.store.create("project", { title: "Sell the flat", start_date: "2027-03-01", target_date: "2027-05-31" });
+    const move = await a.store.create("project", { title: "Move house", start_date: "2027-04-01", target_date: "2027-06-30" });
+    await a.store.addDependency(house, move, "project");
+    await expect(a.store.addDependency(move, house, "project")).rejects.toThrow();
+    await deliver(a.store, b.store);
+    expect(await b.store.projectDependencies()).toEqual([{ blockerId: house, blockedId: move }]);
+    // Items and projects keep their links apart.
+    expect(await b.store.itemDependencies()).toEqual([]);
+    const tasks = await b.store.projectTasks();
+    expect(tasks.get(move)).toMatchObject({ startDate: "2027-04-01", dueDate: "2027-06-30", finished: false });
+    expect(isBlocked(move, tasks, await b.store.projectDependencies())).toBe(true);
+  });
+
+  test.each([
+    ["planned", false],
+    ["in_progress", false],
+    ["paused", false],
+    ["completed", true],
+    ["cancelled", true],
+  ])("a project that's %s is finished: %p", async (status, finished) => {
+    const { store } = await device();
+    const id = await store.create("project", { title: "Move house", status });
+    expect((await store.projectTasks()).get(id)?.finished).toBe(finished);
+  });
+
+  test("removing a project's link, and deleting a project, take its links away", async () => {
+    const { store } = await device();
+    const [one = "", two = "", three = ""] = await Promise.all(["One", "Two", "Three"].map((title) => store.create("project", { title })));
+    await store.addDependency(one, two, "project");
+    await store.addDependency(two, three, "project");
+    await store.removeDependency(one, two, "project");
+    await store.remove("project", three);
+    expect(await store.projectDependencies()).toEqual([]);
+  });
+});

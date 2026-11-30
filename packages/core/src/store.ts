@@ -38,6 +38,8 @@ export const SYNCED_FIELDS = {
   // A link table, like item_label, so links made offline on two devices
   // both survive, and the same link made twice reads as one.
   item_dependency: ["blocker_id", "blocked_id", "deleted_at"],
+  // A project waiting on another, the same way.
+  project_dependency: ["blocker_id", "blocked_id", "deleted_at"],
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
@@ -96,6 +98,12 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE INDEX item_dependency_by_blocked ON item_dependency (blocked_id, blocker_id)`,
     `CREATE INDEX item_dependency_by_blocker ON item_dependency (blocker_id)`,
   ],
+  // Schema version 4: dependencies between projects.
+  [
+    `CREATE TABLE project_dependency (id TEXT PRIMARY KEY, blocker_id TEXT, blocked_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX project_dependency_by_blocked ON project_dependency (blocked_id, blocker_id)`,
+    `CREATE INDEX project_dependency_by_blocker ON project_dependency (blocker_id)`,
+  ],
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
@@ -114,6 +122,11 @@ export function shownItemStatus(status: string | null): ItemStatus | null {
 /** An item as the scheduling and timeline rules see it. */
 export function taskOf(item: Item): Task {
   return { id: item.id, startDate: item.startDate, dueDate: item.dueDate, isMilestone: item.isMilestone, finished: isFinished(item.status) };
+}
+
+/** A project as the scheduling and timeline rules see it: from its start to its finish-by date, finished once it's done. */
+export function projectTaskOf(project: Project): Task {
+  return { id: project.id, startDate: project.startDate, dueDate: project.targetDate, isMilestone: false, finished: shownProjectStatus(project.status) === "completed" };
 }
 
 /** Whether an item with this status is finished with: done (or cancelled, from before it was dropped). */
@@ -197,7 +210,10 @@ const BY_SORT_KEY = "ORDER BY sort_key IS NULL, sort_key, id";
 
 // What can wait on what: for each kind of thing, its table of links and
 // the table of the things linked. Only these names ever go into its SQL.
-const LINKS = { item: { links: "item_dependency", rows: "item" } } as const satisfies Record<string, { links: SyncedTable; rows: SyncedTable }>;
+const LINKS = {
+  item: { links: "item_dependency", rows: "item" },
+  project: { links: "project_dependency", rows: "project" },
+} as const satisfies Record<string, { links: SyncedTable; rows: SyncedTable }>;
 export type Linkable = keyof typeof LINKS;
 
 const isSynced = (table: string, field: string): table is SyncedTable =>
@@ -540,6 +556,16 @@ export class LocalStore {
     const rows = await this.sql.select(`SELECT id FROM ${links} WHERE blocker_id = ? AND blocked_id = ? AND deleted_at IS NULL`, [blockerId, blockedId]);
     const now = new Date(this.now()).toISOString();
     for (const row of rows) await this.edit(links, String(row["id"]), { deleted_at: now });
+  }
+
+  /** Every dependency between projects. */
+  async projectDependencies(): Promise<Dependency[]> {
+    return this.dependencies("project");
+  }
+
+  /** Every project as the scheduling rules see it, by id. */
+  async projectTasks(): Promise<Map<string, Task>> {
+    return new Map((await this.projects()).map((project) => [project.id, projectTaskOf(project)]));
   }
 
   /** Every item as the scheduling rules see it, by id. */
