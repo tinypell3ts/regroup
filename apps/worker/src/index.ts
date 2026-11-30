@@ -13,6 +13,7 @@ export { Space } from "./space";
 // space, then hands the WebSocket to that space's Durable Object.
 
 const SYNC_PATH = /^\/spaces\/([^/]+)\/sync$/;
+const FILE_PATH = /^\/spaces\/[^/]+\/files\//;
 
 // Every answer, except the WebSocket handshake itself, says: use HTTPS
 // from now on, don't guess content types, and don't keep a copy.
@@ -78,9 +79,12 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 
 // Each IP address gets so many requests a minute: fewest for signing up
-// (where the sign-up key could be guessed), then signing in, then the rest.
+// (where the sign-up key could be guessed), then signing in, then the
+// rest, and most for files, since a new device fetches every photo's
+// preview at once.
 async function withinLimit(request: Request, env: Env, path: string): Promise<boolean> {
-  const limiter = path === "/auth/sign-up" ? env.SIGNUP_LIMIT : path === "/auth/sign-in" ? env.SIGNIN_LIMIT : env.REQUEST_LIMIT;
+  const limiter =
+    path === "/auth/sign-up" ? env.SIGNUP_LIMIT : path === "/auth/sign-in" ? env.SIGNIN_LIMIT : FILE_PATH.test(path) ? env.FILE_LIMIT : env.REQUEST_LIMIT;
   const { success } = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
   return success;
 }

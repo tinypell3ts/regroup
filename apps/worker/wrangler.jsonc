@@ -16,12 +16,18 @@
   // Requests per IP address per minute, per Cloudflare location: signing
   // up, signing in, and everything else. Far above what the app and the
   // tests need, and low enough that one address can't guess keys or burn
-  // the free plan's daily requests quickly. Reading links for notes is
-  // limited per account as well, since each fetches a page from elsewhere.
+  // the free plan's daily requests quickly. Files get the most, since a
+  // new device fetches every photo's preview at once. Reading links for
+  // notes is limited per account as well, since each fetches a page from
+  // elsewhere.
   "ratelimits": [
     { "name": "SIGNUP_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
     { "name": "SIGNIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } },
     { "name": "REQUEST_LIMIT", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } },
-    { "name": "LINK_LIMIT", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } }
-  ]
+    { "name": "LINK_LIMIT", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } },
+    { "name": "FILE_LIMIT", "namespace_id": "1005", "simple": { "limit": 600, "period": 60 } }
+  ],
+  // Photos and files on notes, under each space by their hash. Private:
+  // only the Worker reaches it. wrangler dev keeps a local copy.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "regroup-files" }]
 }

@@ -255,6 +255,34 @@ check(`reads a page's title ("${read?.title}")`, read?.title === "Example Domain
 const unreadable = LinkPreview.safeParse(await (await preview(home, "https://example.invalid/", sam)).json()).data;
 check("answers with nothing for a page that can't be reached", unreadable?.title === null && unreadable.image === null);
 
+// Files: members only, stored by the SHA-256 of their content, up to 25 MB each and 2 GB a space.
+const sha256 = async (bytes: Uint8Array<ArrayBuffer>) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const putFile = (spaceId_: string, hash: string, body: Uint8Array<ArrayBuffer>, withToken?: string) =>
+  fetch(`${http}/spaces/${spaceId_}/files/${hash}`, { method: "PUT", body, headers: withToken ? auth(withToken) : {} });
+const getFile = (spaceId_: string, hash: string, withToken: string) => fetch(`${http}/spaces/${spaceId_}/files/${hash}`, { headers: auth(withToken) });
+const scan = new TextEncoder().encode(`A scan of a contract, ${Bun.randomUUIDv7()}`);
+const scanHash = await sha256(scan);
+check("won't store a file without a session", (await putFile(home, scanHash, scan)).status === 401);
+check("won't store a file in someone else's space", (await putFile(alexBefore[0]?.id ?? "", scanHash, scan, sam)).status === 404);
+check("won't store a file under a name that isn't a hash", (await putFile(home, "not-a-hash", scan, sam)).status === 404);
+check("won't store a file whose content doesn't match its hash", (await putFile(home, scanHash, new TextEncoder().encode("something else"), sam)).status === 400);
+check("stores a member's file", (await putFile(home, scanHash, scan, sam)).status === 201);
+check("keeps the same file once", (await putFile(home, scanHash, scan, alex)).status === 200);
+const fetched = await getFile(home, scanHash, alex);
+check("gives the file back to another member, exactly", fetched.status === 200 && (await sha256(new Uint8Array(await fetched.arrayBuffer()))) === scanHash);
+const outsider = SignedIn.safeParse(await (await signUpAs(`smoke-${Bun.randomUUIDv7()}@example.com`, "correct horse battery")).json()).data?.token ?? "";
+check("won't give a file to someone outside the space", (await getFile(home, scanHash, outsider)).status === 404);
+check("says there's no such file for one never stored", (await getFile(home, "f".repeat(64), sam)).status === 404);
+const tooBig = new Uint8Array(25 * 1024 * 1024 + 1);
+check("refuses a file over 25 MB", (await putFile(home, await sha256(tooBig), tooBig, sam)).status === 413);
+// The cap is checked against what D1 says the space holds, so on wrangler
+// dev the space is made to look full rather than filled.
+if (new URL(http).hostname === "127.0.0.1" || new URL(http).hostname === "localhost") {
+  const seeded = Bun.spawnSync(["bunx", "wrangler", "d1", "execute", "DB", "--local", "--command", `INSERT INTO file (space_id, hash, size, stored_at) VALUES ('${home.replace(/'/g, "")}', '${"0".repeat(64)}', ${2 * 1024 * 1024 * 1024}, 0)`]);
+  const photo = new TextEncoder().encode(`A photo, ${Bun.randomUUIDv7()}`);
+  check("refuses a file once the space holds 2 GB", seeded.exitCode === 0 && (await putFile(home, await sha256(photo), photo, sam)).status === 507);
+}
+
 const locked = `smoke-${Bun.randomUUIDv7()}@example.com`;
 await signUpAs(locked, "correct horse battery");
 for (let i = 0; i < 10; i++) await post("/auth/sign-in", { email: locked, key: toBase64(crypto.getRandomValues(new Uint8Array(32))) });

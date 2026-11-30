@@ -68,4 +68,7 @@ British English throughout: colour, bin, organise.
 | **Saved online** / **not saved online yet** | acknowledged by the server / waiting in the outbox |
 | **Search** | the command menu: finds projects, tasks and notes by title |
 | "Can't connect right now. Check your internet and try again." | the server couldn't be reached |
+| "That file is too big: files can be up to 25 MB" | a file over `MAX_FILE_BYTES` |
+| "This space is full: it holds up to 2 GB of files" | a space past `MAX_SPACE_BYTES` |
+| "That file didn't arrive whole. Try again." | its content didn't match its hash |
 | "You've been signed out" | the session ended or expired |

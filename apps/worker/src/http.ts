@@ -10,6 +10,8 @@ const APP_ORIGINS = new Set(["tauri://localhost", "http://tauri.localhost", "htt
 const MAX_BODY = 4096;
 
 export type Replies = {
+  /** The CORS headers for this request's origin, for replies that aren't JSON. */
+  cors: Record<string, string>;
   /** The answer to a CORS preflight, if this request is one. */
   preflight: Response | undefined;
   reply(status: number, body?: unknown): Response;
@@ -23,7 +25,7 @@ export function replies(request: Request): Replies {
       ? {
           "Access-Control-Allow-Origin": origin,
           "Access-Control-Allow-Headers": "Authorization, Content-Type",
-          "Access-Control-Allow-Methods": "GET, POST",
+          "Access-Control-Allow-Methods": "GET, POST, PUT",
           "Access-Control-Max-Age": "86400",
           Vary: "Origin",
         }
@@ -34,6 +36,7 @@ export function replies(request: Request): Replies {
       headers: { ...cors, ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
     });
   return {
+    cors,
     preflight: request.method === "OPTIONS" ? new Response(null, { status: 204, headers: cors }) : undefined,
     reply,
     fail: (status, message) => reply(status, { error: message }),
