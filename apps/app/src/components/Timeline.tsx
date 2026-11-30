@@ -172,7 +172,8 @@ export function Timeline({ rows: all, links, allTasks, words, openId, onOpen, on
               style={{ left: dayX(today, from, dayWidth) + dayWidth / 2 }}
               title="Today"
             />
-            <div ref={rowsBox} className="relative">
+            {/* Room to drop onto, while nothing has a date. */}
+            <div ref={rowsBox} className={cn("relative", rows.length === 0 && "h-20")}>
               {/* Under the bars, so they cover the arrows' ends. */}
               <Arrows rows={rows} links={links} from={from} dayWidth={dayWidth} rowHeight={rowHeight} clashing={clashingLink} width={width} />
               {rows.map((row) => (

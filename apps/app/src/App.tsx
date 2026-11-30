@@ -6,6 +6,7 @@ import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
 import { NoProjectView } from "@/components/NoProjectView";
 import { ProjectView } from "@/components/ProjectView";
+import { SpaceTimeline } from "@/components/SpaceTimeline";
 import { TrashView } from "@/components/TrashView";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -97,6 +98,8 @@ export function App({ account }: { account: Account }) {
           <div className="flex min-w-0 flex-1 flex-col">
             {view.kind === "trash" ? (
               <TrashView />
+            ) : view.kind === "timeline" ? (
+              <SpaceTimeline onOpen={(id) => select({ kind: "project", id })} />
             ) : view.kind === "project" ? (
               // Empty for the moment between making a project and the list showing it.
               project && <ProjectView project={project} openId={openItem} onOpen={setOpenItem} />

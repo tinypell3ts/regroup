@@ -37,6 +37,7 @@ British English throughout: colour, bin, organise.
 | **Finish by** | a project's `target_date` |
 | **No date yet** | unscheduled |
 | **Timeline**, **List**; zoom **Weeks**, **Months**, **Year** | the project's views; zooms `weeks`, `months`, `quarters` |
+| **Timeline**, in the sidebar | the space timeline: every project |
 
 ## Waiting on things
 

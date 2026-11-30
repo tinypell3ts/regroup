@@ -133,6 +133,10 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
                   {project.title || "Untitled project"}
                 </CommandItem>
               ))}
+              <CommandItem onSelect={() => go({ kind: "timeline" })}>
+                <ChartGantt />
+                Timeline
+              </CommandItem>
               <CommandItem onSelect={() => go({ kind: "no-project" })}>
                 <Inbox />
                 Inbox
