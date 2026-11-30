@@ -35,7 +35,7 @@ export {
 } from "./sync";
 export { fromBase64, toBase64 } from "./bytes";
 export { LinkPreview, LinkPreviewRequest, MAX_PAGE_CHARS, MAX_URL, Shared, fromShared, linkIn, mayFetch, readPreview, type SharedNote } from "./link";
-export { MAX_FILE_BYTES, isFileHash } from "./files";
+export { MAX_FILE_BYTES, MAX_SPACE_BYTES, fileKey, isFileHash, wontStore } from "./files";
 export { previewOf, wordsFrom } from "./preview";
 export { compareBySortKey, isSortKey, keyBetween, moveTo, placeAt, type Placement, type Sortable } from "./sortkey";
 export {
