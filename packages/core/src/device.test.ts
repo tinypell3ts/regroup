@@ -69,4 +69,18 @@ describe("DeviceStore", () => {
     expect(await again.account()).toEqual(sam);
     expect(await again.spaces()).toEqual([us]);
   });
+
+  test("keeps who's in each space, replaced as the server says, and forgets them on signing out", async () => {
+    const device = await DeviceStore.open(bunSql());
+    await device.setMembers("us", [
+      { id: "user-2", email: "lily@example.com" },
+      { id: "user-1", email: "andy@example.com" },
+    ]);
+    await device.setMembers("me", [{ id: "user-1", email: "andy@example.com" }]);
+    expect((await device.members("us")).map((m) => m.email)).toEqual(["andy@example.com", "lily@example.com"]);
+    await device.setMembers("us", [{ id: "user-1", email: "andy@example.com" }]);
+    expect(await device.members("us")).toEqual([{ id: "user-1", email: "andy@example.com" }]);
+    await device.clear();
+    expect(await device.members("me")).toEqual([]);
+  });
 });

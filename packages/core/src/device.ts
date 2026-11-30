@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { User } from "./auth";
-import { Space } from "./spaces";
+import { Member, Space } from "./spaces";
 import { migrate, type Sql } from "./store";
 
 // What a device keeps that isn't any one space's: the account signed in
@@ -17,11 +17,16 @@ export const DEVICE_MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE space (id TEXT PRIMARY KEY, name TEXT NOT NULL, position INTEGER NOT NULL)`,
     `CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)`,
   ],
+  [
+    // Who's in each space, so comments can say who wrote them offline.
+    `CREATE TABLE member (space_id TEXT NOT NULL, user_id TEXT NOT NULL, email TEXT NOT NULL, PRIMARY KEY (space_id, user_id))`,
+  ],
 ];
 
 const AccountRow = z.object({ user_id: z.string(), email: z.string() });
 const SpaceRow = z.object({ id: z.string(), name: z.string() });
 const SettingRow = z.object({ value: z.string() });
+const MemberRow = z.object({ user_id: z.string(), email: z.string() }).transform((r): Member => ({ id: r.user_id, email: r.email }));
 
 export class DeviceStore {
   private constructor(private readonly sql: Sql) {}
@@ -76,9 +81,23 @@ export class DeviceStore {
     ]);
   }
 
-  /** Forgets the account, its spaces and the settings: signing out. */
+  /** Who's in a space, as last heard from the server. */
+  async members(spaceId: string): Promise<Member[]> {
+    const rows = await this.sql.select("SELECT user_id, email FROM member WHERE space_id = ? ORDER BY email", [spaceId]);
+    return rows.map((row) => MemberRow.parse(row));
+  }
+
+  /** Replaces who's in a space, as the server now has it. */
+  async setMembers(spaceId: string, members: readonly Member[]): Promise<void> {
+    await this.sql.batch([
+      { sql: "DELETE FROM member WHERE space_id = ?", params: [spaceId] },
+      ...members.map((m) => ({ sql: "INSERT INTO member (space_id, user_id, email) VALUES (?, ?, ?)", params: [spaceId, m.id, m.email] })),
+    ]);
+  }
+
+  /** Forgets the account, its spaces, their members and the settings: signing out. */
   async clear(): Promise<void> {
-    await this.sql.batch(["account", "space", "setting"].map((table) => ({ sql: `DELETE FROM ${table}`, params: [] })));
+    await this.sql.batch(["account", "space", "member", "setting"].map((table) => ({ sql: `DELETE FROM ${table}`, params: [] })));
   }
 
   private replaceSpaces(spaces: readonly Space[]) {
