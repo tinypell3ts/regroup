@@ -95,6 +95,7 @@ export function AppSidebar({ projects, view, onSelect }: Props) {
           </span>
           <button
             type="button"
+            data-tap
             title={isMobile ? "Search" : "Search (⌘K)"}
             aria-label="Search and commands"
             onClick={() => {
@@ -110,7 +111,7 @@ export function AppSidebar({ projects, view, onSelect }: Props) {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Projects</SidebarGroupLabel>
-          <SidebarGroupAction title="New project" onClick={() => setNaming(true)}>
+          <SidebarGroupAction data-tap title="New project" onClick={() => setNaming(true)}>
             <Plus />
             <span className="sr-only">New project</span>
           </SidebarGroupAction>
@@ -143,13 +144,13 @@ export function AppSidebar({ projects, view, onSelect }: Props) {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <SidebarMenuButton isActive={view.kind === "no-project"} onClick={() => select({ kind: "no-project" })}>
+              <SidebarMenuButton data-tap isActive={view.kind === "no-project"} onClick={() => select({ kind: "no-project" })}>
                 <Inbox />
                 <span>No project</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <SidebarMenuButton isActive={view.kind === "trash"} onClick={() => select({ kind: "trash" })}>
+              <SidebarMenuButton data-tap isActive={view.kind === "trash"} onClick={() => select({ kind: "trash" })}>
                 <Trash2 />
                 <span>Trash</span>
               </SidebarMenuButton>
@@ -212,6 +213,7 @@ function SortableProject({ project, active, onSelect, onMove }: RowProps) {
     >
       <ProjectMenu project={project}>
         <SidebarMenuButton
+          data-tap
           ref={button}
           isActive={active}
           onClick={onSelect}

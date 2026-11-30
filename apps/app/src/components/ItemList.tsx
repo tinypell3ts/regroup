@@ -158,6 +158,7 @@ function Group({ status, count, onAdd, children }: GroupProps) {
         <span className="text-muted-foreground">{count}</span>
         <button
           type="button"
+          data-tap
           aria-label={`Add an item to ${itemStatuses[status].label}`}
           onClick={onAdd}
           className="ml-auto grid size-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"

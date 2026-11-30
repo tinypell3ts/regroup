@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
+import { BackButton } from "@/components/BackButton";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
 import { NoProjectView } from "@/components/NoProjectView";
@@ -86,6 +87,7 @@ export function App() {
       <SidebarProvider>
         <AppSidebar projects={projects} view={view} onSelect={select} />
         <CommandMenu projects={projects} onSelect={select} />
+        <BackButton panelOpen={openItem !== undefined} closePanel={() => setOpenItem(undefined)} />
         <SidebarInset className="min-w-0 flex-row">
           <div className="flex min-w-0 flex-1 flex-col">
             {view.kind === "trash" ? (

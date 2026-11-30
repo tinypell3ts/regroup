@@ -1,11 +1,13 @@
-import { placeAt, type Item } from "@tiny-planner/core";
-import { ChevronRight, Trash2, X } from "lucide-react";
+import { placeAt, type Item, type Project } from "@tiny-planner/core";
+import { ChevronRight, Inbox, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { InlineText } from "@/components/InlineText";
 import type { ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelPicker } from "@/components/LabelPicker";
 import { PriorityMenu } from "@/components/Priority";
+import { ProjectStatusIcon } from "@/components/ProjectStatus";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DragSpace } from "@/components/TopBar";
 import { change } from "@/lib/change";
 import { useStoreQuery } from "@/lib/use-store-query";
@@ -55,6 +57,7 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
         {item && (
           <button
             type="button"
+            data-tap
             aria-label="Delete item"
             title="Delete item"
             onClick={() => {
@@ -68,7 +71,7 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
             <Trash2 className="size-4" />
           </button>
         )}
-        <button type="button" aria-label="Close" onClick={onClose} className="grid size-7 place-items-center rounded hover:bg-muted hover:text-foreground">
+        <button type="button" data-tap aria-label="Close" onClick={onClose} className="grid size-7 place-items-center rounded hover:bg-muted hover:text-foreground">
           <X className="size-4" />
         </button>
       </header>
@@ -93,6 +96,10 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
             <dd>
               <PriorityMenu withLabel priority={item.priority} onChange={(priority) => save(item.id, { priority })} />
             </dd>
+            <dt className="text-muted-foreground">Project</dt>
+            <dd>
+              <ProjectPicker item={item} projects={projects} />
+            </dd>
             <dt className="text-muted-foreground">Labels</dt>
             <dd>
               <LabelPicker itemId={item.id} labels={labels} labelIds={labelIds} />
@@ -105,6 +112,39 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
         <p className="p-4 text-muted-foreground">This item has been deleted.</p>
       )}
     </div>
+  );
+}
+
+const NO_PROJECT = "none";
+
+// Moves the item, with its subtasks, to another project. A subtask shows
+// its parent's project, and moves with its parent.
+function ProjectPicker({ item, projects }: { item: Item; projects: readonly Project[] }) {
+  const current = projects.find((p) => p.id === item.projectId);
+  if (item.parentItemId) {
+    return <span className="px-1.5 text-muted-foreground">{current?.title || "No project"}</span>;
+  }
+  return (
+    <Select
+      value={item.projectId ?? NO_PROJECT}
+      onValueChange={(id) => void change((store) => store.moveToProject(item.id, id === NO_PROJECT ? null : id))}
+    >
+      <SelectTrigger data-tap size="sm" aria-label="Project" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent position="popper">
+        {projects.map((project) => (
+          <SelectItem key={project.id} value={project.id}>
+            <ProjectStatusIcon status={project.status} />
+            {project.title || "Untitled project"}
+          </SelectItem>
+        ))}
+        <SelectItem value={NO_PROJECT}>
+          <Inbox />
+          No project
+        </SelectItem>
+      </SelectContent>
+    </Select>
   );
 }
 

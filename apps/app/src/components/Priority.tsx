@@ -24,6 +24,7 @@ export function PriorityMenu({ priority, onChange, withLabel }: { priority: numb
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        data-tap
         aria-label={`Priority: ${priorityOf(priority)?.label}`}
         className={cn("flex h-6 shrink-0 items-center gap-2 rounded hover:bg-muted", withLabel ? "px-1.5" : "w-6 justify-center")}
       >

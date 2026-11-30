@@ -22,7 +22,7 @@ export function ProjectStatusIcon({ status, className }: { status: string | null
 export function ProjectStatusSelect({ status, onChange }: { status: string | null; onChange: (status: ProjectStatus) => void }) {
   return (
     <Select value={isProjectStatus(status) ? status : "planned"} onValueChange={(v) => isProjectStatus(v) && onChange(v)}>
-      <SelectTrigger size="sm" aria-label="Project status" className="border-transparent">
+      <SelectTrigger data-tap size="sm" aria-label="Project status" className="shrink-0 border-transparent">
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">

@@ -133,6 +133,23 @@
   }
 }
 
+/* On a touch screen every control is at least 3rem (45px) across,
+   whatever it looks like (data-tap marks them). */
+@media (pointer: coarse) {
+  [data-tap] {
+    min-width: 3rem;
+    min-height: 3rem;
+  }
+  /* The rows of open menus and lists, too. */
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemradio"],
+  [role="menuitemcheckbox"],
+  [cmdk-item] {
+    min-height: 3rem;
+  }
+}
+
 /* The app fills the screen inside #root's safe-area padding, no taller,
    so the page never scrolls as a whole. */
 [data-slot="sidebar-wrapper"] {

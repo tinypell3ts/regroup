@@ -36,7 +36,7 @@ export function SyncStatus() {
         {label[status]}
         {waiting ? ` · ${waiting} waiting` : ""}
       </span>
-      <Button variant="ghost" size="sm" disabled={!sync} onClick={() => (status === "offline" ? sync?.start() : sync?.stop())}>
+      <Button data-tap variant="ghost" size="sm" disabled={!sync} onClick={() => (status === "offline" ? sync?.start() : sync?.stop())}>
         {status === "offline" ? "Go online" : "Go offline"}
       </Button>
     </div>

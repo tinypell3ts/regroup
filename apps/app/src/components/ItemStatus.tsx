@@ -25,6 +25,7 @@ export function ItemStatusMenu({ status, onChange, withLabel }: { status: string
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        data-tap
         aria-label={`Status: ${current}`}
         className={cn("flex h-6 shrink-0 items-center gap-2 rounded hover:bg-muted", withLabel ? "px-1.5" : "w-6 justify-center")}
       >

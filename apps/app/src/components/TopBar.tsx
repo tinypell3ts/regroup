@@ -13,7 +13,7 @@ export function TopBar({ children }: { children: React.ReactNode }) {
       data-tauri-drag-region
       className={cn("flex h-[44px] shrink-0 items-center gap-2 border-b px-3", isMacOS && !isMobile && state === "collapsed" && "pl-20")}
     >
-      <SidebarTrigger />
+      <SidebarTrigger data-tap />
       {children}
     </header>
   );

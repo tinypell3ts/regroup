@@ -50,6 +50,7 @@ export function LabelPicker({ itemId, labels, labelIds }: Props) {
       }}
     >
       <PopoverTrigger
+        data-tap
         aria-label="Labels"
         className="flex min-h-6 items-center rounded px-1.5 text-left text-muted-foreground hover:bg-muted hover:text-foreground"
       >

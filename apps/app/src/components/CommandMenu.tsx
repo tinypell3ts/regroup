@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useBackButton } from "@/lib/back";
 import { onCommand, runCommand, type Command as AppCommand } from "@/lib/commands";
 import { isMacOS } from "@/lib/platform";
 import type { View } from "@/lib/view";
@@ -23,6 +24,7 @@ export function CommandMenu({ projects, onSelect }: Props) {
   // What to do once the menu has closed. It runs in place of focus going
   // back to where it was, so a field it opens keeps its focus.
   const then = useRef<() => void>(undefined);
+  useBackButton(open, () => setOpen(false));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

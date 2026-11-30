@@ -21,12 +21,16 @@ export function ProjectView({ project, openId, onOpen }: Props) {
           value={project.title}
           placeholder="Untitled project"
           onSave={(title) => save({ title })}
-          className="w-full max-w-md font-medium"
+          className="w-full max-w-md font-medium pointer-coarse:min-h-12"
         />
         <DragSpace />
         <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} />
         <DropdownMenu>
-          <DropdownMenuTrigger aria-label="Project actions" className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground">
+          <DropdownMenuTrigger
+            data-tap
+            aria-label="Project actions"
+            className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
             <Ellipsis className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

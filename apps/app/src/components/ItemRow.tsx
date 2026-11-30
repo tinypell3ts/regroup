@@ -21,7 +21,7 @@ type Props = {
 // the title, which opens the item, then its subtask progress and labels.
 export function ItemRow({ item, labels, subtasks, open, onSave, onOpen }: Props) {
   return (
-    <div className={cn("flex h-10 items-center gap-1.5 rounded-md px-2 hover:bg-muted/40", open && "bg-muted/60")}>
+    <div className={cn("flex h-10 items-center gap-1.5 rounded-md px-2 hover:bg-muted/40 pointer-coarse:h-12 pointer-coarse:gap-0.5", open && "bg-muted/60")}>
       <PriorityMenu priority={item.priority} onChange={(priority) => onSave({ priority })} />
       <ItemStatusMenu status={item.status} onChange={(status) => onSave({ status })} />
       <button
