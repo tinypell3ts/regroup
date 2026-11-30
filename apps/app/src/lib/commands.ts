@@ -5,6 +5,7 @@
 export type Command =
   | "new-item"
   | "new-note"
+  | "new-section"
   | "new-project"
   | "open-command-menu"
   | "sign-out"

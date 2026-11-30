@@ -3,10 +3,11 @@ import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sort
 import { CSS } from "@dnd-kit/utilities";
 import type { Note } from "@regroup/core";
 import { Plus } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SectionHeading } from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { change } from "@/lib/change";
-import { runCommand } from "@/lib/commands";
+import { onCommand, runCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
@@ -16,8 +17,10 @@ type Props = { projectId: string | null; openId: string | undefined; onOpen: (id
 let refocus: string | undefined;
 
 // A project's notes (or the Inbox's) as cards: each its title, the start
-// of its words and where its link goes. Cards are dragged into another
-// place, or moved one along with Alt and an arrow key.
+// of its words and where its link goes. A project's notes are sorted into
+// its sections, after Unsorted, where new notes land; the Inbox has none.
+// Cards are dragged into another place, or moved one along with Alt and
+// an arrow key.
 export function NoteGrid({ projectId, openId, onOpen }: Props) {
   // A short drag with the mouse, or a press and hold on a touch screen, so clicks and scrolling still work.
   const sensors = useSensors(
@@ -27,12 +30,29 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
   const cards = useStoreQuery(
     async (store) => {
       const notes = await store.notes(projectId);
-      return { notes, previews: await store.notePreviews(notes.map((n) => n.id)) };
+      const sections = projectId ? await store.noteSections(projectId) : [];
+      return { notes, sections, previews: await store.notePreviews(notes.map((n) => n.id)) };
     },
     [projectId],
   );
+  // The section just added, whose name is there to type.
+  const [added, setAdded] = useState<string>();
+  useEffect(() => {
+    if (!projectId) return;
+    return onCommand("new-section", () => {
+      change((store) => store.addSection(projectId, ""))
+        .then(setAdded)
+        .catch((e: unknown) => console.error("new section:", e));
+    });
+  }, [projectId]);
   if (!cards) return null;
-  const notes = cards.notes;
+  const { notes, sections } = cards;
+  const card = (note: Note) => (
+    <SortableCard key={note.id} note={note} onNudge={(by) => nudge(note, by)}>
+      <NoteCard note={note} preview={cards.previews.get(note.id)} open={note.id === openId} onOpen={() => onOpen(note.id)} />
+    </SortableCard>
+  );
+  const unsorted = notes.filter((n) => n.sectionId === null);
 
   // Its place among the notes beside it: those in the same section, or the unsorted ones.
   const beside = (note: Note) => notes.filter((n) => n.sectionId === note.sectionId);
@@ -55,26 +75,56 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pb-8">
-      <Button data-tap variant="outline" size="sm" className="self-start" title="New note (N)" onClick={() => runCommand("new-note")}>
-        <Plus />
-        New note
-      </Button>
-      {cards.notes.length === 0 ? (
+      <div className="flex gap-2">
+        <Button data-tap variant="outline" size="sm" title="New note (N)" onClick={() => runCommand("new-note")}>
+          <Plus />
+          New note
+        </Button>
+        {projectId && (
+          <Button data-tap variant="ghost" size="sm" title="New section (S)" onClick={() => runCommand("new-section")}>
+            <Plus />
+            Section
+          </Button>
+        )}
+      </div>
+      {notes.length === 0 && sections.length === 0 ? (
         <p className="py-8 text-center text-muted-foreground">No notes yet. Keep ideas, links and research here.</p>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <SortableContext items={notes.map((n) => n.id)} strategy={rectSortingStrategy}>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">
-              {notes.map((note) => (
-                <SortableCard key={note.id} note={note} onNudge={(by) => nudge(note, by)}>
-                  <NoteCard note={note} preview={cards.previews.get(note.id)} open={note.id === openId} onOpen={() => onOpen(note.id)} />
-                </SortableCard>
-              ))}
-            </ul>
-          </SortableContext>
+          <div className="flex flex-col gap-6">
+            {sections.length === 0 ? (
+              <Cards notes={unsorted} card={card} />
+            ) : (
+              <section aria-label="Unsorted" className="flex flex-col gap-2">
+                <h3 className="flex items-center gap-2 font-medium">
+                  Unsorted <span className="font-normal text-muted-foreground">{unsorted.length}</span>
+                </h3>
+                <Cards notes={unsorted} card={card} empty="New notes land here." />
+              </section>
+            )}
+            {sections.map((section, index) => {
+              const inIt = notes.filter((n) => n.sectionId === section.id);
+              return (
+                <section key={section.id} aria-label={section.name || "Untitled section"} className="flex flex-col gap-2">
+                  <SectionHeading section={section} index={index} of={sections.length} count={inIt.length} autoFocus={section.id === added} />
+                  <Cards notes={inIt} card={card} empty="No notes in this section yet." />
+                </section>
+              );
+            })}
+          </div>
         </DndContext>
       )}
     </div>
+  );
+}
+
+// One group's cards, as a grid that sorts by dragging.
+function Cards({ notes, card, empty }: { notes: readonly Note[]; card: (note: Note) => ReactNode; empty?: string }) {
+  if (notes.length === 0) return empty ? <p className="text-muted-foreground">{empty}</p> : null;
+  return (
+    <SortableContext items={notes.map((n) => n.id)} strategy={rectSortingStrategy}>
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3">{notes.map(card)}</ul>
+    </SortableContext>
   );
 }
 

@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ArrowRightLeft, ChartGantt, Inbox, ListTodo, NotebookPen, StickyNote, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRightLeft, ChartGantt, Inbox, LayoutList, ListTodo, NotebookPen, StickyNote, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
@@ -79,6 +79,11 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
                 <NotebookPen />
                 New note
                 <CommandShortcut>N</CommandShortcut>
+              </CommandItem>
+              <CommandItem onSelect={() => run("new-section")}>
+                <LayoutList />
+                New section
+                <CommandShortcut>S</CommandShortcut>
               </CommandItem>
               <CommandItem onSelect={() => run("new-project")}>
                 <Plus />
