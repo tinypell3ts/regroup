@@ -1194,3 +1194,38 @@ describe("reactions", () => {
     expect(await store.reactions("item", [])).toEqual(new Map());
   });
 });
+
+describe("what's new", () => {
+  test("others' comments are new until seen, yours never are, and each device keeps its own", async () => {
+    const time = clock();
+    const a = await device("user_a", time);
+    const b = await device("user_b", time);
+    const task = await a.store.create("item", { title: "Book the venue", status: "todo" });
+    const quiet = await a.store.create("item", { title: "Pack the boxes", status: "todo" });
+    await a.store.addComment("item", task, "Barn?");
+    expect(await a.store.unseen("item", [task, quiet])).toEqual(new Set());
+    await deliver(a.store, b.store);
+    expect(await b.store.unseen("item", [task, quiet])).toEqual(new Set([task]));
+    await b.store.markSeen("item", task);
+    expect(await b.store.unseen("item", [task])).toEqual(new Set());
+    time.advance(60_000);
+    await a.store.addComment("item", task, "Or the lake?");
+    await deliver(a.store, b.store);
+    expect(await b.store.unseen("item", [task])).toEqual(new Set([task]));
+    await b.store.addComment("item", task, "The barn.");
+    expect(await b.store.unseen("item", [task])).toEqual(new Set([task]));
+    await b.store.markSeen("item", task);
+    expect(await b.store.unseen("item", [task])).toEqual(new Set());
+    expect(await b.store.unseen("item", [])).toEqual(new Set());
+  });
+
+  test("a deleted comment isn't new", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const note = await a.store.addNote(null, { title: "Venue" });
+    const comment = await a.store.addComment("note", note, "Barn?");
+    await a.store.deleteComment(comment);
+    await deliver(a.store, b.store);
+    expect(await b.store.unseen("note", [note])).toEqual(new Set());
+  });
+});

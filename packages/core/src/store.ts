@@ -146,6 +146,11 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE reaction (id TEXT PRIMARY KEY, owner_type TEXT, owner_id TEXT, emoji TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
     `CREATE INDEX reaction_by_owner ON reaction (owner_type, owner_id)`,
   ],
+  [
+    // The latest comment seen on each task or note, on this device, so
+    // others' newer ones can be marked as new. Local only: never synced.
+    `CREATE TABLE seen (owner_type TEXT NOT NULL, owner_id TEXT NOT NULL, hlc TEXT NOT NULL, PRIMARY KEY (owner_type, owner_id))`,
+  ],
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
@@ -722,6 +727,33 @@ export class LocalStore {
       [ownerType, ownerId],
     );
     return rows.map((row) => Comment.parse(row));
+  }
+
+  /** Which of these have comments from someone else that this device hasn't shown you yet. */
+  async unseen(ownerType: Commentable, ownerIds: readonly string[]): Promise<Set<string>> {
+    if (ownerIds.length === 0) return new Set();
+    const rows = await this.sql.select(
+      `SELECT DISTINCT comment.owner_id FROM comment
+       LEFT JOIN seen ON seen.owner_type = comment.owner_type AND seen.owner_id = comment.owner_id
+       WHERE comment.owner_type = ? AND comment.deleted_at IS NULL AND comment.created_by IS NOT ?
+         AND (seen.hlc IS NULL OR comment.created_hlc > seen.hlc)
+         AND comment.owner_id IN (${ownerIds.map(() => "?").join(", ")})`,
+      [ownerType, this.userId, ...ownerIds],
+    );
+    return new Set(rows.map((row) => String(row["owner_id"])));
+  }
+
+  /** Marks a task's or note's comments, as they are now, seen on this device. */
+  async markSeen(ownerType: Commentable, ownerId: string): Promise<void> {
+    const [latest] = await this.sql.select("SELECT MAX(created_hlc) AS hlc FROM comment WHERE owner_type = ? AND owner_id = ?", [ownerType, ownerId]);
+    const hlc = latest?.["hlc"];
+    if (typeof hlc !== "string") return;
+    await this.sql.batch([
+      {
+        sql: "INSERT INTO seen (owner_type, owner_id, hlc) VALUES (?, ?, ?) ON CONFLICT (owner_type, owner_id) DO UPDATE SET hlc = MAX(hlc, excluded.hlc)",
+        params: [ownerType, ownerId, hlc],
+      },
+    ]);
   }
 
   /** Writes a comment on a task or note; refuses one with no words or too many. */
