@@ -7,7 +7,9 @@ import { ItemDetail } from "@/components/ItemDetail";
 import { NoProjectView } from "@/components/NoProjectView";
 import { NoteDetail } from "@/components/NoteDetail";
 import { ProjectView } from "@/components/ProjectView";
+import { SaveToRegroup } from "@/components/SaveToRegroup";
 import { SpaceTimeline } from "@/components/SpaceTimeline";
+import { showNotes } from "@/components/TasksAndNotes";
 import { TrashView } from "@/components/TrashView";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -114,6 +116,13 @@ export function App({ account }: { account: Account }) {
       <SidebarProvider>
         <AppSidebar projects={projects} view={view} onSelect={select} account={account} />
         <CommandMenu projects={projects} onSelect={select} account={account} />
+        <SaveToRegroup
+          projects={projects}
+          onSaved={(projectId) => {
+            select(projectId === null ? { kind: "no-project" } : { kind: "project", id: projectId });
+            showNotes();
+          }}
+        />
         <BackButton panelOpen={opened !== undefined} closePanel={close} />
         <SidebarInset className="min-w-0 flex-row">
           <div className="flex min-w-0 flex-1 flex-col">

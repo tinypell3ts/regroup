@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { change } from "@/lib/change";
-import { isTyping, onCommand } from "@/lib/commands";
+import { isTyping, onCommand, runCommand } from "@/lib/commands";
 import { linkFrom, makeLinkNote } from "@/lib/link-notes";
 import { isMacOS } from "@/lib/platform";
 
@@ -16,6 +16,16 @@ function savedTab(): Tab {
   } catch {
     return "tasks";
   }
+}
+
+/** Shows Notes: on the page open now, and on the next one opened. */
+export function showNotes(): void {
+  try {
+    localStorage.setItem(TAB_KEY, "notes");
+  } catch {
+    // Storage can be unavailable; the page open now still switches.
+  }
+  runCommand("show-notes");
 }
 
 /**
