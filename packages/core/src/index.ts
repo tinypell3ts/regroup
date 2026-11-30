@@ -61,3 +61,17 @@ export {
   type Failures,
   type SessionTimes,
 } from "./auth";
+export {
+  DEFAULT_SPACE_NAME,
+  INVITE_MS,
+  Invite,
+  Redeem,
+  SignUp,
+  Space,
+  SpaceName,
+  Spaces,
+  inviteState,
+  newInviteCode,
+  normalizeInviteCode,
+  type InviteTimes,
+} from "./spaces";

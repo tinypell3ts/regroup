@@ -1,0 +1,64 @@
+import { describe, expect, test } from "bun:test";
+import { INVITE_MS, SignUp, inviteState, newInviteCode, normalizeInviteCode } from "./spaces";
+import { toBase64 } from "./bytes";
+
+describe("newInviteCode", () => {
+  test("is two groups of five from Crockford's base 32", () => {
+    for (let i = 0; i < 50; i++) expect(newInviteCode()).toMatch(/^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/);
+  });
+
+  test("maps each byte to a character", () => {
+    expect(newInviteCode(new Uint8Array([0, 1, 9, 10, 17, 18, 31, 32, 255, 200]))).toBe("019AH-JZ0Z8");
+  });
+
+  test("differs each time", () => expect(newInviteCode()).not.toBe(newInviteCode()));
+
+  test("refuses too few random bytes", () => expect(() => newInviteCode(new Uint8Array(9))).toThrow(RangeError));
+});
+
+describe("normalizeInviteCode", () => {
+  test.each([
+    ["as shown", "019AH-JZ0Z8", "019AHJZ0Z8"],
+    ["lower case, no dash", "019ahjz0z8", "019AHJZ0Z8"],
+    ["with spaces", " 019AH JZ0Z8 ", "019AHJZ0Z8"],
+    ["O, I and L for 0 and 1", "oI9AH-JZ0Z8", "019AHJZ0Z8"],
+    ["l for 1", "0l9AH-JZ0Z8", "019AHJZ0Z8"],
+    ["too short", "019AH-JZ0Z", undefined],
+    ["too long", "019AH-JZ0Z88", undefined],
+    ["a U", "019AH-JZ0ZU", undefined],
+    ["punctuation", "019AH-JZ0Z!", undefined],
+    ["empty", "", undefined],
+  ])("%s", (_, typed, expected) => expect(normalizeInviteCode(typed)).toBe(expected));
+
+  test("every new code reads back as itself", () => {
+    for (let i = 0; i < 50; i++) {
+      const code = newInviteCode();
+      expect(normalizeInviteCode(code)).toBe(code.replace("-", ""));
+    }
+  });
+});
+
+describe("inviteState", () => {
+  const made = 1_764_460_800_000;
+  const invite = { expiresAt: made + INVITE_MS, usedAt: null };
+
+  test.each([
+    ["just made", invite, made, "usable"],
+    ["a moment before it expires", invite, made + INVITE_MS - 1, "usable"],
+    ["as it expires", invite, made + INVITE_MS, "expired"],
+    ["a week and a day later", invite, made + INVITE_MS + 86_400_000, "expired"],
+    ["used", { ...invite, usedAt: made + 1 }, made + 2, "used"],
+    ["used, and since expired", { ...invite, usedAt: made + 1 }, made + INVITE_MS, "used"],
+  ] as const)("%s → %s", (_, given, now, expected) => expect(inviteState(given, now)).toBe(expected));
+});
+
+describe("SignUp", () => {
+  const key = toBase64(new Uint8Array(32));
+
+  test.each([
+    ["no space name", { email: "sam@example.com", key }, { email: "sam@example.com", key }],
+    ["a space name, trimmed", { email: "sam@example.com", key, spaceName: "  Us " }, { email: "sam@example.com", key, spaceName: "Us" }],
+    ["a blank space name", { email: "sam@example.com", key, spaceName: "  " }, undefined],
+    ["a space name too long", { email: "sam@example.com", key, spaceName: "x".repeat(61) }, undefined],
+  ])("%s", (_, given, expected) => expect(SignUp.safeParse(given).data).toEqual(expected));
+});
