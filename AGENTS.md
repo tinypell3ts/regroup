@@ -116,7 +116,7 @@ Current:
 │       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets; sync-e2e.ts: simulated devices run the sync scenarios against it
 │       ├── migrations/  # D1's schema: accounts, then spaces, members and invites
 │       ├── wrangler.jsonc  # bindings, the development space id
-│       └── .env.example # DEV_TOKEN, AUTH_PEPPER (copy to .env; never commit .env; .env.production holds the deployed AUTH_PEPPER, which is a Wrangler secret there)
+│       └── .env.example # DEV_TOKEN, AUTH_PEPPER, SIGNUP_KEY (copy to .env; never commit .env; .env.production holds the deployed AUTH_PEPPER, which is a Wrangler secret there)
 └── docs/
     ├── architecture.md  # the design: stack, sync, data model, and what's built
     ├── adrs/            # Architecture Decision Records (NNNN-title.md), from template.md
@@ -154,7 +154,7 @@ Every package has a `typecheck` script, so `bun run typecheck` reaches it. The W
 
 To sync, the app needs the Worker running; you sign up or in from the app's first screen, and the session token goes into the keychain. On Android, run `adb reverse tcp:8787 tcp:8787` first: Android 17 blocks apps from other machines on the local network (such as the emulator's `10.0.2.2`) without a permission, but not from the phone's own loopback, which `adb reverse` forwards to this computer.
 
-**The Worker** needs `apps/worker/.env` with `DEV_TOKEN` and `AUTH_PEPPER` set before it will accept a connection or an account: copy `.env.example` and put a long random string in each (`openssl rand -hex 32`). `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script, and sync end to end by `sync-e2e`. Run both after any change to `apps/worker` or to the sync code in core.
+**The Worker** needs `apps/worker/.env` with `DEV_TOKEN` and `AUTH_PEPPER` set before it will accept a connection or an account: copy `.env.example` and put a long random string in each (`openssl rand -hex 32`). `SIGNUP_KEY` is the key for signing up, like an invite code (`ABCDE-FGHJK`): `bun -e 'import { newInviteCode } from "@regroup/core"; console.log(newInviteCode())'` in `apps/worker` makes one. `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script, and sync end to end by `sync-e2e`. Run both after any change to `apps/worker` or to the sync code in core.
 
 ## Conventions
 

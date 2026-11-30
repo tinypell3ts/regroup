@@ -8,6 +8,7 @@ import {
   keyHash,
   sameText,
   signInLocked,
+  signupKeyMatches,
   uuidv7,
   type Failures,
   type User,
@@ -30,15 +31,19 @@ export async function handleAccounts(request: Request, env: Env, path: string): 
   if (path === "/auth/sign-up" || path === "/auth/sign-in") {
     if (request.method !== "POST") return fail(405, "Use POST");
     const body = await readJson(request);
-    const parsed = (path === "/auth/sign-up" ? SignUp : Credentials).safeParse(body);
+    const signingUp = path === "/auth/sign-up" ? SignUp.safeParse(body) : undefined;
+    const parsed = signingUp ?? Credentials.safeParse(body);
     if (!parsed.success) return fail(400, "Expected an email and a stretched key");
     const { email, key } = parsed.data;
     const hash = await keyHash(new Uint8Array(fromBase64(key)), env.AUTH_PEPPER);
 
-    if (path === "/auth/sign-up") {
+    if (signingUp?.data) {
+      // Only people given the sign-up key can make an account.
+      if (!env.SIGNUP_KEY) return fail(403, "Signing up is closed");
+      if (!signupKeyMatches(signingUp.data.signupKey, env.SIGNUP_KEY)) return fail(403, "That sign-up key doesn't work");
       const user: User = { id: uuidv7(now), email };
       const spaceId = uuidv7(now);
-      const spaceName = ("spaceName" in parsed.data ? parsed.data.spaceName : undefined) ?? DEFAULT_SPACE_NAME;
+      const spaceName = signingUp.data.spaceName ?? DEFAULT_SPACE_NAME;
       // The account and its first space are made together; if the email
       // is taken, the new user row isn't there, so neither is the space.
       const [inserted] = await env.DB.batch([

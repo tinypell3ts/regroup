@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Credentials } from "./auth";
+import { Credentials, sameText } from "./auth";
 
 // Spaces, members and invites: the rules the device and the Worker share.
 // A space is a group of projects; every member can see and edit all of
@@ -11,8 +11,8 @@ export const DEFAULT_SPACE_NAME = "My space";
 export const Space = z.object({ id: z.string(), name: SpaceName });
 export type Space = z.infer<typeof Space>;
 
-/** Signing up: credentials, and optionally a name for the account's first space. */
-export const SignUp = Credentials.extend({ spaceName: SpaceName.optional() });
+/** Signing up: credentials, the sign-up key, and optionally a name for the account's first space. */
+export const SignUp = Credentials.extend({ signupKey: z.string().max(40), spaceName: SpaceName.optional() });
 export type SignUp = z.infer<typeof SignUp>;
 
 export const Spaces = z.object({ spaces: z.array(Space) });
@@ -45,6 +45,18 @@ export function normalizeInviteCode(typed: string): string | undefined {
     .replace(/[IL]/g, "1");
   if (code.length !== CODE_LENGTH || [...code].some((c) => !ALPHABET.includes(c))) return undefined;
   return code;
+}
+
+/**
+ * Whether a typed sign-up key is the one the server has. Keys look like
+ * invite codes and are typed the same way, so they're compared after
+ * normalising, in constant time; no key, or one that can't be a code,
+ * never matches.
+ */
+export function signupKeyMatches(typed: string, expected: string | undefined): boolean {
+  const key = normalizeInviteCode(typed);
+  const real = expected === undefined ? undefined : normalizeInviteCode(expected);
+  return key !== undefined && real !== undefined && sameText(key, real);
 }
 
 export type InviteTimes = { expiresAt: number; usedAt: number | null };

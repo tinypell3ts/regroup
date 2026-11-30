@@ -149,12 +149,22 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
 const session = (withToken: string) => fetch(`${http}/auth/session`, { headers: { Authorization: `Bearer ${withToken}` } });
 const email = `smoke-${Bun.randomUUIDv7()}@example.com`;
 
-const signUp = await post("/auth/sign-up", await credentials(email.toUpperCase(), "correct horse battery"));
+// Signing up needs the sign-up key.
+const signupKey = process.env.SIGNUP_KEY ?? "";
+if (!signupKey) throw new Error("SIGNUP_KEY isn't set: copy .env.example to .env and fill it in");
+const signUpAs = async (who: string, password: string, extra: Record<string, unknown> = {}) =>
+  post("/auth/sign-up", { ...(await credentials(who, password)), signupKey, ...extra });
+check("refuses to sign up without the sign-up key", (await post("/auth/sign-up", await credentials(`x${Bun.randomUUIDv7()}@example.com`, "correct horse battery"))).status === 400);
+check(
+  "refuses to sign up with the wrong sign-up key",
+  (await post("/auth/sign-up", { ...(await credentials(`x${Bun.randomUUIDv7()}@example.com`, "correct horse battery")), signupKey: "00000-00000" })).status === 403,
+);
+const signUp = await signUpAs(email.toUpperCase(), "correct horse battery");
 const first = SignedIn.safeParse(await signUp.json()).data;
 check("signs up a new account", signUp.status === 201 && first?.user.email === email);
 if (!first) process.exit(1);
-check("refuses a second account for the same email", (await post("/auth/sign-up", await credentials(email, "another one"))).status === 409);
-check("refuses a password sent as it is", (await post("/auth/sign-up", { email: `x${email}`, key: "correct horse battery" })).status === 400);
+check("refuses a second account for the same email", (await signUpAs(email, "another one")).status === 409);
+check("refuses a password sent as it is", (await post("/auth/sign-up", { email: `x${email}`, key: "correct horse battery", signupKey })).status === 400);
 
 const checked = await session(first.token);
 check("knows whose the new session is", SessionInfo.safeParse(await checked.json()).data?.user.id === first.user.id);
@@ -181,7 +191,7 @@ check("signing up made the account's first space", samSpaces.length === 1 && sam
 const home = samSpaces[0]?.id ?? "";
 
 const partnerEmail = `smoke-${Bun.randomUUIDv7()}@example.com`;
-const partnerUp = await post("/auth/sign-up", { ...(await credentials(partnerEmail, "correct horse battery")), spaceName: "Alex's" });
+const partnerUp = await signUpAs(partnerEmail, "correct horse battery", { spaceName: "Alex's" });
 const alex = SignedIn.safeParse(await partnerUp.json()).data?.token ?? "";
 const alexBefore = Spaces.safeParse(await (await get("/spaces", alex)).json()).data?.spaces ?? [];
 check("names a first space at sign-up", alexBefore.length === 1 && alexBefore[0]?.name === "Alex's");
@@ -219,7 +229,7 @@ samDevice?.close();
 alexDevice?.close();
 
 const locked = `smoke-${Bun.randomUUIDv7()}@example.com`;
-await post("/auth/sign-up", await credentials(locked, "correct horse battery"));
+await signUpAs(locked, "correct horse battery");
 for (let i = 0; i < 10; i++) await post("/auth/sign-in", { email: locked, key: toBase64(crypto.getRandomValues(new Uint8Array(32))) });
 check("stops signing in after 10 wrong passwords", (await post("/auth/sign-in", await credentials(locked, "correct horse battery"))).status === 429);
 

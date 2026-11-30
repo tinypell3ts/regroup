@@ -36,8 +36,8 @@ export async function savedSession(): Promise<Session | undefined> {
  * spaces on the device, then starts the app again from them. Someone else
  * signing in on this device starts with none of the last account's data.
  */
-export async function signIn(how: "sign-in" | "sign-up", email: string, password: string, spaceName?: string): Promise<void> {
-  const signed = how === "sign-up" ? await accounts.signUp(email, password, spaceName) : await accounts.signIn(email, password);
+export async function signIn(how: "sign-in" | "sign-up", email: string, password: string, signupKey = "", spaceName?: string): Promise<void> {
+  const signed = how === "sign-up" ? await accounts.signUp(email, password, signupKey, spaceName) : await accounts.signIn(email, password);
   await keychain.save(signed.token);
   const spaces = await accounts.spaces(signed.token);
   const before = await (await openDevice()).account();

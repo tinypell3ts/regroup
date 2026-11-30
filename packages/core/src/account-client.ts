@@ -28,8 +28,8 @@ export class AccountClient {
     private readonly rounds = PBKDF2_ROUNDS,
   ) {}
 
-  async signUp(email: string, password: string, spaceName?: string): Promise<SignedIn> {
-    const body = { ...(await credentials(email, password, this.rounds)), ...(spaceName ? { spaceName } : {}) };
+  async signUp(email: string, password: string, signupKey: string, spaceName?: string): Promise<SignedIn> {
+    const body = { ...(await credentials(email, password, this.rounds)), signupKey, ...(spaceName ? { spaceName } : {}) };
     return SignedIn.parse(await this.call("POST", "/auth/sign-up", { body }));
   }
 

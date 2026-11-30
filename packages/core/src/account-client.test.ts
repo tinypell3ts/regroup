@@ -30,19 +30,19 @@ const ROUNDS = 10;
 describe("AccountClient", () => {
   test("signs up with the stretched password, never the password itself", async () => {
     const { fetch, sent } = server(201, { token, user });
-    const signed = await new AccountClient("http://w", fetch, ROUNDS).signUp(" Sam@Example.com", "correct horse", "Us");
+    const signed = await new AccountClient("http://w", fetch, ROUNDS).signUp(" Sam@Example.com", "correct horse", "ABCDE-FGHJK", "Us");
     expect(signed).toEqual({ token, user });
     expect(sent[0]?.url).toBe("http://w/auth/sign-up");
     expect(sent[0]?.method).toBe("POST");
     const key = toBase64(await stretchPassword("correct horse", "sam@example.com", ROUNDS));
-    expect(sent[0]?.body).toEqual({ email: "sam@example.com", key, spaceName: "Us" });
+    expect(sent[0]?.body).toEqual({ email: "sam@example.com", key, signupKey: "ABCDE-FGHJK", spaceName: "Us" });
     expect(JSON.stringify(sent[0])).not.toContain("correct horse");
   });
 
   test("leaves the space's name out when there isn't one", async () => {
     const { fetch, sent } = server(201, { token, user });
-    await new AccountClient("http://w", fetch, ROUNDS).signUp("sam@example.com", "correct horse");
-    expect(Object.keys(sent[0]?.body as object)).toEqual(["email", "key"]);
+    await new AccountClient("http://w", fetch, ROUNDS).signUp("sam@example.com", "correct horse", "ABCDE-FGHJK");
+    expect(Object.keys(sent[0]?.body as object)).toEqual(["email", "key", "signupKey"]);
   });
 
   test("signs in", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { INVITE_MS, SignUp, inviteState, newInviteCode, normalizeInviteCode } from "./spaces";
+import { INVITE_MS, SignUp, inviteState, newInviteCode, normalizeInviteCode, signupKeyMatches } from "./spaces";
 import { toBase64 } from "./bytes";
 
 describe("newInviteCode", () => {
@@ -56,9 +56,24 @@ describe("SignUp", () => {
   const key = toBase64(new Uint8Array(32));
 
   test.each([
-    ["no space name", { email: "sam@example.com", key }, { email: "sam@example.com", key }],
-    ["a space name, trimmed", { email: "sam@example.com", key, spaceName: "  Us " }, { email: "sam@example.com", key, spaceName: "Us" }],
-    ["a blank space name", { email: "sam@example.com", key, spaceName: "  " }, undefined],
-    ["a space name too long", { email: "sam@example.com", key, spaceName: "x".repeat(61) }, undefined],
+    ["no space name", { email: "sam@example.com", key, signupKey: "K" }, { email: "sam@example.com", key, signupKey: "K" }],
+    ["a space name, trimmed", { email: "sam@example.com", key, signupKey: "K", spaceName: "  Us " }, { email: "sam@example.com", key, signupKey: "K", spaceName: "Us" }],
+    ["a blank space name", { email: "sam@example.com", key, signupKey: "K", spaceName: "  " }, undefined],
+    ["a space name too long", { email: "sam@example.com", key, signupKey: "K", spaceName: "x".repeat(61) }, undefined],
+    ["no sign-up key", { email: "sam@example.com", key }, undefined],
+    ["a sign-up key too long", { email: "sam@example.com", key, signupKey: "K".repeat(41) }, undefined],
   ])("%s", (_, given, expected) => expect(SignUp.safeParse(given).data).toEqual(expected));
+});
+
+describe("signupKeyMatches", () => {
+  test.each([
+    ["the key as shown", "019AH-JZ0Z8", "019AH-JZ0Z8", true],
+    ["typed loosely", " 019ahjz0z8 ", "019AH-JZ0Z8", true],
+    ["O and I for 0 and 1", "oI9AH-JZ0Z8", "019AH-JZ0Z8", true],
+    ["a different key", "019AH-JZ0Z9", "019AH-JZ0Z8", false],
+    ["no key set on the server", "019AH-JZ0Z8", undefined, false],
+    ["a server key that isn't a code", "019AH-JZ0Z8", "", false],
+    ["nothing typed", "", "019AH-JZ0Z8", false],
+    ["something that isn't a code", "hello", "019AH-JZ0Z8", false],
+  ])("%s → %p", (_, typed, expected, matches) => expect(signupKeyMatches(typed, expected)).toBe(matches));
 });
