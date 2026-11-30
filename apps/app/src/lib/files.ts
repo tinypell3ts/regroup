@@ -12,7 +12,8 @@ import { currentSpaceId, onStoreChanged, openStore, storeChanged } from "./store
 // (src-tauri/src/files.rs), queued to send, and fetched the first time
 // they're wanted. Bytes cross to the Rust shell as they are, not as JSON.
 
-function localFiles(space: string): LocalFiles {
+/** Files kept on this device in a folder of their own: a space's, by its id. */
+export function localFiles(space: string): LocalFiles {
   return {
     has: (hash) => invoke<boolean>("file_has", { space, hash }),
     read: async (hash) => new Uint8Array(await invoke<ArrayBuffer>("file_read", { space, hash })),
