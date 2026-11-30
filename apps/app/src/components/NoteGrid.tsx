@@ -19,6 +19,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { change } from "@/lib/change";
 import { onCommand, runCommand } from "@/lib/commands";
+import { hostOf, noteName } from "@/lib/note-names";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
@@ -213,7 +214,7 @@ function SortableCard({ note, onNudge, children }: { note: Note; onNudge: (by: -
 
 function NoteCard({ note, preview, open, onOpen }: { note: Note; preview: string | undefined; open: boolean; onOpen: () => void }) {
   // A link that hasn't said its title yet (or won't) goes by its address.
-  const title = note.title || note.linkTitle || (note.linkUrl ? addressOf(note.linkUrl) : null);
+  const title = noteName(note);
   const [pictureFailed, setPictureFailed] = useState(false);
   return (
     <button
@@ -242,18 +243,4 @@ function NoteCard({ note, preview, open, onOpen }: { note: Note; preview: string
       {note.linkUrl && <span className="mt-auto shrink-0 truncate text-xs text-muted-foreground">{hostOf(note.linkUrl)}</span>}
     </button>
   );
-}
-
-// A link without its scheme, for a card's title: "example.com/venues/barn".
-function addressOf(url: string): string {
-  return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-}
-
-// "example.com" for a link to a page on it; the link itself if it won't read.
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
 }
