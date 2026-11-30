@@ -1,9 +1,10 @@
-// The sync spike's acceptance scenarios, run by simulated devices against
-// the running Worker: start `bun run dev` first, then `bun run sync-e2e`.
-// Each device has its own SQLite (in memory) and its own sync client,
-// talking to the Worker over real WebSockets. It adds a few test items
-// to the local development space.
-import { LocalStore, SyncClient, type SyncStatus } from "@tiny-planner/core";
+// The sync scenarios, run by simulated devices against the running
+// Worker: start `bun run dev` first, then `bun run sync-e2e`. Each device
+// has its own SQLite (in memory) and its own sync client, talking to the
+// Worker over real WebSockets. It runs in the local development space:
+// it leaves a few test items in No project and a test project in the
+// Trash, and deletes the labels it makes.
+import { LocalStore, SyncClient, keyBetween, moveTo, type SyncStatus } from "@tiny-planner/core";
 import * as Y from "yjs";
 import { bunSql } from "@tiny-planner/core/test-sql";
 
@@ -91,6 +92,67 @@ for (const laterFirst of [false, true]) {
   await until("both have B's title", async () => (await itemOn(a, id))?.title === "B's title" && (await itemOn(b, id))?.title === "B's title");
   check(`the same field edited offline on each, ${laterFirst ? "later" : "earlier"} edit reconnecting first: the later edit wins on both`, true);
 }
+
+// Reordering: both offline, each moves items in the same project's list.
+const project = await a.store.create("project", { title: `E2E ${Date.now()}` });
+let key: string | null = null;
+const ids: string[] = [];
+for (const title of ["One", "Two", "Three", "Four", "Five"]) {
+  key = keyBetween(key, null);
+  ids.push(await a.store.create("item", { title, project_id: project, sort_key: key }));
+}
+a.sync.changed();
+await until("B has the project's five items", async () => (await b.store.projectItems(project)).length === 5);
+const move = async (d: Device, id: string, toIndex: number) => {
+  const placement = moveTo(await d.store.projectItems(project), id, toIndex);
+  await d.store.edit("item", id, { sort_key: placement.key });
+  for (const row of placement.rekey) await d.store.edit("item", row.id, { sort_key: row.key });
+};
+a.sync.stop();
+b.sync.stop();
+await move(a, ids[4] ?? "", 0); // Five to the top
+await move(a, ids[2] ?? "", 1); // Three second
+await move(b, ids[0] ?? "", 4); // One to the bottom
+await move(b, ids[2] ?? "", 1); // Three second, on B too: the same gap from both sides
+a.sync.start();
+b.sync.start();
+await synced(a, b);
+const orderOn = async (d: Device) => (await d.store.projectItems(project)).map((i) => i.title).join(", ");
+await until("both show the same order", async () => (await orderOn(a)) === (await orderOn(b)));
+const order = await orderOn(a);
+check(`reordering the same list on both while offline gives one order everywhere ("${order}")`, order === (await orderOn(b)));
+check("and no item is lost or doubled", [...order.split(", ")].sort().join() === ["Five", "Four", "One", "Three", "Two"].join());
+
+// Labels: both offline, each adds a different label to the same item.
+const first = ids[0] ?? "";
+const urgent = await a.store.create("label", { name: `Urgent ${Date.now()}`, color: "#eb5757" });
+const garden = await a.store.create("label", { name: `Garden ${Date.now()}`, color: "#4cb782" });
+a.sync.changed();
+await until("B has both labels", async () => (await b.store.labels()).filter((l) => l.id === urgent || l.id === garden).length === 2);
+a.sync.stop();
+b.sync.stop();
+await a.store.addLabel(first, urgent);
+await b.store.addLabel(first, garden);
+a.sync.start();
+b.sync.start();
+await synced(a, b);
+const labelsOn = async (d: Device) => [...((await d.store.itemLabels()).get(first) ?? [])].sort().join();
+await until("both have both labels on the item", async () => (await labelsOn(a)) === [urgent, garden].sort().join() && (await labelsOn(b)) === (await labelsOn(a)));
+check("different labels added to one item on both while offline: both kept", true);
+
+// Deleting: a project deleted on one disappears on the other, and comes back when restored.
+await a.store.remove("project", project);
+a.sync.changed();
+await until("B no longer lists the project", async () => !(await b.store.projects()).some((p) => p.id === project));
+check("a project deleted on A disappears on B", (await b.store.trash()).some((t) => t.id === project));
+await a.store.restore("project", project);
+a.sync.changed();
+await until("B lists the project again, with its items", async () => (await b.store.projects()).some((p) => p.id === project) && (await b.store.projectItems(project)).length === 5);
+check("and restoring it on A brings it back on B with its items", true);
+// Tidy up: the test project goes to the Trash, and the test labels are deleted, since this runs in the development space people use.
+await a.store.remove("project", project);
+for (const label of [urgent, garden]) await a.store.edit("label", label, { deleted_at: new Date().toISOString() });
+a.sync.changed();
 
 // Documents: a fresh document for each run, so its text is known.
 const docId = `e2e-${Date.now()}`;

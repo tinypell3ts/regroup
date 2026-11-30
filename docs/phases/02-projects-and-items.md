@@ -43,7 +43,7 @@ It comes before accounts and deploying because it's what makes the app worth usi
 - [ ] Subtasks can be added to an item, and not to a subtask.
 - [ ] Deleting a project or item hides it on every device; restoring it from Trash brings it back, with a project's items.
 - [ ] Every action in scope works from the keyboard on macOS, and by touch on the Android emulator.
-- [ ] `sync-e2e` covers reordering, labels and deleting, and passes against `wrangler dev`.
+- [x] `sync-e2e` covers reordering, labels and deleting, and passes against `wrangler dev`. *(Both devices reordering one list offline end with the same order and every item; different labels added offline are both kept; a project deleted on one disappears on the other and comes back with its items when restored. All 15 checks pass.)*
 - [ ] Screens on macOS and the Android emulator look like Linear's: the human agrees from screenshots.
 
 ## Risks and open questions
@@ -51,6 +51,7 @@ It comes before accounts and deploying because it's what makes the app worth usi
 - **Dragging on Android** inside the web view may need a library that handles touch (dnd-kit does); ⌥↑/⌥↓ is the fallback.
 - **Two devices reordering into the same gap** can make the same sort key; ties are broken by row id, so the order is still the same everywhere, but the tests need to show it.
 - **The detail panel's layout** on a narrow phone screen is the part most likely to need a second pass.
+- **`sync-e2e` runs in the development space people use**, so it leaves test items in No project and a test project in the Trash (it deletes its own labels). It gets a space of its own once spaces exist.
 
 ## Outcome
 
