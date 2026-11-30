@@ -1,4 +1,4 @@
-import { ZOOMS, dayAt, dayX, localToday, mondays, months, startOf, taskOf, visibleRange, type Item, type Zoom } from "@regroup/core";
+import { ZOOMS, arrowPath, barOf, conflicts, dayAt, dayX, localToday, resolveConflicts, type Dependency, type Task, mondays, months, startOf, taskOf, visibleRange, type Item, type Zoom } from "@regroup/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ItemStatusIcon } from "@/components/ItemStatus";
 import { TimelineBar } from "@/components/TimelineBar";
@@ -29,6 +29,23 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
   const unscheduled = items.filter((item) => startOf(taskOf(item)) === null);
   // Earliest first, as on any timeline; items that start together keep the list's order.
   const rows = [...scheduled].sort((a, b) => (startKey(a) < startKey(b) ? -1 : startKey(a) > startKey(b) ? 1 : 0));
+  // Dependencies between the items shown, and every item's dates, since
+  // what something waits on can be in another project.
+  const links = useStoreQuery((store) => store.itemDependencies(), []) ?? [];
+  const allTasks = useStoreQuery((store) => store.itemTasks(), []) ?? new Map<string, Task>();
+  const clashes = conflicts(allTasks, links);
+  const clashing = new Set(clashes.flatMap((c) => [c.blockerId, c.blockedId]));
+  const clashingLink = new Set(clashes.map((c) => `${c.blockerId}>${c.blockedId}`));
+  const shift = () => void change(async (store) => {
+    for (const move of resolveConflicts(allTasks, links)) await store.edit("item", move.id, { start_date: move.startDate, due_date: move.dueDate });
+  });
+  // Rows are sized in rem, which zoom and the phone's text size change, so the arrows measure them.
+  const rowsBox = useRef<HTMLDivElement>(null);
+  const [rowHeight, setRowHeight] = useState(40);
+  useLayoutEffect(() => {
+    const first = rowsBox.current?.querySelector("[data-row]");
+    if (first instanceof HTMLElement && first.offsetHeight > 0) setRowHeight(first.offsetHeight);
+  });
   const { from, to } = visibleRange(
     items.flatMap((i) => [i.startDate, i.dueDate]),
     today,
@@ -82,6 +99,16 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
         <Button data-tap variant="ghost" size="sm" onClick={scrollToToday}>
           Today
         </Button>
+        {clashes.length > 0 && (
+          <>
+            <span className="ml-auto text-destructive">
+              {clashes.length === 1 ? "1 item starts" : `${clashes.length} items start`} before what it waits on is due
+            </span>
+            <Button data-tap variant="destructive" size="sm" onClick={shift}>
+              Shift dependants
+            </Button>
+          </>
+        )}
       </div>
 
       <div className="flex border-y">
@@ -127,11 +154,22 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
               style={{ left: dayX(today, from, dayWidth) + dayWidth / 2 }}
               title="Today"
             />
-            {rows.map((item) => (
-              <div key={item.id} className={cn("relative", ROW)}>
-                <TimelineBar item={item} from={from} dayWidth={dayWidth} open={item.id === openId} onOpen={() => onOpen(item.id)} />
-              </div>
-            ))}
+            <div ref={rowsBox} className="relative">
+              {/* Under the bars, so they cover the arrows' ends. */}
+              <Arrows rows={rows} links={links} from={from} dayWidth={dayWidth} rowHeight={rowHeight} clashing={clashingLink} width={width} />
+              {rows.map((item) => (
+                <div key={item.id} data-row className={cn("relative", ROW)}>
+                  <TimelineBar
+                    item={item}
+                    from={from}
+                    dayWidth={dayWidth}
+                    open={item.id === openId}
+                    conflict={clashing.has(item.id)}
+                    onOpen={() => onOpen(item.id)}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -172,6 +210,43 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
         </div>
       )}
     </div>
+  );
+}
+
+type ArrowsProps = {
+  rows: readonly Item[];
+  links: readonly Dependency[];
+  from: string;
+  dayWidth: number;
+  rowHeight: number;
+  clashing: ReadonlySet<string>;
+  width: number;
+};
+
+// An arrow from each item to what waits on it, among the items shown; red
+// where the one waiting starts before the other is due. A link to an item
+// in another project shows in the panel, not here.
+function Arrows({ rows, links, from, dayWidth, rowHeight, clashing, width }: ArrowsProps) {
+  const placed = new Map(rows.flatMap((item, row) => {
+    const bar = barOf(taskOf(item), from, dayWidth);
+    return bar ? [[item.id, { bar, row }] as const] : [];
+  }));
+  return (
+    <svg aria-hidden className="pointer-events-none absolute inset-0 z-0 overflow-visible" width={width} height={rows.length * rowHeight}>
+      {links.map((link) => {
+        const a = placed.get(link.blockerId);
+        const b = placed.get(link.blockedId);
+        if (!a || !b) return null;
+        const { line, head } = arrowPath(a, b, rowHeight);
+        const red = clashing.has(`${link.blockerId}>${link.blockedId}`);
+        return (
+          <g key={`${link.blockerId}>${link.blockedId}`} className={red ? "stroke-destructive" : "stroke-muted-foreground/70"} fill="none" strokeWidth={1.5}>
+            <path d={line} />
+            <path d={head} />
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 

@@ -5,14 +5,22 @@ import { formatShortDay } from "@/lib/day";
 import { usePressDrag } from "@/lib/use-press-drag";
 import { cn } from "@/lib/utils";
 
-type Props = { item: Item; from: string; dayWidth: number; open: boolean; onOpen: () => void };
+type Props = {
+  item: Item;
+  from: string;
+  dayWidth: number;
+  open: boolean;
+  /** Starts before what it waits on is due, or something waiting on it does. */
+  conflict?: boolean;
+  onOpen: () => void;
+};
 
 // One item's bar on a project's timeline: coloured by how far along it is,
 // its title inside if it fits and beside it if not; a milestone is a
 // diamond. Dragging the bar moves it and dragging an end changes its start
 // or due date, previewed as it goes and saved once on letting go. With
 // the keyboard, ← and → move it a day, and ⇧← and ⇧→ change its due date.
-export function TimelineBar({ item, from, dayWidth, open, onOpen }: Props) {
+export function TimelineBar({ item, from, dayWidth, open, conflict, onOpen }: Props) {
   const task = taskOf(item);
   const save = (grip: Grip, days: number) => {
     if (days === 0) return;
@@ -47,7 +55,14 @@ export function TimelineBar({ item, from, dayWidth, open, onOpen }: Props) {
         className="absolute top-1/2 flex -translate-y-1/2 touch-none items-center gap-2 whitespace-nowrap select-none"
         style={{ left: bar.x + bar.width / 2 - 7 }}
       >
-        <span className={cn("size-3.5 rotate-45 rounded-[2px] bg-primary", (open || dragging) && "ring-2 ring-ring", isFinished(item.status) && "opacity-50")} />
+        <span
+          className={cn(
+            "size-3.5 rotate-45 rounded-[2px]",
+            conflict ? "bg-destructive" : "bg-primary",
+            (open || dragging) && "ring-2 ring-ring",
+            isFinished(item.status) && "opacity-50",
+          )}
+        />
         <span className="text-xs">{dates ?? label}</span>
       </button>
     );
@@ -60,7 +75,12 @@ export function TimelineBar({ item, from, dayWidth, open, onOpen }: Props) {
         aria-label={label}
         onPointerDown={down("move")}
         {...handlers}
-        className={cn("flex size-full items-center rounded-md px-2 text-xs whitespace-nowrap", barColour(item.status), (open || dragging) && "ring-2 ring-ring")}
+        className={cn(
+          "flex size-full items-center rounded-md px-2 text-xs whitespace-nowrap",
+          barColour(item.status),
+          conflict && "ring-2 ring-destructive",
+          (open || dragging) && "ring-2 ring-ring",
+        )}
       >
         {roomy && !dates ? <span className="truncate">{label}</span> : null}
       </button>

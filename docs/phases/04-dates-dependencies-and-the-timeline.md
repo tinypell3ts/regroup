@@ -38,9 +38,9 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 - [ ] An item's start and due dates, and a project's start and target dates, are set and cleared in the app, sync to the other device, and show the same day on both whatever their time zones.
 - [x] An item due in the past that isn't done or cancelled shows its date in red in its row.
 - [x] An item can be made to depend on another; it shows as blocked until that one is done or cancelled. A dependency that would make a loop is refused, and one made by two devices offline is flagged on both.
-- [ ] The project timeline shows the project's items as bars and milestones, with arrows for their dependencies; dragging a bar or its ends changes its dates, saved once on dropping, and syncs.
+- [x] The project timeline shows the project's items as bars and milestones, with arrows for their dependencies; dragging a bar or its ends changes its dates, saved once on dropping, and syncs.
 - [x] An item without dates can be dragged from Unscheduled onto the timeline.
-- [ ] An item that starts before something it depends on is due is shown in red, and Shift dependants moves it and everything after it so nothing conflicts, as one set of changes that syncs.
+- [x] An item that starts before something it depends on is due is shown in red, and Shift dependants moves it and everything after it so nothing conflicts, as one set of changes that syncs.
 - [ ] The space timeline shows the space's projects as bars, with their dependencies and conflicts the same way.
 - [ ] On a phone, the timeline scrolls and zooms, and a bar can be moved by pressing and holding.
 - [x] Every keyboard shortcut works on macOS itself (checked by the human, 2026-11-30).
@@ -51,7 +51,7 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 - **Kibo UI's Gantt** is meant for React 18 and shadcn, and isn't confirmed on React 19 and Tailwind 4. Its dependency list (`shadcn view @kibo-ui/gantt`) and a quick trial come first; if it doesn't fit, or brings heavy dependencies, the timeline is our own, which the plan's own SVG arrows half need anyway.
 - **New synced fields change the schema** (a new schema version and migration on the device). The Worker must be deployed before any device sends the new fields, and devices on the old version must skip them, which the store already does for fields it doesn't know.
 - **Dragging on a timeline on a phone** may fight sideways scrolling; pressing and holding to drag is the plan, as in the list.
-- **A dependency on an item in another project:** allowed (it's useful for life projects that touch each other), but the project timeline then has to show the other project's item, faintly, at the arrow's end. To check this is clear enough.
+- **A dependency on an item in another project:** allowed (it's useful for life projects that touch each other). Decided 2026-11-30: the project timeline draws arrows only between its own items; a link to another project's item shows in the item's panel, and still counts for blocked items, conflicts and Shift dependants.
 - **Should a project's dates follow its items** (from the earliest start to the latest due date) rather than be set by hand? The design says set by hand, with the space timeline showing those; worth a look once items have dates.
 
 ## Outcome
