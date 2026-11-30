@@ -1,6 +1,6 @@
 # 0018. Theme each device from two colours
 
-- **Status:** Accepted
+- **Status:** Superseded by [0019](0019-colour-the-sidebar-and-title-bars-only.md)
 - **Date:** 2026-11-30
 
 ## Context
