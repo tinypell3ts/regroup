@@ -19,9 +19,10 @@ type Props = {
   onSaved: (projectId: string | null) => void;
 };
 
-// Save to Regroup: a link or text shared from another app, made into a
-// note in the project (or the Inbox) and section you pick, with a title
-// you can change. Its page's title and picture follow, as for a pasted link.
+// Save to notes, in the share menu: a link or text shared from another
+// app, made into a note in the project (or the Inbox) and section you
+// pick, with a title you can change. Its page's title and picture follow,
+// as for a pasted link.
 export function SaveToRegroup({ projects, onSaved }: Props) {
   const [shared, setShared] = useState<SharedNote>();
   const [title, setTitle] = useState("");
@@ -67,9 +68,8 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
     <Dialog open={shared !== undefined} onOpenChange={(open) => !open && close()}>
       <DialogContent className="max-w-sm">
         <form onSubmit={save} className="flex flex-col gap-4">
-          <DialogTitle>Save to Regroup</DialogTitle>
+          <DialogTitle>Save to notes</DialogTitle>
           <DialogDescription className="truncate">{shared?.url ?? "A note from what you shared"}</DialogDescription>
-          <Input data-tap aria-label="Title" placeholder={shared?.url ? "Title (or the page's own)" : "Title"} value={title} onChange={(e) => setTitle(e.target.value)} />
           <dl className="grid grid-cols-[5rem_1fr] items-center gap-x-3 gap-y-2">
             <dt className="text-muted-foreground">Project</dt>
             <dd>
@@ -91,6 +91,7 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
               </>
             )}
           </dl>
+          <Input data-tap aria-label="Title" placeholder={shared?.url ? "Title (or the page's own)" : "Title"} value={title} onChange={(e) => setTitle(e.target.value)} />
           <DialogFooter>
             <Button data-tap type="button" variant="outline" onClick={close}>
               Cancel

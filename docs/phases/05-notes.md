@@ -19,10 +19,10 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 3. **The Notes tab:** a project's page has two tabs, **Tasks** (its list and timeline, as now) and **Notes**, a grid of cards, each with its title, the start of its words and its link's picture. **New note** (and a key for it, in Search too), opening it to write; the Inbox shows its notes as well as its tasks. Notes can be reordered by dragging, and moved to another project or the Inbox.
 4. **Sections** ([ADR-0011](../adrs/0011-sort-notes-into-sections.md), decided 2026-11-30): a project's Notes tab shows its notes in sections (Venue, Dresses and outfits, Cake; or Planning permission, Buying at auction, Grants), each a heading with its cards, after **Unsorted**, where new notes land. **+ Section** adds one; sections are renamed, reordered and deleted (their notes become unsorted); cards are dragged between them, by press and hold on a phone.
 5. **Links:** pasting a web address (or dragging one in, on the Mac) makes a note with that link, and the Worker fetches the page's title and picture for its card. A site that won't give them still keeps the link, with its address as the title. The rules for reading a page's title and picture are pure and tested in core.
-6. **Save to Regroup** on Android: Regroup is in the share menu for links and text. Sharing to it opens a small screen to pick the project (or the Inbox), a section if you like, and change the title, and saves the note.
+6. **Save to notes** on Android: Regroup is in the share menu for links and text. Sharing to it opens a small screen to pick the project (or the Inbox), a section if you like, and change the title, and saves the note.
 7. **Notes and tasks:** a task's panel lists its linked sections, each with the notes in it now, then its linked notes, and links more; a note lists its tasks; **Make a task** turns a note into a task linked to it.
 8. **Finding notes:** Search (⌘K) finds notes by title, beside projects and tasks.
-9. **The words:** the glossary has Note, Notes, Section, Unsorted, Save to Regroup; anything new goes there first.
+9. **The words:** the glossary has Note, Notes, Section, Unsorted, Save to notes; anything new goes there first.
 
 **Out:**
 

@@ -21,7 +21,7 @@ British English throughout: colour, bin, organise.
 | **Section** | `note_section`: a group of a project's notes, such as Cake or Planning permission ([ADR-0011](adrs/0011-sort-notes-into-sections.md)) | New section, Delete section, Move up, Move down |
 | **Unsorted** | notes in no section (`section_id` null) | "New notes land here."; an empty section: "Drag notes here." |
 | **Link** | a note's `link_url`, shown with its page's title and picture (`link_title`, `link_image`), or its address | Paste or drag a link in to make a note |
-| **Save to Regroup** | the phone's share menu, making a note | |
+| **Save to notes** | the phone's share menu, making a note (`SaveToRegroup`) | Then the project, the section and the title |
 
 ## Statuses
 

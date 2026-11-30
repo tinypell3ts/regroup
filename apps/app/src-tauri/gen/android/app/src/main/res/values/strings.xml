@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">"Regroup"</string>
     <string name="main_activity_title">"Regroup"</string>
-    <string name="share_label">"Save to Regroup"</string>
+    <string name="share_label">"Save to notes"</string>
 </resources>
