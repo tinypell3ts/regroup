@@ -83,8 +83,12 @@ export function Timeline({ rows: all, links, allTasks, words, openId, onOpen, on
   });
   const dropDay = scheduling.drag?.started ? dayUnder(scheduling.drag.x, scheduling.drag.y) : undefined;
 
-  // Opens on today, a week or so in from the left.
-  const scrollToToday = () => scroller.current?.scrollTo({ left: Math.max(0, dayX(today, from, dayWidth) - 7 * dayWidth) });
+  // Opens on today, a week or so in from the left. In braces, so it returns
+  // nothing: newer web views return a promise from scrollTo, and React
+  // would call whatever the effect returns as its clean-up.
+  const scrollToToday = (): void => {
+    scroller.current?.scrollTo({ left: Math.max(0, dayX(today, from, dayWidth) - 7 * dayWidth) });
+  };
   useLayoutEffect(scrollToToday, [zoom, resetKey, from]);
   useEffect(() => {
     try {
