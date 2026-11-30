@@ -181,3 +181,15 @@ test("a file known to be here isn't looked for again", async () => {
   await sync.get(hash);
   expect(looks).toBe(0);
 });
+
+test("a file that can't be sent for now is reported, with why", async () => {
+  const { files, server } = setup();
+  const store = await LocalStore.open(bunSql(), { spaceId: "0193f6c2-7a1e-7c3d-9f00-000000000001", userId: "user_a" });
+  const reported: [string, unknown][] = [];
+  const sync = new FileSync(store, files, server, (hash, failure) => reported.push([hash, failure]));
+  const offline = new TypeError("Load failed");
+  server.failWith = offline;
+  const hash = await sync.keep(bytesOf("letter"));
+  await sync.sendWaiting();
+  expect(reported).toEqual([[hash, offline]]);
+});

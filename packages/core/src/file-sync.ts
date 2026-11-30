@@ -41,6 +41,8 @@ export class FileSync {
     private readonly store: LocalStore,
     private readonly files: LocalFiles,
     private readonly server: FileServer,
+    /** Told when a file couldn't be sent for now, and why, so it can be looked into. */
+    private readonly onFailure: (hash: string, failure: unknown) => void = () => {},
   ) {}
 
   /** Keeps a file on this device and queues it to send; returns its hash. */
@@ -129,6 +131,7 @@ export class FileSync {
           continue;
         }
         // Offline, signed out or busy: the rest wait for next time.
+        this.onFailure(hash, failure);
         return;
       }
     }

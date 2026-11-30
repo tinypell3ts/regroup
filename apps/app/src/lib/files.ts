@@ -42,7 +42,9 @@ export function filesOf(spaceId = currentSpaceId()): Promise<FileSync> {
   if (!spaceId) return Promise.reject(new Error("no space is open yet"));
   let files = syncs.get(spaceId);
   if (!files) {
-    files = openStore(spaceId).then((store) => new FileSync(store, localFiles(spaceId), fileServer(spaceId)));
+    files = openStore(spaceId).then(
+      (store) => new FileSync(store, localFiles(spaceId), fileServer(spaceId), (hash, failure) => console.warn(`sending file ${hash.slice(0, 8)}:`, failure)),
+    );
     syncs.set(spaceId, files);
   }
   return files;
