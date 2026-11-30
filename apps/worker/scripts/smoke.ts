@@ -7,6 +7,7 @@ import {
   SCHEMA_VERSION,
   SUBPROTOCOL,
   Invite,
+  MAX_DOC_BYTES,
   RECHECK_EDITS_MS,
   SessionInfo,
   SignedIn,
@@ -20,6 +21,7 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from "@regroup/core";
+import * as Y from "yjs";
 import { HTTP_BASE, SYNC_BASE, testAccount } from "./test-account";
 
 // Two devices of one test account, in its own space.
@@ -234,6 +236,11 @@ check("the space's object knows which space it is", homeAck?.accepted[0] === inH
 check("and passes changes to the space's other members", (await alexDevice?.next(is("changes")))?.changes[0]?.change.id === inHome.id);
 samDevice?.send({ type: "push", changes: [change({ spaceId: home, userId: tester.userId })] });
 check("refuses a change claiming another user", (await samDevice?.next(is("ack")))?.refused[0]?.reason === "wrong_user");
+// A document edit that would make the document too big to keep is refused.
+const big = new Y.Doc();
+big.getText("body").insert(0, "x".repeat(MAX_DOC_BYTES + 1000));
+samDevice?.send({ type: "doc_update", docId: "smoke-big", update: toBase64(Y.encodeStateAsUpdate(big)) });
+check("refuses a document too big to keep", (await samDevice?.next(is("error")))?.message === "the document is too large");
 samDevice?.close();
 alexDevice?.close();
 

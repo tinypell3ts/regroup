@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   BATCH_SIZE,
   LoggedChange,
+  MAX_DOC_BYTES,
   RECHECK_ALL_MS,
   recheckDue,
   SUBPROTOCOL,
@@ -231,6 +232,9 @@ export class Space extends DurableObject<Env> {
     } catch (error) {
       return sendReadError(sender, error);
     }
+    // Nothing is stored or passed on that would make the document too big
+    // to keep.
+    if (merged.byteLength > MAX_DOC_BYTES) return send(sender, { type: "error", message: "the document is too large" });
     this.ctx.storage.sql.exec(
       "INSERT INTO doc_state (doc_id, state) VALUES (?, ?) ON CONFLICT (doc_id) DO UPDATE SET state = excluded.state",
       docId,

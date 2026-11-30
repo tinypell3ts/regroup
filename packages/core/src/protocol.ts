@@ -15,6 +15,9 @@ export const BATCH_SIZE = 500;
 // Documents sync as Yjs updates, base64 encoded. A document is at most
 // a few megabytes, far more than any plan's text.
 export const MAX_DOC_TEXT = 4_000_000;
+// The most a document's whole state can be, merged: what fits in one
+// row of a Durable Object's storage (2 MB), with room to spare.
+export const MAX_DOC_BYTES = 1_900_000;
 export const DocId = z.string().regex(/^[0-9a-z-]{1,64}$/);
 const Base64 = z
   .string()

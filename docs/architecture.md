@@ -174,7 +174,7 @@ Every edit becomes one change per field (`Change` in `packages/core/src/change.t
 ```
 
 - Creating a row is one change per field, and deleting it is a change to its `deleted_at`, so there's only one kind of change.
-- A `value` is text, a number, a boolean or null. Dates are `YYYY-MM-DD` text. Lists are link tables, and documents sync as Yjs updates, so neither is ever a field value.
+- A `value` is text (at most 100,000 characters, checked on the device before it's saved and by the server), a number, a boolean or null. Dates are `YYYY-MM-DD` text. Lists are link tables, and documents sync as Yjs updates, so neither is ever a field value.
 - There's no separate device id: the clock reading's node is the device that made the change.
 
 - `hlc` is a **hybrid logical clock** timestamp: wall-clock time plus a counter. An edit made after a device has seen another edit always orders after it, even if its clock is behind. Between edits made without seeing each other, the device clocks decide, so a clock running well ahead can win over an edit made later in real time.
@@ -260,7 +260,7 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 - Document content is a **Yjs** document, synced through the same Durable Object, so two people editing at once merge live, and edits made offline merge on reconnect.
 - The Yjs state is kept whole: in `doc_state` in the device's SQLite (as base64 text) and in the Durable Object's (as a blob).
 - **Syncing a document** needs no outbox. On every connection the device sends `doc_sync` with what it has (a Yjs state vector); the server replies with what the device is missing and its own state vector, and the device sends back a `doc_update` with whatever the server is missing, which carries edits made offline. While connected, each edit goes as a `doc_update`, which the server merges into its copy and passes to the other devices; edits that came from the server aren't sent back.
-- The server merges and diffs updates with Yjs's update functions, without building the document.
+- The server merges and diffs updates with Yjs's update functions, without building the document. It refuses an update that would make a document's whole state larger than 1.9 MB, which is what fits in one row of a Durable Object's storage.
 
 ## Files
 

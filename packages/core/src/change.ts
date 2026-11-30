@@ -15,10 +15,15 @@ export const MIN_SCHEMA_VERSION = 1;
 
 const identifier = z.string().regex(/^[a-z][a-z0-9_]*$/);
 
+// The longest text a field can hold: far more than any title or name,
+// so only a runaway value is refused, on the device before it's saved and
+// by the server.
+export const MAX_FIELD_TEXT = 100_000;
+
 // Fields hold plain values only: text (dates are `YYYY-MM-DD` text),
 // numbers, booleans and null. Lists are link tables, and documents sync
 // as Yjs updates, never as field values.
-export const FieldValue = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+export const FieldValue = z.union([z.string().max(MAX_FIELD_TEXT), z.number(), z.boolean(), z.null()]);
 export type FieldValue = z.infer<typeof FieldValue>;
 
 export const EncodedHlc = z.string().refine((text) => decode(text) !== undefined, {

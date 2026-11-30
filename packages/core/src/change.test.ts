@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Change, SCHEMA_VERSION } from "./change";
+import { Change, MAX_FIELD_TEXT, SCHEMA_VERSION } from "./change";
 import { encode } from "./hlc";
 
 const valid = {
@@ -25,6 +25,13 @@ describe("Change", () => {
       expect(Change.safeParse({ ...valid, value }).success).toBe(true);
     },
   );
+
+  test.each([
+    ["text as long as allowed", "x".repeat(MAX_FIELD_TEXT), true],
+    ["text one character longer", "x".repeat(MAX_FIELD_TEXT + 1), false],
+  ])("%s → accepted %p", (_, value, accepted) => {
+    expect(Change.safeParse({ ...valid, value }).success).toBe(accepted);
+  });
 
   test.each([
     ["a list as the value", { value: ["a", "b"] }],

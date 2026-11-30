@@ -1,6 +1,6 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
-import type { Change } from "./change";
+import { MAX_FIELD_TEXT, type Change } from "./change";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
 import { LocalStore, MIGRATIONS, type Sql } from "./store";
@@ -467,5 +467,15 @@ describe("deleting and the Trash", () => {
     await a.store.restore("project", project);
     await deliver(a.store, b.store);
     expect((await b.store.projects()).map((p) => p.title)).toEqual(["Kitchen"]);
+  });
+});
+
+describe("size limits", () => {
+  test("a value longer than a field can hold is refused before anything is saved", async () => {
+    const { store } = await device();
+    const id = await store.create("item", { title: "Paint hall" });
+    await expect(store.edit("item", id, { title: "x".repeat(MAX_FIELD_TEXT + 1) })).rejects.toThrow();
+    expect((await store.item(id))?.title).toBe("Paint hall");
+    expect((await store.outbox()).length).toBe(1);
   });
 });
