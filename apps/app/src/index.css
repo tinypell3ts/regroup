@@ -23,6 +23,7 @@
   --on-accent: #ffffff;
   --danger: #c93a3e;
   --success: #1f8a39;
+  --warning: #b8860b;
   color-scheme: light;
 }
 
@@ -41,6 +42,7 @@
   --on-accent: #ffffff;
   --danger: #eb5757;
   --success: #27a644;
+  --warning: #f2c94c;
   color-scheme: dark;
 }
 
@@ -127,6 +129,19 @@
   #root {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
+}
+
+/* The app fills the screen inside #root's safe-area padding, no taller,
+   so the page never scrolls as a whole. */
+[data-slot="sidebar-wrapper"] {
+  min-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
+/* The sidebar slides in over the page on phones, so it keeps clear of the
+   bars itself. Outside any layer, so it wins over the sheet's p-0. */
+[data-slot="sidebar"][data-mobile="true"] {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 /* The editor's text. Tailwind's reset removes browser defaults, so the

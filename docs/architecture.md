@@ -16,7 +16,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Sync client (`packages/core/src/sync.ts`, started by `apps/app/src/lib/sync.ts`) | Built; syncing macOS and an Android emulator live through `wrangler dev`, with the development token |
 | Worker and per-space Durable Object (`apps/worker`) | Built for one development space and token; runs locally with `wrangler dev`, not deployed |
 | Accounts, spaces and invites | Not built |
-| Projects and items: list view | Items only, for the spike: add an item, edit its title in place, pick its status (`apps/app/src/App.tsx`, `components/ItemRow.tsx`); no projects yet |
+| Projects and items: list view | Projects in a sidebar (`components/AppSidebar.tsx`): create, rename, reorder by dragging or ⌥↑/⌥↓, set their status. A project's items are a plain list (`components/ItemList.tsx`); not yet grouped by status, with priorities, labels or a detail panel |
 | Timeline and dependencies | Not built |
 | Documents (TipTap + Yjs) | Built for one shared development document (`apps/app/src/lib/doc.ts`, `components/SharedDoc.tsx`), synced live and after offline edits on macOS and Android; not yet one per project or item |
 | Files | Not built |

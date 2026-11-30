@@ -1,29 +1,24 @@
-import { useEffect, useState } from "react";
-import type * as Y from "yjs";
-import { ItemList } from "@/components/ItemList";
-import { SharedDoc } from "@/components/SharedDoc";
-import { SyncStatus } from "@/components/SyncStatus";
-import { openDoc } from "@/lib/doc";
+import { useState } from "react";
+import { AppSidebar } from "@/components/AppSidebar";
+import { NoProjectView } from "@/components/NoProjectView";
+import { ProjectView } from "@/components/ProjectView";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useStoreQuery } from "@/lib/use-store-query";
 
 export function App() {
-  const [doc, setDoc] = useState<Y.Doc>();
-  useEffect(() => {
-    openDoc()
-      .then(setDoc)
-      .catch((e: unknown) => console.error("document:", e));
-  }, []);
+  const projects = useStoreQuery((store) => store.projects(), []) ?? [];
+  // Until you pick one, the first project is shown.
+  const [picked, setPicked] = useState<string | null>();
+  const selected = picked === undefined ? (projects[0]?.id ?? null) : picked;
+  const project = projects.find((p) => p.id === selected);
 
   return (
-    <main className="mx-auto flex max-w-xl flex-col gap-4 p-6">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-lg font-medium">Tiny Planner</h1>
-        <SyncStatus />
-      </header>
-      <ItemList projectId={null} />
-      <section className="flex flex-col gap-2">
-        <h2 className="font-medium">Notes</h2>
-        {doc && <SharedDoc doc={doc} />}
-      </section>
-    </main>
+    <TooltipProvider>
+      <SidebarProvider>
+        <AppSidebar projects={projects} selected={project ? project.id : null} onSelect={setPicked} />
+        <SidebarInset>{project ? <ProjectView project={project} /> : <NoProjectView />}</SidebarInset>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }
