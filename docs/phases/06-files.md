@@ -1,6 +1,6 @@
 # Phase 06. Photos and files on notes
 
-- **Status:** Proposed
+- **Status:** Agreed
 - **Started:** —
 - **Finished:** —
 

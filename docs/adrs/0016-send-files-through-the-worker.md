@@ -1,6 +1,6 @@
 # 0016. Send files through the Worker
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 
 ## Context
