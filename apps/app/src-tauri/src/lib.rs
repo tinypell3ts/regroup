@@ -1,6 +1,7 @@
 use tauri::Manager;
 
 mod db;
+mod files;
 mod secrets;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -9,6 +10,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             app.manage(db::Databases::new(app.path().app_data_dir()?.join("databases")));
+            app.manage(files::Files::new(app.path().app_data_dir()?.join("files")));
             app.manage(secrets::Secrets::new(secrets::platform_store()?, &app.config().identifier));
             Ok(())
         })
@@ -16,6 +18,10 @@ pub fn run() {
             db::db_batch,
             db::db_select,
             db::db_delete_all,
+            files::file_has,
+            files::file_read,
+            files::file_write,
+            files::files_delete_all,
             secrets::session_token_get,
             secrets::session_token_set,
             secrets::session_token_delete

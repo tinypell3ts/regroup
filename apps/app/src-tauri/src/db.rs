@@ -59,7 +59,7 @@ impl Databases {
 }
 
 /// Names become file names, so only lowercase letters, digits and dashes.
-fn valid_name(name: &str) -> bool {
+pub(crate) fn valid_name(name: &str) -> bool {
     !name.is_empty() && name.len() <= 64 && name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 

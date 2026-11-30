@@ -2,6 +2,7 @@ import { AccountClient, DeviceStore, type Invite, type LinkPreview, type Space, 
 import { HTTP_BASE } from "./server";
 import { keychain } from "./session-token";
 import { deleteAllDatabases, tauriSql } from "./sql";
+import { deleteAllFiles } from "./files";
 import { stopSync } from "./sync";
 
 // Who is signed in on this device. Signing in happens once, online; after
@@ -43,6 +44,7 @@ export async function signIn(how: "sign-in" | "sign-up", email: string, password
   const before = await (await openDevice()).account();
   if (before && before.id !== signed.user.id) {
     await deleteAllDatabases();
+    await deleteAllFiles();
     device = undefined;
   }
   await (await openDevice()).signedIn(signed.user, spaces);
@@ -79,6 +81,7 @@ export async function signOut(): Promise<void> {
   if (token) await accounts.signOut(token).catch(() => undefined);
   await keychain.forget();
   await deleteAllDatabases();
+  await deleteAllFiles();
   device = undefined;
   location.reload();
 }

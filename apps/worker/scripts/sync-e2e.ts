@@ -3,10 +3,10 @@
 // has its own SQLite (in memory) and its own sync client, talking to the
 // Worker over real WebSockets, as two devices of one test account in a
 // space of its own (`test-account.ts`); SYNC_URL picks the Worker.
-import { LocalStore, SyncClient, keyBetween, moveTo, type SyncStatus } from "@regroup/core";
+import { AccountClient, FileSync, LocalStore, SyncClient, keyBetween, moveTo, type FileServer, type LocalFiles, type SyncStatus } from "@regroup/core";
 import * as Y from "yjs";
 import { bunSql } from "@regroup/core/test-sql";
-import { SYNC_BASE, testAccount } from "./test-account";
+import { HTTP_BASE, SYNC_BASE, testAccount } from "./test-account";
 
 const { token, userId, spaceId } = await testAccount("Sync test");
 
@@ -193,6 +193,37 @@ await a.store.mergeDoc(note, Y.encodeStateAsUpdate(written));
 a.sync.start();
 await until("B has the note's words", async () => (await savedText(b, note)) === "The barn, the lake.");
 check("words written offline in a note since closed reach the other device, without it open there", true);
+
+// Files: kept on a device that can't reach the server, sent once it can, fetched by another.
+const folder = (): LocalFiles => {
+  const kept = new Map<string, Uint8Array<ArrayBuffer>>();
+  return {
+    has: async (hash) => kept.has(hash),
+    read: async (hash) => kept.get(hash) ?? new Uint8Array(),
+    write: async (hash, bytes) => void kept.set(hash, bytes),
+  };
+};
+const worker = new AccountClient(HTTP_BASE);
+let reachable = false;
+const serverFor = (): FileServer => ({
+  upload: async (hash, bytes) => {
+    if (!reachable) throw new TypeError("Load failed");
+    return worker.uploadFile(token, spaceId, hash, bytes);
+  },
+  download: (hash) => worker.downloadFile(token, spaceId, hash),
+});
+const filesA = new FileSync(a.store, folder(), serverFor());
+const filesB = new FileSync(b.store, folder(), serverFor());
+const scan = new TextEncoder().encode(`A scan, ${Date.now()}`);
+const scanHash = await filesA.keep(scan);
+await filesA.sendWaiting();
+check("a file kept offline waits to be sent", (await a.store.waitingUploads()).some((w) => w.hash === scanHash));
+check("and another device can't fetch it yet", (await filesB.get(scanHash)) === undefined);
+reachable = true;
+await filesA.sendWaiting();
+check("once the server's reachable, it's sent", !(await a.store.waitingUploads()).some((w) => w.hash === scanHash));
+const fetchedScan = await filesB.get(scanHash);
+check("and the other device fetches it, exactly", fetchedScan !== undefined && new TextDecoder().decode(fetchedScan) === new TextDecoder().decode(scan));
 
 // A device installed fresh gets everything.
 const c = await device("device_c");
