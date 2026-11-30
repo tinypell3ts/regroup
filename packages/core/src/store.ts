@@ -183,11 +183,16 @@ const saveLastSeq = (seq: number): Statement => ({
   params: [String(seq)],
 });
 
-async function migrate(sql: Sql): Promise<void> {
+/**
+ * Brings a database's schema up to date: each migration not yet run, in
+ * order, each in one transaction with the version it reaches, tracked in
+ * SQLite's user_version.
+ */
+export async function migrate(sql: Sql, migrations: readonly (readonly string[])[]): Promise<void> {
   const [row] = await sql.select("PRAGMA user_version");
   const current = Number(row?.["user_version"] ?? 0);
-  for (let version = current + 1; version <= MIGRATIONS.length; version++) {
-    const statements = (MIGRATIONS[version - 1] ?? []).map((s) => ({ sql: s, params: [] }));
+  for (let version = current + 1; version <= migrations.length; version++) {
+    const statements = (migrations[version - 1] ?? []).map((s) => ({ sql: s, params: [] }));
     await sql.batch([...statements, { sql: `PRAGMA user_version = ${version}`, params: [] }]);
   }
 }
@@ -212,7 +217,7 @@ export class LocalStore {
     sql: Sql,
     options: { spaceId: string; userId: string; now?: () => number },
   ): Promise<LocalStore> {
-    await migrate(sql);
+    await migrate(sql, MIGRATIONS);
     let deviceId = await readMeta(sql, "device_id");
     if (!deviceId) {
       deviceId = uuidv7();

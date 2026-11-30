@@ -18,7 +18,7 @@ export {
   parseServerMessage,
 } from "./protocol";
 export { uuidv7 } from "./id";
-export { ITEM_STATUSES, Item, Label, LocalStore, Trashed, PRIORITIES, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectStatus, type SyncedTable } from "./store";
+export { ITEM_STATUSES, Item, Label, LocalStore, Trashed, PRIORITIES, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectStatus, type SyncedTable } from "./store";
 export {
   MAX_RETRY_MS,
   PING_EVERY_MS,
