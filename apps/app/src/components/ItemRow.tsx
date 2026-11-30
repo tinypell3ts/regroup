@@ -1,10 +1,19 @@
-import type { Item, ItemStatus, Label } from "@regroup/core";
+import { isFinished, isOverdue, localToday, type Item, type ItemStatus, type Label } from "@regroup/core";
+import { Diamond } from "lucide-react";
 import { ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelChips } from "@/components/LabelChips";
 import { PriorityMenu } from "@/components/Priority";
+import { formatDay, formatShortDay } from "@/lib/day";
 import { cn } from "@/lib/utils";
 
-export type ItemFields = { title?: string; status?: ItemStatus; priority?: number };
+export type ItemFields = {
+  title?: string;
+  status?: ItemStatus;
+  priority?: number;
+  start_date?: string | null;
+  due_date?: string | null;
+  is_milestone?: boolean;
+};
 
 type Props = {
   item: Item;
@@ -18,7 +27,8 @@ type Props = {
 };
 
 // One item, laid out as Linear's: priority and status (each a menu), then
-// the title, which opens the item, then its subtask progress and labels.
+// the title, which opens the item, then its subtask progress, labels and
+// due date.
 export function ItemRow({ item, labels, subtasks, open, onSave, onOpen }: Props) {
   return (
     <div className={cn("flex h-10 items-center gap-1.5 rounded-md px-2 hover:bg-muted/40 pointer-coarse:h-12 pointer-coarse:gap-0.5", open && "bg-muted/60")}>
@@ -38,6 +48,24 @@ export function ItemRow({ item, labels, subtasks, open, onSave, onOpen }: Props)
         </span>
       )}
       <LabelChips labels={labels} />
+      <DueDate item={item} />
     </div>
+  );
+}
+
+// The due date, short ("15 Mar"), red once it's past and the item isn't
+// finished; a milestone shows a diamond.
+function DueDate({ item }: { item: Item }) {
+  if (!item.dueDate) return null;
+  const today = localToday();
+  const late = isOverdue(item.dueDate, isFinished(item.status), today);
+  return (
+    <span
+      className={cn("flex shrink-0 items-center gap-1 text-xs", late ? "text-destructive" : "text-muted-foreground")}
+      title={`${item.isMilestone ? "Milestone" : "Due"} ${formatDay(item.dueDate, today)}${late ? ", late" : ""}`}
+    >
+      {item.isMilestone && <Diamond className="size-3 fill-current" />}
+      {formatShortDay(item.dueDate, today)}
+    </span>
   );
 }

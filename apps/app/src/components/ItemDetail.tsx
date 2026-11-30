@@ -1,6 +1,7 @@
-import { placeAt, type Item, type Project } from "@regroup/core";
-import { ChevronRight, Inbox, Trash2, X } from "lucide-react";
+import { isFinished, isOverdue, localToday, placeAt, type Item, type Project } from "@regroup/core";
+import { ChevronRight, Diamond, Inbox, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { DatePicker } from "@/components/DatePicker";
 import { InlineText } from "@/components/InlineText";
 import type { ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, ItemStatusMenu } from "@/components/ItemStatus";
@@ -11,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DragSpace } from "@/components/TopBar";
 import { change } from "@/lib/change";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { cn } from "@/lib/utils";
 
 type Props = {
   itemId: string;
@@ -95,6 +97,35 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
             <dt className="text-muted-foreground">Priority</dt>
             <dd>
               <PriorityMenu withLabel priority={item.priority} onChange={(priority) => save(item.id, { priority })} />
+            </dd>
+            {!item.isMilestone && (
+              <>
+                <dt className="text-muted-foreground">Start</dt>
+                <dd>
+                  <DatePicker label="Start date" value={item.startDate} notAfter={item.dueDate} onChange={(start_date) => save(item.id, { start_date })} />
+                </dd>
+              </>
+            )}
+            <dt className="text-muted-foreground">{item.isMilestone ? "Date" : "Due"}</dt>
+            <dd className="flex flex-wrap items-center gap-1">
+              <DatePicker
+                label={item.isMilestone ? "Milestone date" : "Due date"}
+                value={item.dueDate}
+                notBefore={item.isMilestone ? null : item.startDate}
+                late={isOverdue(item.dueDate, isFinished(item.status), localToday())}
+                onChange={(due_date) => save(item.id, { due_date })}
+              />
+              {/* A milestone is a single day: its date is the due date, and it has no start. */}
+              <button
+                type="button"
+                data-tap
+                aria-pressed={item.isMilestone}
+                onClick={() => save(item.id, item.isMilestone ? { is_milestone: false } : { is_milestone: true, start_date: null })}
+                className={cn("flex h-6 items-center gap-2 rounded px-1.5 hover:bg-muted", !item.isMilestone && "text-muted-foreground")}
+              >
+                <Diamond className={cn("size-4", item.isMilestone && "fill-current")} />
+                Milestone
+              </button>
             </dd>
             <dt className="text-muted-foreground">Project</dt>
             <dd>

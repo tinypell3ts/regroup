@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { MAX_FIELD_TEXT, type Change } from "./change";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
-import { LocalStore, MIGRATIONS, type Sql } from "./store";
+import { LocalStore, MIGRATIONS, isFinished, type Sql } from "./store";
 import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -510,4 +510,15 @@ describe("dates", () => {
     const item = await store.create("item", { title: "Pack", due_date: "2027-02-30" });
     expect((await store.item(item))?.dueDate).toBeNull();
   });
+});
+
+describe("isFinished", () => {
+  test.each([
+    ["done", true],
+    ["cancelled", true],
+    ["todo", false],
+    ["in_progress", false],
+    ["backlog", false],
+    [null, false],
+  ])("%p → %p", (status, expected) => expect(isFinished(status)).toBe(expected));
 });

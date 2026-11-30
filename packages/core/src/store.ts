@@ -91,6 +91,11 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
 export const ITEM_STATUSES = ["backlog", "todo", "in_progress", "done", "cancelled"] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
 
+/** Whether an item with this status is finished with: done, or cancelled. */
+export function isFinished(status: string | null): boolean {
+  return status === "done" || status === "cancelled";
+}
+
 export const PROJECT_STATUSES = ["planned", "in_progress", "paused", "completed", "cancelled"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
