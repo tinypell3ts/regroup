@@ -149,7 +149,8 @@ const MAX_SHARED_TITLE = 120;
  * What to save from a share. Apps share a link alone, or with its page's
  * title as the subject, or inside some words ("Look at this https://…");
  * the link is the note's link, and the words, if any, its title. Text
- * with no link is the note's words, with its first line as the title.
+ * with no link is the note's words, with its first line as the title;
+ * a single short line is the title alone.
  */
 export function fromShared({ text, subject }: Shared): SharedNote {
   const trimmed = text.trim();
@@ -167,10 +168,11 @@ export function fromShared({ text, subject }: Shared): SharedNote {
     return { url: found.url, title: title ?? restTitle, words };
   }
   const firstLine = trimmed.split(/\r?\n/)[0]?.trim() ?? "";
+  const onlyATitle = title === null && trimmed === firstLine && firstLine.length <= MAX_SHARED_TITLE;
   return {
     url: null,
     title: title ?? (firstLine ? cut(firstLine, MAX_SHARED_TITLE) : null),
-    words: trimmed === "" ? null : trimmed,
+    words: trimmed === "" || onlyATitle ? null : trimmed,
   };
 }
 

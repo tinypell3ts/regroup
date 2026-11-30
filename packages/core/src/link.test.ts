@@ -109,6 +109,8 @@ describe("fromShared", () => {
     ["a link in brackets", "(https://example.com/cake)", null, { url: "https://example.com/cake", title: null, words: null }],
     ["a link with a long passage", `https://example.com/a ${"word ".repeat(40)}`, null, { url: "https://example.com/a", title: null, words: "word ".repeat(40).trim() }],
     ["text with no link", "Ask Sam about the band\nand the DJ", null, { url: null, title: "Ask Sam about the band", words: "Ask Sam about the band\nand the DJ" }],
+    ["one short line, the title alone", "Ask Sam about the band", null, { url: null, title: "Ask Sam about the band", words: null }],
+    ["one long line, cut short as the title and kept whole as words", "word ".repeat(40).trim(), null, { url: null, title: `${"word ".repeat(24).trim()}…`, words: "word ".repeat(40).trim() }],
     ["text with a subject", "Lemon and elderflower", "Cake", { url: null, title: "Cake", words: "Lemon and elderflower" }],
     ["nothing", "   ", null, { url: null, title: null, words: null }],
   ];
