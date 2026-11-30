@@ -235,7 +235,7 @@ function NoteCard({ note, preview, photo, fresh, open, onOpen }: CardProps) {
   return (
     <button
       type="button"
-      data-note-card
+      data-note-card={note.id}
       onClick={onOpen}
       className={cn(
         "flex h-40 w-full flex-col gap-1.5 overflow-hidden rounded-lg border bg-card p-3 text-left hover:border-ring/60 focus-visible:border-ring focus-visible:outline-none",

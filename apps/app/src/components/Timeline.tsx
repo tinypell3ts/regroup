@@ -245,7 +245,7 @@ type ArrowsProps = {
 
 // An arrow from each row to what waits on it, among the rows shown; red
 // where the one waiting starts before the other is due. A link to
-// something not shown (a task in another project) shows in its panel.
+// something not shown (a task in another project) shows when opened.
 function Arrows({ rows, links, from, dayWidth, rowHeight, clashing, width }: ArrowsProps) {
   const placed = new Map(
     rows.flatMap((row, index) => {

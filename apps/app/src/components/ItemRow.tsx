@@ -23,7 +23,7 @@ type Props = {
   subtasks?: { done: number; total: number } | undefined;
   /** Waiting on something unfinished, or caught in a loop of dependencies. */
   blocked?: "blocked" | "loop" | undefined;
-  /** Whether it's the item open in the detail panel. */
+  /** Whether it's the item open. */
   open?: boolean;
   /** Whether it has comments new to you. */
   fresh?: boolean;
@@ -41,7 +41,7 @@ export function ItemRow({ item, labels, subtasks, blocked, open, fresh, onSave, 
       <ItemStatusMenu status={item.status} onChange={(status) => onSave({ status })} />
       <button
         type="button"
-        data-item-title
+        data-item-title={item.id}
         onClick={onOpen}
         className="h-full min-w-0 flex-1 truncate rounded px-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       >

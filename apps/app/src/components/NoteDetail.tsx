@@ -49,7 +49,6 @@ export function NoteDetail({ noteId, onOpenTask, onOpenProject, onClose }: Props
   return (
     <FullPage
       crumbs={crumbs}
-      onClose={onClose}
       actions={
         <button
           type="button"

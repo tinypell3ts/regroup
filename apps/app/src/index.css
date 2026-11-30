@@ -140,7 +140,7 @@
 }
 
 /* A gradient theme colours the sidebar and the title bars (the main
-   area's and the panel's top bars) with the gradient, fixed to the window
+   area's top bar) with the gradient, fixed to the window
    so it runs on unbroken from one to the next, while the main area stays
    off-white or off-black (its canvas). */
 html.gradient body,
@@ -198,8 +198,8 @@ html.gradient [data-slot="sidebar"][data-mobile="true"] {
   min-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
-/* The sidebar (fixed in place, or sliding in on phones) and the item
-   panel on phones sit outside #root's padding, so they keep clear of the
+/* The sidebar (fixed in place, or sliding in on phones) and other sheets
+   on phones sit outside #root's padding, so they keep clear of the
    bars themselves. Outside any layer, so this wins over the sheets' p-0. */
 [data-slot="sidebar-container"],
 [data-slot="sidebar"][data-mobile="true"],

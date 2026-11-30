@@ -64,7 +64,7 @@ export function Comments({ ownerType, ownerId }: Props) {
           rows={1}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            // Escape leaves the box, rather than closing the panel.
+            // Escape leaves the box, rather than going back.
             if (e.key === "Escape") {
               e.stopPropagation();
               e.currentTarget.blur();

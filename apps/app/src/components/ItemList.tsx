@@ -33,7 +33,7 @@ let refocus: string | undefined;
 type Props = {
   /** The project, or null for items in no project. */
   projectId: string | null;
-  /** The item open in the detail panel, if any. */
+  /** The item open, if any. */
   openId: string | undefined;
   onOpen: (id: string) => void;
 };

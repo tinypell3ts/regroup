@@ -2,8 +2,8 @@ import { onBackButtonPress } from "@tauri-apps/api/app";
 import type { PluginListener } from "@tauri-apps/api/core";
 import { useEffect, useRef } from "react";
 
-// Android's Back closes whatever's open on top (the command menu, the
-// item panel, the sidebar), one at a time. With nothing open it does what
+// Android's Back closes whatever's open on top (the command menu, an
+// open task or note, the sidebar), one at a time. With nothing open it does what
 // it always does, and leaves the app: the listener is only registered
 // while something is open, since registering it takes Back over entirely.
 

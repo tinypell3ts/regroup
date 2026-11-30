@@ -59,7 +59,6 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
   return (
     <FullPage
       crumbs={crumbs}
-      onClose={onClose}
       actions={
         <button
           type="button"

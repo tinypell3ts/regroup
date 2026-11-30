@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Account } from "@/components/AccountMenu";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -20,7 +20,7 @@ import { isMacOS } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 import { useStoreQuery } from "@/lib/use-store-query";
-import type { Opened, View } from "@/lib/view";
+import { openOn, sameView, type Opened, type View } from "@/lib/view";
 
 export function App({ account }: { account: Account }) {
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
@@ -35,18 +35,47 @@ export function App({ account }: { account: Account }) {
   const first = projects[0];
   const view: View = picked && !pickedGone ? picked : first ? { kind: "project", id: first.id } : { kind: "no-project" };
   const project = view.kind === "project" ? projects.find((p) => p.id === view.id) : undefined;
-  // A task or note open, filling the main area, with the page it came from kept behind it.
-  const [opened, setOpened] = useState<Opened>();
+  // The tasks and notes opened one from another, the latest filling the
+  // main area, with the page they started from kept behind them.
+  const [trail, setTrail] = useState<readonly Opened[]>([]);
+  const opened = trail.at(-1);
+  const pageOpen = opened !== undefined;
+  // Where the page behind was scrolled to, put back when you return to it.
+  const pageScroll = useRef(0);
+  // The row or card it was opened from, which has the focus again on returning.
+  const openedFrom = useRef<Opened | undefined>(undefined);
+  const nothingOpen = useRef(true);
+  nothingOpen.current = !pageOpen;
+  const open = useCallback((next: Opened) => {
+    if (nothingOpen.current) {
+      pageScroll.current = window.scrollY;
+      openedFrom.current = next;
+    }
+    nothingOpen.current = false;
+    setTrail((t) => openOn(t, next));
+  }, []);
+  const back = () => setTrail((t) => t.slice(0, -1));
+  const closeAll = () => setTrail([]);
   const openItem = opened?.kind === "item" ? opened.id : undefined;
-  const setOpenItem = (id: string | undefined) => setOpened(id === undefined ? undefined : { kind: "item", id });
+  const setOpenItem = useCallback((id: string) => open({ kind: "item", id }), [open]);
   const openNote = opened?.kind === "note" ? opened.id : undefined;
-  const setOpenNote = useCallback((id: string) => setOpened({ kind: "note", id }), []);
+  const setOpenNote = useCallback((id: string) => open({ kind: "note", id }), [open]);
+  // A task or note opens at its top; the page behind opens where you left
+  // it, with the focus on what you opened, so ↑ and ↓ carry on from there.
+  useLayoutEffect(() => {
+    window.scrollTo(0, opened ? 0 : pageScroll.current);
+    const from = openedFrom.current;
+    if (opened || !from) return;
+    openedFrom.current = undefined;
+    const attribute = from.kind === "item" ? "data-item-title" : "data-note-card";
+    document.querySelector<HTMLElement>(`[${attribute}="${CSS.escape(from.id)}"]`)?.focus({ preventScroll: true });
+  }, [opened?.kind, opened?.id]);
 
-  // The project you picked was deleted (here or on another device): back to the first, with the panel closed.
+  // The project you picked was deleted (here or on another device): back to the first, with nothing open over it.
   useEffect(() => {
     if (!pickedGone) return;
     setPicked(undefined);
-    setOpened(undefined);
+    closeAll();
   }, [pickedGone]);
 
   // Zoom, as in a browser: ⌘+ and ⌘− (Ctrl on Windows and Android), ⌘0 for actual size. Works while typing too.
@@ -66,7 +95,7 @@ export function App({ account }: { account: Account }) {
   // section of a project's notes, T makes the open note a task, 1 and 2
   // show a project's tasks and notes, V switches its tasks between list
   // and timeline, ↑ and ↓ move through the list (Enter opens the task),
-  // Escape closes the panel.
+  // Escape goes back from an open task or note.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
@@ -96,7 +125,7 @@ export function App({ account }: { account: Account }) {
         const next = at < 0 ? (e.key === "ArrowDown" ? 0 : titles.length - 1) : Math.min(titles.length - 1, Math.max(0, at + (e.key === "ArrowDown" ? 1 : -1)));
         titles[next]?.focus();
       } else if (e.key === "Escape") {
-        setOpened(undefined);
+        back();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -104,20 +133,20 @@ export function App({ account }: { account: Account }) {
   }, []);
 
   // A command for the page behind an open task or note (C, N, 1, V…) closes it first, so it acts where you can see it.
-  const pageOpen = opened !== undefined;
   useEffect(
     () =>
       beforeCommands((command) => {
-        if (pageOpen && PAGE_COMMANDS.has(command)) flushSync(() => setOpened(undefined));
+        if (pageOpen && PAGE_COMMANDS.has(command)) flushSync(closeAll);
       }),
     [pageOpen],
   );
 
+  // Another page: from its top, unless it's the one behind what's open.
   const select = (next: View) => {
+    if (!sameView(next, view)) pageScroll.current = 0;
     setPicked(next);
-    setOpened(undefined);
+    closeAll();
   };
-  const close = () => setOpened(undefined);
   // Back to a project (or the Inbox), and to one of its sections of notes if given.
   const openProject = (id: string | null, sectionId?: string) => {
     flushSync(() => select(id === null ? { kind: "no-project" } : { kind: "project", id }));
@@ -135,8 +164,10 @@ export function App({ account }: { account: Account }) {
           projects={projects}
           onSelect={select}
           onFind={(found, projectId) => {
-            setPicked(projectId === null ? { kind: "no-project" } : { kind: "project", id: projectId });
-            setOpened(found);
+            const there: View = projectId === null ? { kind: "no-project" } : { kind: "project", id: projectId };
+            open(found);
+            if (!sameView(there, view)) pageScroll.current = 0;
+            setPicked(there);
             if (found.kind === "note") showNotes();
           }}
           account={account}
@@ -150,14 +181,14 @@ export function App({ account }: { account: Account }) {
             showNotes();
           }}
         />
-        <BackButton panelOpen={opened !== undefined} closePanel={close} />
+        <BackButton pageOpen={pageOpen} goBack={back} />
         <SidebarInset className="min-w-0 flex-row">
           {opened && (
             <div className="flex min-w-0 flex-1 flex-col">
               {opened.kind === "item" ? (
-                <ItemDetail key={opened.id} itemId={opened.id} onOpen={setOpenItem} onOpenNote={setOpenNote} onOpenProject={openProject} onClose={close} />
+                <ItemDetail key={opened.id} itemId={opened.id} onOpen={setOpenItem} onOpenNote={setOpenNote} onOpenProject={openProject} onClose={back} />
               ) : (
-                <NoteDetail key={opened.id} noteId={opened.id} onOpenTask={setOpenItem} onOpenProject={openProject} onClose={close} />
+                <NoteDetail key={opened.id} noteId={opened.id} onOpenTask={setOpenItem} onOpenProject={openProject} onClose={back} />
               )}
             </div>
           )}

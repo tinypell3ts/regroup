@@ -7,7 +7,6 @@ type Props = {
   crumbs: readonly Crumb[];
   /** Buttons at the right of the top bar, such as Delete. */
   actions?: ReactNode;
-  onClose: () => void;
   title: ReactNode;
   /** The rows of its properties list: a `dt` and a `dd` each. */
   properties: ReactNode;
@@ -18,16 +17,14 @@ type Props = {
 // A task or a note filling the main area: breadcrumbs in the top bar, the
 // title, its properties on the right (under the title on a narrow
 // screen), and the rest down the middle at a width that reads well.
-export function FullPage({ crumbs, actions, onClose, title, properties, children }: Props) {
+export function FullPage({ crumbs, actions, title, properties, children }: Props) {
   return (
     <div
       className="flex flex-col"
       onKeyDown={(e) => {
         // Escape in a field undoes the typing, and in a document leaves
-        // it; anywhere else it closes the page.
-        if (e.key !== "Escape" || e.target instanceof HTMLInputElement) return;
-        if (e.target instanceof HTMLElement && e.target.isContentEditable) e.target.blur();
-        else onClose();
+        // it; anywhere else the app goes back.
+        if (e.key === "Escape" && e.target instanceof HTMLElement && e.target.isContentEditable) e.target.blur();
       }}
     >
       <TopBar>

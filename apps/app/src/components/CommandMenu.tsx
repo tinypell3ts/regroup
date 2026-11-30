@@ -18,7 +18,7 @@ import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 
 type Props = {
   projects: readonly Project[];
-  /** A note is open in the panel, so it can be made a task. */
+  /** A note is open, so it can be made a task. */
   noteOpen: boolean;
   onSelect: (view: View) => void;
   /** Opens a task or note found by searching, in its project. */

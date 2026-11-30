@@ -105,7 +105,7 @@ function usePastedLinks(onLink: (url: string) => void): void {
       latest.current(url);
     };
     // A link dragged in from a browser. Files dropped anywhere but a
-    // note's panel are ignored, rather than opened in place of the app.
+    // note's page are ignored, rather than opened in place of the app.
     const onDragOver = (e: DragEvent) => {
       if (e.dataTransfer?.types.includes("text/uri-list") || e.dataTransfer?.types.includes("Files")) e.preventDefault();
     };
