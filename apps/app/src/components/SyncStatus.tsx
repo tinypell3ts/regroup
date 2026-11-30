@@ -5,7 +5,7 @@ import { onSyncStatus, startSync } from "@/lib/sync";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
-const label: Record<Status, string> = { offline: "Offline", connecting: "Connecting…", syncing: "Syncing…", synced: "Synced" };
+const label: Record<Status, string> = { offline: "Offline: saved on this device", connecting: "Connecting…", syncing: "Saving…", synced: "Up to date" };
 
 // Whether this device is in step with the others, how many changes are
 // waiting to send, and a switch to go offline on purpose.
@@ -34,7 +34,7 @@ export function SyncStatus() {
           )}
         />
         {label[status]}
-        {waiting ? ` · ${waiting} waiting` : ""}
+        {waiting ? ` · ${waiting} not saved online yet` : ""}
       </span>
       <Button data-tap variant="ghost" size="sm" disabled={!sync} onClick={() => (status === "offline" ? sync?.start() : sync?.stop())}>
         {status === "offline" ? "Go online" : "Go offline"}

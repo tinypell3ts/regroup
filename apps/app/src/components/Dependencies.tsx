@@ -28,7 +28,7 @@ export function Dependencies({ item, onOpen }: Props) {
   const looped = inLoops(links).has(item.id);
   // Where an item is, when it isn't in this one's project.
   const elsewhere = (other: Item) =>
-    other.projectId === item.projectId ? undefined : other.projectId ? projectTitle.get(other.projectId) : "No project";
+    other.projectId === item.projectId ? undefined : other.projectId ? projectTitle.get(other.projectId) : "Inbox";
 
   const list = (shown: readonly Item[], remove: (other: Item) => Promise<void>, removeLabel: (title: string) => string) =>
     shown.map((other) => (

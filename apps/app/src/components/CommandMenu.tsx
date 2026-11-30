@@ -63,13 +63,13 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
           action();
         }}
       >
-        <DialogTitle className="sr-only">Command menu</DialogTitle>
-        <DialogDescription className="sr-only">Go to a project, or make something new</DialogDescription>
+        <DialogTitle className="sr-only">Search</DialogTitle>
+        <DialogDescription className="sr-only">Find a project, or what you want to do</DialogDescription>
         <Command>
-          <CommandInput placeholder="Type a command or a project's name" />
+          <CommandInput placeholder="Find a project, or what you want to do" />
           <CommandList>
             <CommandEmpty>Nothing matches.</CommandEmpty>
-            <CommandGroup heading="Actions">
+            <CommandGroup heading="Do">
               <CommandItem onSelect={() => run("new-item")}>
                 <SquarePen />
                 New task
@@ -135,11 +135,11 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
               ))}
               <CommandItem onSelect={() => go({ kind: "no-project" })}>
                 <Inbox />
-                No project
+                Inbox
               </CommandItem>
               <CommandItem onSelect={() => go({ kind: "trash" })}>
                 <Trash2 />
-                Trash
+                Bin
               </CommandItem>
             </CommandGroup>
           </CommandList>

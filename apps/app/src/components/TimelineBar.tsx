@@ -49,7 +49,7 @@ export function TimelineBar({ item, from, dayWidth, open, conflict, onOpen }: Pr
     return (
       <button
         type="button"
-        aria-label={`${label}, milestone`}
+        aria-label={`${label}, key date`}
         onPointerDown={down("move")}
         {...handlers}
         className="absolute top-1/2 flex -translate-y-1/2 touch-none items-center gap-2 whitespace-nowrap select-none"

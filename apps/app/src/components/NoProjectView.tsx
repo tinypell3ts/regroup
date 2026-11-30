@@ -18,7 +18,7 @@ export function NoProjectView({ openId, onOpen }: { openId: string | undefined; 
     <div className="flex flex-col gap-4">
       <TopBar>
         <h1 data-tauri-drag-region className="flex-1 self-stretch content-center px-1.5 font-medium">
-          No project
+          Inbox
         </h1>
       </TopBar>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4">

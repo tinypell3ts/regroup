@@ -126,7 +126,7 @@ export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }:
               ))}
               <ContextMenuRadioItem value={NO_PROJECT}>
                 <Inbox />
-                No project
+                Inbox
               </ContextMenuRadioItem>
             </ContextMenuRadioGroup>
           </ContextMenuSubContent>

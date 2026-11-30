@@ -14,7 +14,7 @@ export function TrashView() {
     <div className="flex flex-col">
       <TopBar>
         <h1 data-tauri-drag-region className="px-1.5 font-medium">
-          Trash
+          Bin
         </h1>
         <DragSpace />
       </TopBar>

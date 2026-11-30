@@ -47,7 +47,7 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
       }}
     >
       <header data-tauri-drag-region className="flex h-[44px] shrink-0 items-center gap-1 border-b px-3 text-muted-foreground">
-        <span className="truncate">{project?.title || "No project"}</span>
+        <span className="truncate">{project?.title || "Inbox"}</span>
         {parent && (
           <>
             <ChevronRight aria-hidden className="size-3.5 shrink-0" />
@@ -110,7 +110,7 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
             <dt className="text-muted-foreground">{item.isMilestone ? "Date" : "Due"}</dt>
             <dd className="flex flex-wrap items-center gap-1">
               <DatePicker
-                label={item.isMilestone ? "Milestone date" : "Due date"}
+                label={item.isMilestone ? "Key date" : "Due date"}
                 value={item.dueDate}
                 notBefore={item.isMilestone ? null : item.startDate}
                 late={isOverdue(item.dueDate, isFinished(item.status), localToday())}
@@ -125,7 +125,7 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
                 className={cn("flex h-6 items-center gap-2 rounded px-1.5 hover:bg-muted", !item.isMilestone && "text-muted-foreground")}
               >
                 <Diamond className={cn("size-4", item.isMilestone && "fill-current")} />
-                Milestone
+                Key date
               </button>
             </dd>
             <dt className="text-muted-foreground">Project</dt>
@@ -156,7 +156,7 @@ const NO_PROJECT = "none";
 function ProjectPicker({ item, projects }: { item: Item; projects: readonly Project[] }) {
   const current = projects.find((p) => p.id === item.projectId);
   if (item.parentItemId) {
-    return <span className="px-1.5 text-muted-foreground">{current?.title || "No project"}</span>;
+    return <span className="px-1.5 text-muted-foreground">{current?.title || "Inbox"}</span>;
   }
   return (
     <Select
@@ -175,7 +175,7 @@ function ProjectPicker({ item, projects }: { item: Item; projects: readonly Proj
         ))}
         <SelectItem value={NO_PROJECT}>
           <Inbox />
-          No project
+          Inbox
         </SelectItem>
       </SelectContent>
     </Select>

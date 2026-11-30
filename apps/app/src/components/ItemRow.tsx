@@ -69,7 +69,7 @@ function DueDate({ item }: { item: Item }) {
   return (
     <span
       className={cn("flex shrink-0 items-center gap-1 text-xs", late ? "text-destructive" : "text-muted-foreground")}
-      title={`${item.isMilestone ? "Milestone" : "Due"} ${formatDay(item.dueDate, today)}${late ? ", late" : ""}`}
+      title={`${item.isMilestone ? "Key date" : "Due"} ${formatDay(item.dueDate, today)}${late ? ", late" : ""}`}
     >
       {item.isMilestone && <Diamond className="size-3 fill-current" />}
       {formatShortDay(item.dueDate, today)}

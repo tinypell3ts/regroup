@@ -99,7 +99,7 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
             type="button"
             data-tap
             title={isMobile ? "Search" : "Search (⌘K)"}
-            aria-label="Search and commands"
+            aria-label="Search"
             onClick={() => {
               setOpenMobile(false);
               runCommand("open-command-menu");
@@ -148,13 +148,13 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
             <SidebarMenuItem>
               <SidebarMenuButton data-tap isActive={view.kind === "no-project"} onClick={() => select({ kind: "no-project" })}>
                 <Inbox />
-                <span>No project</span>
+                <span>Inbox</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <SidebarMenuButton data-tap isActive={view.kind === "trash"} onClick={() => select({ kind: "trash" })}>
                 <Trash2 />
-                <span>Trash</span>
+                <span>Bin</span>
               </SidebarMenuButton>
               {trashed > 0 && <SidebarMenuBadge>{trashed}</SidebarMenuBadge>}
             </SidebarMenuItem>

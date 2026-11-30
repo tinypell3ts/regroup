@@ -13,7 +13,7 @@ type Props = { projectId: string; openId: string | undefined; onOpen: (id: strin
 
 const ROW = "h-10 pointer-coarse:h-12";
 const ZOOM_KEY = "regroup.timelineZoom";
-const ZOOM_NAMES: Record<Zoom, string> = { weeks: "Weeks", months: "Months", quarters: "Quarters" };
+const ZOOM_NAMES: Record<Zoom, string> = { weeks: "Weeks", months: "Months", quarters: "Year" };
 
 // A project's items on a timeline: a bar from each one's start to its due
 // date (a diamond for a milestone), today marked, the months and weeks
@@ -175,9 +175,9 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
       </div>
 
       {unscheduled.length > 0 && (
-        <section aria-label="Unscheduled" className="flex flex-col gap-1 px-4">
-          <h3 className="font-medium text-muted-foreground">Unscheduled</h3>
-          <p className="text-muted-foreground">Drag one onto the timeline to give it a day.</p>
+        <section aria-label="No date yet" className="flex flex-col gap-1 px-4">
+          <h3 className="font-medium text-muted-foreground">No date yet</h3>
+          <p className="text-muted-foreground">Drag one onto a day to schedule it.</p>
           {unscheduled.map((item) => (
             <button
               key={item.id}
@@ -206,7 +206,7 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
           style={{ left: scheduling.drag.x, top: scheduling.drag.y - 8 }}
         >
           {items.find((i) => i.id === scheduling.drag?.data)?.title || "Untitled"}
-          <span className="text-muted-foreground">{dropDay ? formatShortDay(dropDay, today) : "Drop on the timeline"}</span>
+          <span className="text-muted-foreground">{dropDay ? formatShortDay(dropDay, today) : "Drop it on a day"}</span>
         </div>
       )}
     </div>

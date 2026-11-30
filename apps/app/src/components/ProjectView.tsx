@@ -76,8 +76,8 @@ export function ProjectView({ project, openId, onOpen }: Props) {
             <DatePicker label="Project start date" placeholder="None" value={project.startDate} notAfter={project.targetDate} onChange={(start_date) => save({ start_date })} />
           </span>
           <span className="flex items-center gap-1 text-muted-foreground">
-            Target
-            <DatePicker label="Project target date" placeholder="None" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} />
+            Finish by
+            <DatePicker label="Project finish-by date" placeholder="None" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} />
           </span>
         </div>
         {mode === "list" && <ItemList projectId={project.id} openId={openId} onOpen={onOpen} />}
