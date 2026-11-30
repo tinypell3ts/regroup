@@ -1,8 +1,8 @@
 // Checks the running Worker end to end: start `bun run dev` first, then
 // `bun run smoke`. Talks to it as two devices would, over real
-// WebSockets, and exits non-zero if any check fails. It writes a few
-// test changes into the local development space, and signs up a few
-// test accounts.
+// WebSockets, and exits non-zero if any check fails. It signs up a few
+// test accounts, each with a space of its own, so it never touches anyone
+// else's; SYNC_URL picks the Worker (wrangler dev by default).
 import {
   SCHEMA_VERSION,
   SUBPROTOCOL,
@@ -19,11 +19,11 @@ import {
   type ClientMessage,
   type ServerMessage,
 } from "@regroup/core";
+import { HTTP_BASE, SYNC_BASE, testAccount } from "./test-account";
 
-const base = process.env.SYNC_URL ?? "ws://127.0.0.1:8787";
-const token = process.env.DEV_TOKEN ?? "";
-const spaceId = /"DEV_SPACE_ID":\s*"([^"]+)"/.exec(await Bun.file(`${import.meta.dir}/../wrangler.jsonc`).text())?.[1] ?? "";
-if (!token) throw new Error("DEV_TOKEN isn't set: copy .env.example to .env and fill it in");
+// Two devices of one test account, in its own space.
+const tester = await testAccount("Smoke test");
+const { token, spaceId } = tester;
 
 class Device {
   private readonly inbox: (ServerMessage | "pong")[] = [];
@@ -40,7 +40,7 @@ class Device {
 
   /** A connected device, or undefined if the server refused the connection. */
   static open(withToken: string, space = spaceId): Promise<Device | undefined> {
-    const ws = new WebSocket(`${base}/spaces/${space}/sync`, [SUBPROTOCOL, withToken]);
+    const ws = new WebSocket(`${SYNC_BASE}/spaces/${space}/sync`, [SUBPROTOCOL, withToken]);
     return new Promise((resolve) => {
       ws.addEventListener("open", () => resolve(new Device(ws)));
       ws.addEventListener("error", () => resolve(undefined));
@@ -87,7 +87,7 @@ function change(overrides: Partial<Change> = {}): Change {
     field: "title",
     value: "Paint hall",
     hlc: hlc.encode(clock),
-    userId: "smoke",
+    userId: tester.userId,
     schemaVersion: SCHEMA_VERSION,
     ...overrides,
   };
@@ -99,11 +99,11 @@ function check(name: string, ok: boolean): void {
   if (!ok) failures++;
 }
 
-check("refuses a connection with the wrong token", (await Device.open("wrong-token")) === undefined);
+check("refuses a connection without a session", (await Device.open("0".repeat(64))) === undefined);
 
 const a = await Device.open(token);
 const b = await Device.open(token);
-check("accepts two devices with the right token", a !== undefined && b !== undefined);
+check("accepts two devices with a member's session", a !== undefined && b !== undefined);
 if (!a || !b) process.exit(1);
 
 a.send({ type: "pull", after: 0 });
@@ -143,7 +143,7 @@ a.close();
 b.close();
 
 // Accounts, over HTTP. Each run signs up new users with made-up emails.
-const http = base.replace(/^ws/, "http");
+const http = HTTP_BASE;
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   fetch(`${http}${path}`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 const session = (withToken: string) => fetch(`${http}/auth/session`, { headers: { Authorization: `Bearer ${withToken}` } });
@@ -215,13 +215,13 @@ const samDevice = await Device.open(sam, home);
 const alexDevice = await Device.open(alex, home);
 check("a member's session connects to the space", samDevice !== undefined && alexDevice !== undefined);
 check("a session can't connect to a space its user isn't in", (await Device.open(sam, alexBefore[0]?.id)) === undefined);
-check("the development token can't connect to a real space", (await Device.open(token, home)) === undefined);
 const signedOut = await post("/auth/sign-in", await credentials(email, "correct horse battery"));
 const gone = SignedIn.safeParse(await signedOut.json()).data?.token ?? "";
 await post("/auth/sign-out", {}, auth(gone));
 check("a signed-out session can't connect", (await Device.open(gone, home)) === undefined);
-const inHome = change({ spaceId: home });
-samDevice?.send({ type: "push", changes: [inHome, change()] });
+const samId = second?.user.id ?? "";
+const inHome = change({ spaceId: home, userId: samId });
+samDevice?.send({ type: "push", changes: [inHome, change({ userId: samId })] });
 const homeAck = await samDevice?.next(is("ack"));
 check("the space's object knows which space it is", homeAck?.accepted[0] === inHome.id && homeAck.refused[0]?.reason === "wrong_space");
 check("and passes changes to the space's other members", (await alexDevice?.next(is("changes")))?.changes[0]?.change.id === inHome.id);

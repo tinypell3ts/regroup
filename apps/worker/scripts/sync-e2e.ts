@@ -1,25 +1,22 @@
 // The sync scenarios, run by simulated devices against the running
 // Worker: start `bun run dev` first, then `bun run sync-e2e`. Each device
 // has its own SQLite (in memory) and its own sync client, talking to the
-// Worker over real WebSockets. It runs in the local development space:
-// it leaves a few test items in No project and a test project in the
-// Trash, and deletes the labels it makes.
+// Worker over real WebSockets, as two devices of one test account in a
+// space of its own (`test-account.ts`); SYNC_URL picks the Worker.
 import { LocalStore, SyncClient, keyBetween, moveTo, type SyncStatus } from "@regroup/core";
 import * as Y from "yjs";
 import { bunSql } from "@regroup/core/test-sql";
+import { SYNC_BASE, testAccount } from "./test-account";
 
-const base = process.env.SYNC_URL ?? "ws://127.0.0.1:8787";
-const token = process.env.DEV_TOKEN ?? "";
-const spaceId = /"DEV_SPACE_ID":\s*"([^"]+)"/.exec(await Bun.file(`${import.meta.dir}/../wrangler.jsonc`).text())?.[1] ?? "";
-if (!token) throw new Error("DEV_TOKEN isn't set: copy .env.example to .env and fill it in");
+const { token, userId, spaceId } = await testAccount("Sync test");
 
 type Device = Readonly<{ name: string; store: LocalStore; sync: SyncClient; status: () => SyncStatus }>;
 
 async function device(name: string): Promise<Device> {
-  const store = await LocalStore.open(bunSql(), { spaceId, userId: name });
+  const store = await LocalStore.open(bunSql(), { spaceId, userId });
   let status: SyncStatus = "offline";
   const sync = new SyncClient(store, {
-    url: `${base}/spaces/${spaceId}/sync`,
+    url: `${SYNC_BASE}/spaces/${spaceId}/sync`,
     token,
     onStatus: (s) => (status = s),
     onError: (e) => console.error(`${name}:`, e),
@@ -149,7 +146,7 @@ await a.store.restore("project", project);
 a.sync.changed();
 await until("B lists the project again, with its items", async () => (await b.store.projects()).some((p) => p.id === project) && (await b.store.projectItems(project)).length === 5);
 check("and restoring it on A brings it back on B with its items", true);
-// Tidy up: the test project goes to the Trash, and the test labels are deleted, since this runs in the development space people use.
+// Tidy up: the test project goes to the Trash and the test labels are deleted, though the space is the test's own.
 await a.store.remove("project", project);
 for (const label of [urgent, garden]) await a.store.edit("label", label, { deleted_at: new Date().toISOString() });
 a.sync.changed();
