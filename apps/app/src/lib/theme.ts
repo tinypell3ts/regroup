@@ -54,11 +54,12 @@ export function bootOf(theme: Theme): Boot {
 }
 
 // The page's own colour under each theme, for the window behind it: the
-// canvas in index.css for Black and White, the gradient's start otherwise.
+// canvas in index.css for Black and White, the off-white or off-black
+// otherwise.
 export function backgroundOf(theme: Theme): string {
   if (theme.kind === "black") return "#08090a";
   if (theme.kind === "white") return "#fcfcfd";
-  return hexOf(paletteOf(theme.from, theme.to, theme.dark).stops[0]);
+  return hexOf(paletteOf(theme.from, theme.to, theme.dark).tokens.canvas);
 }
 
 /** Has the window around the app follow a theme. */

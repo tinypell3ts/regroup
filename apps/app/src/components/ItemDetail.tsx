@@ -54,7 +54,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onClose }: Props) {
         else onClose();
       }}
     >
-      <header data-tauri-drag-region className="flex h-[44px] shrink-0 items-center gap-1 border-b px-3 text-muted-foreground">
+      <header data-tauri-drag-region data-title-bar className="flex h-[44px] shrink-0 items-center gap-1 border-b px-3 text-muted-foreground">
         <span className="truncate">{project?.title || "Inbox"}</span>
         {parent && (
           <>

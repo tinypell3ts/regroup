@@ -139,16 +139,17 @@
   }
 }
 
-/* A gradient theme washes the window: the page carries the gradient, and
-   the sidebar and main area let it show through, while cards, menus,
-   dialogs and panels keep their solid surfaces on top. */
-html.gradient body {
+/* A gradient theme colours the sidebar and the title bars (the main
+   area's and the panel's top bars) with the gradient, fixed to the window
+   so it runs on unbroken from one to the next, while the main area stays
+   off-white or off-black (its canvas). */
+html.gradient body,
+html.gradient [data-title-bar] {
   background: var(--app-gradient);
   background-attachment: fixed;
 }
 html.gradient [data-slot="sidebar-wrapper"],
-html.gradient [data-slot="sidebar-inner"],
-html.gradient [data-slot="sidebar-inset"] {
+html.gradient [data-slot="sidebar-inner"] {
   background: transparent;
 }
 /* On a phone the sidebar slides over the page, so it carries the gradient itself. */

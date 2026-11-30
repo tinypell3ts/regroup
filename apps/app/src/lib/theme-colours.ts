@@ -14,15 +14,16 @@ export type Palette = Readonly<{ tokens: Readonly<Record<Token, Oklch>>; stops: 
 
 type Recipe = Readonly<Record<Token, { l: number; c: number; at: "from" | "to" | "grey" }>> & { stop: { l: number; c: number } };
 
-// Pale and soft: the gradient a pastel, surfaces nearly white, text near black.
+// Pale and soft: the gradient a pastel; the page off-white, with only a
+// hint of the hue, and surfaces a touch deeper; text near black.
 const LIGHT: Recipe = {
   stop: { l: 0.93, c: 0.045 },
-  canvas: { l: 0.975, c: 0.01, at: "from" },
-  "surface-1": { l: 0.985, c: 0.008, at: "from" },
-  "surface-2": { l: 0.962, c: 0.012, at: "from" },
-  "surface-3": { l: 0.94, c: 0.016, at: "from" },
-  hairline: { l: 0.885, c: 0.02, at: "from" },
-  "hairline-strong": { l: 0.84, c: 0.024, at: "from" },
+  canvas: { l: 0.985, c: 0.004, at: "from" },
+  "surface-1": { l: 0.967, c: 0.006, at: "from" },
+  "surface-2": { l: 0.95, c: 0.008, at: "from" },
+  "surface-3": { l: 0.93, c: 0.01, at: "from" },
+  hairline: { l: 0.885, c: 0.012, at: "from" },
+  "hairline-strong": { l: 0.84, c: 0.016, at: "from" },
   ink: { l: 0.24, c: 0.02, at: "from" },
   "ink-muted": { l: 0.36, c: 0.02, at: "from" },
   "ink-subtle": { l: 0.5, c: 0.02, at: "from" },
@@ -31,15 +32,16 @@ const LIGHT: Recipe = {
   "on-accent": { l: 1, c: 0, at: "grey" },
 };
 
-// Deep and rich: the gradient a dusky colour, surfaces dark, text near white.
+// Deep and rich: the gradient a dusky colour; the page off-black, with
+// only a hint of the hue, and surfaces a touch lighter; text near white.
 const DARK: Recipe = {
   stop: { l: 0.27, c: 0.06 },
-  canvas: { l: 0.19, c: 0.015, at: "from" },
-  "surface-1": { l: 0.21, c: 0.014, at: "from" },
-  "surface-2": { l: 0.24, c: 0.016, at: "from" },
-  "surface-3": { l: 0.27, c: 0.018, at: "from" },
-  hairline: { l: 0.33, c: 0.02, at: "from" },
-  "hairline-strong": { l: 0.39, c: 0.024, at: "from" },
+  canvas: { l: 0.165, c: 0.005, at: "from" },
+  "surface-1": { l: 0.19, c: 0.007, at: "from" },
+  "surface-2": { l: 0.22, c: 0.009, at: "from" },
+  "surface-3": { l: 0.25, c: 0.011, at: "from" },
+  hairline: { l: 0.31, c: 0.012, at: "from" },
+  "hairline-strong": { l: 0.37, c: 0.016, at: "from" },
   ink: { l: 0.97, c: 0.008, at: "from" },
   "ink-muted": { l: 0.87, c: 0.012, at: "from" },
   "ink-subtle": { l: 0.71, c: 0.016, at: "from" },
