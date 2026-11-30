@@ -133,6 +133,9 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
   [
     `CREATE TABLE attachment (id TEXT PRIMARY KEY, note_id TEXT, file_hash TEXT, name TEXT, mime TEXT, size INTEGER, preview_hash TEXT, sort_key TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
     `CREATE INDEX attachment_by_note ON attachment (note_id)`,
+    // Files kept on this device that the server hasn't got yet, and why
+    // it refused one, if it did. Local only: never synced.
+    `CREATE TABLE file_upload (hash TEXT PRIMARY KEY, refused TEXT)`,
   ],
 ];
 
@@ -654,6 +657,26 @@ export class LocalStore {
   /** Takes a file off its note. The note's other files, and the file elsewhere, stay. */
   async detach(attachmentId: string): Promise<void> {
     await this.edit("attachment", attachmentId, { deleted_at: new Date(this.now()).toISOString() });
+  }
+
+  /** Queues a file kept on this device to send to the server. */
+  async queueUpload(hash: string): Promise<void> {
+    await this.sql.batch([{ sql: "INSERT INTO file_upload (hash, refused) VALUES (?, NULL) ON CONFLICT (hash) DO NOTHING", params: [hash] }]);
+  }
+
+  /** Files waiting to send, and why the server refused any it did. */
+  async waitingUploads(): Promise<{ hash: string; refused: string | null }[]> {
+    const rows = await this.sql.select("SELECT hash, refused FROM file_upload ORDER BY rowid");
+    return rows.map((row) => ({ hash: String(row["hash"]), refused: typeof row["refused"] === "string" ? row["refused"] : null }));
+  }
+
+  /** The server has the file, or refused it for good (and says why). */
+  async uploaded(hash: string, refused?: string): Promise<void> {
+    await this.sql.batch([
+      refused === undefined
+        ? { sql: "DELETE FROM file_upload WHERE hash = ?", params: [hash] }
+        : { sql: "UPDATE file_upload SET refused = ? WHERE hash = ?", params: [refused, hash] },
+    ]);
   }
 
   /** Links a task to a whole section of notes, so it shows whatever is in it. */
