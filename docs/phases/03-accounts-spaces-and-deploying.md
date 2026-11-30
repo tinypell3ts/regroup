@@ -53,6 +53,7 @@ It comes now because the app is worth using (phase 02), but only on one person's
 - **The development space's data** (decided 2026-11-30): it isn't copied. Your first real space starts empty, and the development space stays on the local Worker for testing.
 - **The keychain on Android** needed no native code of our own (found 2026-11-30): `keyring-core`'s Android store keeps the token in the app's private preferences, encrypted with a key held in the Android Keystore, and Tauri already sets up the Android context it needs.
 - **Hashing passwords on the Worker** doesn't fit the free plan's 10ms of CPU (decided 2026-11-30, [ADR-0005](../adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md)): the device stretches the password with PBKDF2, and the Worker runs its own accounts rather than Better Auth.
+- **macOS asks for keychain access after a rebuild** (found 2026-11-30): the keychain lets only the app that saved an item read it, and an unsigned build counts as a different app each time, so a rebuilt app shows a dialog (Always Allow answers it until the next rebuild). Released builds would ask once per update. Signing the app with a stable identity would stop it; to decide when deploying.
 - **The development space's Durable Object** knows its space from a setting today; each space's object has to learn its own id, and the deployed Worker starts with no data at all.
 
 ## Outcome
