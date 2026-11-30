@@ -31,7 +31,7 @@ export interface Sql {
 // newer schema, say) is skipped, and nothing outside this list is ever
 // put into SQL as a name.
 export const SYNCED_FIELDS = {
-  project: ["title", "status", "sort_key", "deleted_at", "start_date", "target_date"],
+  project: ["title", "status", "sort_key", "deleted_at", "start_date", "target_date", "image_hash", "image_preview_hash"],
   item: ["title", "status", "deleted_at", "project_id", "parent_item_id", "priority", "sort_key", "start_date", "due_date", "is_milestone"],
   label: ["name", "color", "deleted_at"],
   // An item's labels: one row per item and label. Two devices adding the
@@ -151,6 +151,8 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     // others' newer ones can be marked as new. Local only: never synced.
     `CREATE TABLE seen (owner_type TEXT NOT NULL, owner_id TEXT NOT NULL, hlc TEXT NOT NULL, PRIMARY KEY (owner_type, owner_id))`,
   ],
+  // Schema version 8: a project's photo, by its hash and its preview's.
+  [`ALTER TABLE project ADD COLUMN image_hash TEXT`, `ALTER TABLE project ADD COLUMN image_preview_hash TEXT`],
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
@@ -227,8 +229,18 @@ export const Item = z
 export type Item = z.output<typeof Item>;
 
 export const Project = z
-  .object({ id: z.string(), title: text, status: text, sort_key: text, start_date: StoredDate, target_date: StoredDate })
-  .transform((r) => ({ id: r.id, title: r.title, status: r.status, sortKey: r.sort_key, startDate: r.start_date, targetDate: r.target_date }));
+  .object({ id: z.string(), title: text, status: text, sort_key: text, start_date: StoredDate, target_date: StoredDate, image_hash: text, image_preview_hash: text })
+  .transform((r) => ({
+    id: r.id,
+    title: r.title,
+    status: r.status,
+    sortKey: r.sort_key,
+    startDate: r.start_date,
+    targetDate: r.target_date,
+    /** Its photo, by hash, and the photo's preview; null for none. */
+    imageHash: r.image_hash,
+    imagePreviewHash: r.image_preview_hash,
+  }));
 export type Project = z.output<typeof Project>;
 
 export const Note = z
@@ -525,9 +537,11 @@ export class LocalStore {
     return write;
   }
 
-  /** Every note and task that isn't deleted: the documents a device keeps in step. */
+  /** Every project, note and task that isn't deleted: the documents a device keeps in step (their descriptions and words). */
   async documentIds(): Promise<string[]> {
-    const rows = await this.sql.select("SELECT id FROM note WHERE deleted_at IS NULL UNION ALL SELECT id FROM item WHERE deleted_at IS NULL ORDER BY id");
+    const rows = await this.sql.select(
+      "SELECT id FROM note WHERE deleted_at IS NULL UNION ALL SELECT id FROM item WHERE deleted_at IS NULL UNION ALL SELECT id FROM project WHERE deleted_at IS NULL ORDER BY id",
+    );
     return rows.map((row) => String(row["id"]));
   }
 
@@ -714,12 +728,15 @@ export class LocalStore {
     return pictures;
   }
 
-  /** Every preview a device should keep: those of files on notes that aren't deleted. */
+  /** Every preview a device should keep: those of files on notes, and of projects' photos, that aren't deleted. */
   async previewHashes(): Promise<string[]> {
     const rows = await this.sql.select(
-      `SELECT DISTINCT attachment.preview_hash FROM attachment
+      `SELECT attachment.preview_hash FROM attachment
        JOIN note ON note.id = attachment.note_id AND note.deleted_at IS NULL
-       WHERE attachment.deleted_at IS NULL AND attachment.preview_hash IS NOT NULL ORDER BY attachment.preview_hash`,
+       WHERE attachment.deleted_at IS NULL AND attachment.preview_hash IS NOT NULL
+       UNION
+       SELECT image_preview_hash FROM project WHERE deleted_at IS NULL AND image_preview_hash IS NOT NULL
+       ORDER BY 1`,
     );
     return rows.flatMap((row) => (typeof row["preview_hash"] === "string" ? [row["preview_hash"]] : []));
   }
@@ -993,8 +1010,14 @@ export class LocalStore {
   }
 
   async projects(): Promise<Project[]> {
-    const rows = await this.sql.select(`SELECT id, title, status, sort_key, start_date, target_date FROM project WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
+    const rows = await this.sql.select(`SELECT id, title, status, sort_key, start_date, target_date, image_hash, image_preview_hash FROM project WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
     return rows.map((row) => Project.parse(row));
+  }
+
+  /** Gives a project a photo, by its hash and its preview's, or takes it away (null). */
+  async setProjectPhoto(projectId: string, photo: { hash: string; previewHash: string | null } | null): Promise<void> {
+    if (photo !== null && (!isFileHash(photo.hash) || (photo.previewHash !== null && !isFileHash(photo.previewHash)))) throw new Error("not a file's hash");
+    await this.edit("project", projectId, { image_hash: photo?.hash ?? null, image_preview_hash: photo?.previewHash ?? null });
   }
 
   async labels(): Promise<Label[]> {

@@ -1,7 +1,7 @@
 # Phase 09. Layout, after Linear
 
-- **Status:** Agreed
-- **Started:** —
+- **Status:** In progress
+- **Started:** 2026-11-30
 - **Finished:** —
 
 ## Goal

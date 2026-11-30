@@ -297,7 +297,16 @@ if (new URL(http).hostname === "127.0.0.1" || new URL(http).hostname === "localh
   const keptHash = await sha256(keptBytes);
   check("stores a file for a note", (await putFile(home, keptHash, keptBytes, sam)).status === 201);
   const keeper = await Device.open(sam, home);
-  keeper?.send({ type: "push", changes: [change({ spaceId: home, userId: samId, table: "attachment", rowId: Bun.randomUUIDv7(), field: "file_hash", value: keptHash })] });
+  const projectPhotoBytes = new TextEncoder().encode(`A project's photo, ${Bun.randomUUIDv7()}`);
+  const projectPhotoHash = await sha256(projectPhotoBytes);
+  check("stores a project's photo", (await putFile(home, projectPhotoHash, projectPhotoBytes, sam)).status === 201);
+  keeper?.send({
+    type: "push",
+    changes: [
+      change({ spaceId: home, userId: samId, table: "attachment", rowId: Bun.randomUUIDv7(), field: "file_hash", value: keptHash }),
+      change({ spaceId: home, userId: samId, table: "project", rowId: Bun.randomUUIDv7(), field: "image_hash", value: projectPhotoHash }),
+    ],
+  });
   await keeper?.next(is("ack"));
   keeper?.close();
   const seeded = Bun.spawnSync(["bunx", "wrangler", "d1", "execute", "DB", "--local", "--command", `INSERT INTO file (space_id, hash, size, stored_at) VALUES ('${home.replace(/'/g, "")}', '${"0".repeat(64)}', ${2 * 1024 * 1024 * 1024}, 0)`]);
@@ -311,6 +320,7 @@ if (new URL(http).hostname === "127.0.0.1" || new URL(http).hostname === "localh
   await fetch(`${http}/__scheduled`);
   check("the tidy-up clears a file nothing wants", aged.exitCode === 0 && (await getFile(home, scanHash, sam)).status === 404);
   check("and keeps one on a note", (await getFile(home, keptHash, sam)).status === 200);
+  check("and a project's photo", (await getFile(home, projectPhotoHash, sam)).status === 200);
   check("and the space has room again", (await putFile(home, await sha256(photo), photo, sam)).status === 201);
 }
 

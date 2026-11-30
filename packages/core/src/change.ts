@@ -8,7 +8,7 @@ import { decode } from "./hlc";
 // The version of the synced schema this build writes. A change records
 // the version it was written under, so the server can refuse changes too
 // old to read.
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 // The oldest schema version the server still reads.
 export const MIN_SCHEMA_VERSION = 1;

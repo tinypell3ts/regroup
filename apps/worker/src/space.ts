@@ -87,7 +87,9 @@ export class Space extends DurableObject<Env> {
     const rows = sql
       .exec<{ tbl: string; row_id: string; field: string; value: string }>(
         `SELECT tbl, row_id, field, value FROM field_version
-         WHERE (tbl = 'attachment' AND field IN ('note_id', 'file_hash', 'preview_hash', 'deleted_at')) OR (tbl = 'note' AND field = 'deleted_at')`,
+         WHERE (tbl = 'attachment' AND field IN ('note_id', 'file_hash', 'preview_hash', 'deleted_at'))
+            OR (tbl = 'note' AND field = 'deleted_at')
+            OR (tbl = 'project' AND field IN ('image_hash', 'image_preview_hash', 'deleted_at'))`,
       )
       .toArray();
     const text = (value: string) => {
@@ -103,6 +105,10 @@ export class Space extends DurableObject<Env> {
       deletedAt: f["deleted_at"] ?? null,
       noteDeletedAt: notesDeleted.get(f["note_id"] ?? "") ?? null,
     }));
+    // A project's photo is wanted like a note's, while the project is.
+    const projects = new Map<string, Record<string, string | null>>();
+    for (const r of rows.filter((r) => r.tbl === "project")) projects.set(r.row_id, { ...projects.get(r.row_id), [r.field]: text(r.value) });
+    for (const p of projects.values()) uses.push({ fileHash: p["image_hash"] ?? null, previewHash: p["image_preview_hash"] ?? null, deletedAt: p["deleted_at"] ?? null, noteDeletedAt: null });
     return [...wantedFiles(uses, now)];
   }
 

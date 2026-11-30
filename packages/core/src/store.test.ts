@@ -1242,3 +1242,32 @@ test("the Bin keeps what's deleted for 30 days, then lets it go", async () => {
   time.advance(6 * 86_400_000);
   expect((await store.trash()).map((t) => t.title)).toEqual(["Recent"]);
 });
+
+describe("a project's photo", () => {
+  test("a project's photo shows on both devices, its preview is kept, and it can be taken away", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const project = await a.store.create("project", { title: "The Farm" });
+    await a.store.setProjectPhoto(project, { hash: "a".repeat(64), previewHash: "b".repeat(64) });
+    await deliver(a.store, b.store);
+    expect((await b.store.projects()).find((p) => p.id === project)).toMatchObject({ imageHash: "a".repeat(64), imagePreviewHash: "b".repeat(64) });
+    expect(await b.store.previewHashes()).toEqual(["b".repeat(64)]);
+    await b.store.setProjectPhoto(project, null);
+    await deliver(b.store, a.store);
+    expect((await a.store.projects()).find((p) => p.id === project)).toMatchObject({ imageHash: null, imagePreviewHash: null });
+  });
+
+  test("refuses a photo that isn't named by a hash", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "The Farm" });
+    await expect(store.setProjectPhoto(project, { hash: "../photo.jpg", previewHash: null })).rejects.toThrow("not a file's hash");
+  });
+
+  test("a project's description is a document kept in step, like a task's", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "The Farm" });
+    expect(await store.documentIds()).toContain(project);
+    await store.remove("project", project);
+    expect(await store.documentIds()).not.toContain(project);
+  });
+});
