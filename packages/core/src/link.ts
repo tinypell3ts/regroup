@@ -137,11 +137,25 @@ function httpsAddress(raw: string, base: string): string | undefined {
   }
 }
 
-export const Shared = z.object({ text: z.string().max(10_000), subject: z.string().max(500).nullable() });
+/** A photo or file another app shared, copied into the app's cache, or left there for being too big. */
+export const SharedFile = z.object({
+  path: z.string().max(1000),
+  name: z.string().max(300),
+  mime: z.string().max(200),
+  size: z.number().int().nonnegative(),
+  tooBig: z.boolean(),
+});
+export type SharedFile = z.infer<typeof SharedFile>;
+
+export const Shared = z.object({
+  text: z.string().max(10_000),
+  subject: z.string().max(500).nullable(),
+  files: z.array(SharedFile).max(50).default([]),
+});
 export type Shared = z.infer<typeof Shared>;
 
-/** A note made from what another app shared: its link, its title, and any words. */
-export type SharedNote = { url: string | null; title: string | null; words: string | null };
+/** A note made from what another app shared: its link, its title, any words, and any files. */
+export type SharedNote = { url: string | null; title: string | null; words: string | null; files: SharedFile[] };
 
 const MAX_SHARED_TITLE = 120;
 
@@ -152,7 +166,11 @@ const MAX_SHARED_TITLE = 120;
  * with no link is the note's words, with its first line as the title;
  * a single short line is the title alone.
  */
-export function fromShared({ text, subject }: Shared): SharedNote {
+export function fromShared({ text, subject, files }: Shared): SharedNote {
+  return { ...fromSharedText(text, subject), files };
+}
+
+function fromSharedText(text: string, subject: string | null): Omit<SharedNote, "files"> {
   const trimmed = text.trim();
   const whole = linkIn(trimmed);
   const found = whole === undefined ? linkInside(trimmed) : { url: whole, raw: trimmed };

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_PAGE_CHARS, fromShared, linkIn, mayFetch, readPreview } from "./link";
+import { MAX_PAGE_CHARS, Shared, fromShared, linkIn, mayFetch, readPreview } from "./link";
 
 describe("linkIn", () => {
   const cases: [string, string | undefined][] = [
@@ -115,6 +115,16 @@ describe("fromShared", () => {
     ["nothing", "   ", null, { url: null, title: null, words: null }],
   ];
   test.each(cases)("%s", (_name, text, subject, expected) => {
-    expect(fromShared({ text, subject })).toEqual(expected);
+    expect(fromShared({ text, subject, files: [] })).toEqual({ ...expected, files: [] });
+  });
+
+  test("photos shared alone make a note of just them, titled by the subject if any", () => {
+    const photo = { path: "/cache/shared/1/IMG_1.jpg", name: "IMG_1.jpg", mime: "image/jpeg", size: 2_000_000, tooBig: false };
+    expect(fromShared(Shared.parse({ text: "", subject: null, files: [photo] }))).toEqual({ url: null, title: null, words: null, files: [photo] });
+    expect(fromShared(Shared.parse({ text: "", subject: "Barn", files: [photo] })).title).toBe("Barn");
+  });
+
+  test("a share from before files still reads, with none", () => {
+    expect(Shared.parse({ text: "https://example.com/", subject: null }).files).toEqual([]);
   });
 });
