@@ -13,7 +13,9 @@ import {
   judge,
   toBase64,
   parseClientMessage,
+  wantedFiles,
   type Change,
+  type FileUse,
   type ServerMessage,
 } from "@regroup/core";
 
@@ -72,6 +74,36 @@ export class Space extends DurableObject<Env> {
     // Devices send "ping" to keep the connection open; answering it
     // doesn't wake the object from hibernation.
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  /**
+   * The files this space still wants (see core's `wantedFiles`), worked
+   * out from each file's and note's fields as the space has them; or
+   * undefined for a space with no history, whose files are never cleared.
+   */
+  async wantedFiles(now: number): Promise<string[] | undefined> {
+    const sql = this.ctx.storage.sql;
+    if (sql.exec("SELECT 1 FROM change_log LIMIT 1").toArray().length === 0) return undefined;
+    const rows = sql
+      .exec<{ tbl: string; row_id: string; field: string; value: string }>(
+        `SELECT tbl, row_id, field, value FROM field_version
+         WHERE (tbl = 'attachment' AND field IN ('note_id', 'file_hash', 'preview_hash', 'deleted_at')) OR (tbl = 'note' AND field = 'deleted_at')`,
+      )
+      .toArray();
+    const text = (value: string) => {
+      const parsed: unknown = JSON.parse(value);
+      return typeof parsed === "string" ? parsed : null;
+    };
+    const notesDeleted = new Map(rows.filter((r) => r.tbl === "note").map((r) => [r.row_id, text(r.value)]));
+    const files = new Map<string, Record<string, string | null>>();
+    for (const r of rows.filter((r) => r.tbl === "attachment")) files.set(r.row_id, { ...files.get(r.row_id), [r.field]: text(r.value) });
+    const uses: FileUse[] = [...files.values()].map((f) => ({
+      fileHash: f["file_hash"] ?? null,
+      previewHash: f["preview_hash"] ?? null,
+      deletedAt: f["deleted_at"] ?? null,
+      noteDeletedAt: notesDeleted.get(f["note_id"] ?? "") ?? null,
+    }));
+    return [...wantedFiles(uses, now)];
   }
 
   override async fetch(request: Request): Promise<Response> {

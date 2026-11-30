@@ -292,9 +292,26 @@ check("refuses a file over 25 MB", (await putFile(home, await sha256(tooBig), to
 // The cap is checked against what D1 says the space holds, so on wrangler
 // dev the space is made to look full rather than filled.
 if (new URL(http).hostname === "127.0.0.1" || new URL(http).hostname === "localhost") {
+  // A file on a note, for the tidy-up to keep.
+  const keptBytes = new TextEncoder().encode(`A photo on a note, ${Bun.randomUUIDv7()}`);
+  const keptHash = await sha256(keptBytes);
+  check("stores a file for a note", (await putFile(home, keptHash, keptBytes, sam)).status === 201);
+  const keeper = await Device.open(sam, home);
+  keeper?.send({ type: "push", changes: [change({ spaceId: home, userId: samId, table: "attachment", rowId: Bun.randomUUIDv7(), field: "file_hash", value: keptHash })] });
+  await keeper?.next(is("ack"));
+  keeper?.close();
   const seeded = Bun.spawnSync(["bunx", "wrangler", "d1", "execute", "DB", "--local", "--command", `INSERT INTO file (space_id, hash, size, stored_at) VALUES ('${home.replace(/'/g, "")}', '${"0".repeat(64)}', ${2 * 1024 * 1024 * 1024}, 0)`]);
   const photo = new TextEncoder().encode(`A photo, ${Bun.randomUUIDv7()}`);
   check("refuses a file once the space holds 2 GB", seeded.exitCode === 0 && (await putFile(home, await sha256(photo), photo, sam)).status === 507);
+
+  // The daily tidy-up: a file on a note stays; one nothing wants, stored
+  // over 30 days ago, goes, and frees its space. The files are made to
+  // look old rather than waited for.
+  const aged = Bun.spawnSync(["bunx", "wrangler", "d1", "execute", "DB", "--local", "--command", `UPDATE file SET stored_at = 0 WHERE space_id = '${home.replace(/'/g, "")}'`]);
+  await fetch(`${http}/__scheduled`);
+  check("the tidy-up clears a file nothing wants", aged.exitCode === 0 && (await getFile(home, scanHash, sam)).status === 404);
+  check("and keeps one on a note", (await getFile(home, keptHash, sam)).status === 200);
+  check("and the space has room again", (await putFile(home, await sha256(photo), photo, sam)).status === 201);
 }
 
 const locked = `smoke-${Bun.randomUUIDv7()}@example.com`;

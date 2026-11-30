@@ -5,9 +5,9 @@ import { change } from "@/lib/change";
 import { ago } from "@/lib/time";
 import { useStoreQuery } from "@/lib/use-store-query";
 
-// Everything deleted, most recent first, each with a way back. A
-// project comes back with its tasks and notes, a task with its steps, a
-// note with its words.
+// Everything deleted in the last 30 days, most recent first, each with a
+// way back; after that it's gone for good. A project comes back with its
+// tasks and notes, a task with its steps, a note with its words and files.
 export function TrashView() {
   const trash = useStoreQuery((store) => store.trash(), []) ?? [];
 
@@ -17,11 +17,12 @@ export function TrashView() {
         <h1 data-tauri-drag-region className="px-1.5 font-medium">
           Bin
         </h1>
+        <span data-tauri-drag-region className="text-muted-foreground">Kept for 30 days</span>
         <DragSpace />
       </TopBar>
       <div className="mx-auto w-full max-w-3xl px-4 py-3">
         {trash.length === 0 ? (
-          <p className="py-8 text-center text-muted-foreground">Nothing has been deleted.</p>
+          <p className="py-8 text-center text-muted-foreground">Nothing deleted in the last 30 days.</p>
         ) : (
           <ul className="flex flex-col">
             {trash.map((thing) => (
