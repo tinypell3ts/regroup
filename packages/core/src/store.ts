@@ -109,6 +109,23 @@ export type Project = z.output<typeof Project>;
 export const Label = z.object({ id: z.string(), name: text, color: text });
 export type Label = z.infer<typeof Label>;
 
+// Something in the Trash: a deleted project, or a deleted item that isn't
+// inside something deleted already (its project, or its parent), so each
+// thing shows once and restoring it brings back what's inside.
+export const Trashed = z
+  .object({ kind: z.enum(["project", "item"]), id: z.string(), title: text, deleted_at: z.string(), project_title: text, parent_title: text })
+  .transform((r) => ({
+    kind: r.kind,
+    id: r.id,
+    title: r.title,
+    deletedAt: r.deleted_at,
+    /** For an item: its project's title, if it has one. */
+    projectTitle: r.project_title,
+    /** For a subtask: its parent's title. */
+    parentTitle: r.parent_title,
+  }));
+export type Trashed = z.output<typeof Trashed>;
+
 const ITEM_COLUMNS = "id, title, status, project_id, parent_item_id, priority, sort_key";
 // The order rows show in: by sort key, then id, with rows without a key last (as compareBySortKey).
 const BY_SORT_KEY = "ORDER BY sort_key IS NULL, sort_key, id";
@@ -289,6 +306,36 @@ export class LocalStore {
         params: [docId, toBase64(state)],
       },
     ]);
+  }
+
+  /**
+   * Deletes a row: it's hidden everywhere, and kept so it can be restored
+   * from the Trash. A project's items, and an item's subtasks, are hidden
+   * with it without being deleted themselves, so they come back with it.
+   */
+  async remove(table: "project" | "item", id: string): Promise<void> {
+    await this.edit(table, id, { deleted_at: new Date(this.now()).toISOString() });
+  }
+
+  /** Brings a deleted row back. */
+  async restore(table: "project" | "item", id: string): Promise<void> {
+    await this.edit(table, id, { deleted_at: null });
+  }
+
+  /** What's in the Trash, most recently deleted first. */
+  async trash(): Promise<Trashed[]> {
+    const rows = await this.sql.select(
+      `SELECT 'project' AS kind, id, title, deleted_at, NULL AS project_title, NULL AS parent_title
+         FROM project WHERE deleted_at IS NOT NULL
+       UNION ALL
+       SELECT 'item', item.id, item.title, item.deleted_at, project.title, parent.title
+         FROM item
+         LEFT JOIN project ON project.id = item.project_id
+         LEFT JOIN item AS parent ON parent.id = item.parent_item_id
+         WHERE item.deleted_at IS NOT NULL AND project.deleted_at IS NULL AND parent.deleted_at IS NULL
+       ORDER BY deleted_at DESC, id`,
+    );
+    return rows.map((row) => Trashed.parse(row));
   }
 
   /** Every item that isn't deleted, in creation order. */

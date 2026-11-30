@@ -380,3 +380,76 @@ describe("projects, items and labels", () => {
     expect(await store.labels()).toEqual([]);
   });
 });
+
+describe("deleting and the Trash", () => {
+  test("a deleted project hides its items with it, and restoring it brings them back as they were", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Kitchen" });
+    const item = await store.create("item", { title: "Get quotes", project_id: project });
+    await store.remove("project", project);
+    expect(await store.projects()).toEqual([]);
+    expect((await store.trash()).map((t) => [t.kind, t.title])).toEqual([["project", "Kitchen"]]);
+    await store.restore("project", project);
+    expect((await store.projects()).map((p) => p.title)).toEqual(["Kitchen"]);
+    expect((await store.projectItems(project)).map((i) => i.id)).toEqual([item]);
+    expect(await store.trash()).toEqual([]);
+  });
+
+  test("a deleted item is listed with its project, and restored", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Kitchen" });
+    const item = await store.create("item", { title: "Get quotes", project_id: project });
+    await store.remove("item", item);
+    expect(await store.projectItems(project)).toEqual([]);
+    expect(await store.trash()).toMatchObject([{ kind: "item", id: item, title: "Get quotes", projectTitle: "Kitchen", parentTitle: null }]);
+    await store.restore("item", item);
+    expect((await store.projectItems(project)).map((i) => i.title)).toEqual(["Get quotes"]);
+  });
+
+  test("a deleted item's subtasks go with it rather than being listed apart", async () => {
+    const { store } = await device();
+    const item = await store.create("item", { title: "Get quotes" });
+    const subtask = await store.createSubtask(item, { title: "Call builders" });
+    await store.remove("item", subtask);
+    expect(await store.trash()).toMatchObject([{ id: subtask, parentTitle: "Get quotes" }]);
+    await store.remove("item", item);
+    expect((await store.trash()).map((t) => t.id)).toEqual([item]);
+  });
+
+  test("an item deleted before its project shows once the project is restored, still deleted", async () => {
+    const { store, time } = await device();
+    const project = await store.create("project", { title: "Kitchen" });
+    const item = await store.create("item", { title: "Get quotes", project_id: project });
+    await store.remove("item", item);
+    time.advance(1000);
+    await store.remove("project", project);
+    expect((await store.trash()).map((t) => t.kind)).toEqual(["project"]);
+    await store.restore("project", project);
+    expect(await store.projectItems(project)).toEqual([]);
+    expect((await store.trash()).map((t) => t.id)).toEqual([item]);
+  });
+
+  test("lists the most recently deleted first", async () => {
+    const { store, time } = await device();
+    const first = await store.create("item", { title: "First" });
+    const second = await store.create("item", { title: "Second" });
+    await store.remove("item", first);
+    time.advance(1000);
+    await store.remove("item", second);
+    expect((await store.trash()).map((t) => t.title)).toEqual(["Second", "First"]);
+  });
+
+  test("deleting on one device hides it on the other, and restoring brings it back there", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const project = await a.store.create("project", { title: "Kitchen" });
+    await deliver(a.store, b.store);
+    await a.store.remove("project", project);
+    await deliver(a.store, b.store);
+    expect(await b.store.projects()).toEqual([]);
+    a.time.advance(1000);
+    await a.store.restore("project", project);
+    await deliver(a.store, b.store);
+    expect((await b.store.projects()).map((p) => p.title)).toEqual(["Kitchen"]);
+  });
+});
