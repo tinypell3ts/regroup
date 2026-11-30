@@ -17,6 +17,8 @@ British English throughout: colour, bin, organise.
 | **Label** | label | |
 | **Note** | note: a card of words, a link and (later) files; everything kept that isn't a task ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)) |
 | **Tasks**, **Notes** | a project's two tabs |
+| **Section** | `note_section`: a group of a project's notes, such as Cake or Planning permission ([ADR-0011](adrs/0011-sort-notes-into-sections.md)) |
+| **Unsorted** | notes in no section (`section_id` null) |
 | **Save to Regroup** | the phone's share menu, making a note | |
 
 ## Statuses

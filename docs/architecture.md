@@ -126,7 +126,8 @@ item_dependency     id, blocker_item_id, blocked_item_id   -- finish → start
 label          id, space_id, name, color
 item_label     id, item_id, label_id
 
-note           id, project_id (null: the Inbox), title, link_url,
+note_section   id, project_id, name, sort_key
+note           id, project_id (null: the Inbox), section_id (null: unsorted), title, link_url,
                link_title, link_image, sort_key   -- its words: a Yjs document named by its id
 note_item      id, note_id, item_id                 -- a note linked to a task
 
@@ -264,6 +265,7 @@ A project holds two kinds of thing: tasks, and **notes**, everything kept that i
 
 - **A note is a card** with a title and any mix of words (from a line to a long document, in **TipTap**), a link (shown with its page's title and picture, which the Worker fetches, since the web view can't read other sites) and, later, photos and files.
 - **A note belongs to a project, or to the Inbox** until it's given one, and is shared with everyone in the space.
+- **A project's notes are sorted into sections** ([ADR-0011](adrs/0011-sort-notes-into-sections.md)), such as Dresses and outfits or Planning permission: a note is in one, or **Unsorted**. Sections are for notes only; tasks stay grouped by status.
 - **Notes and tasks connect** through `note_item` links: a task shows the notes linked to it, a note the tasks, and a note can be turned into a task, linked to it.
 - **Saving from anywhere:** on a phone, Regroup is in the share menu, so a link or text from another app becomes a note in a couple of taps.
 
