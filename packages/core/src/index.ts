@@ -85,3 +85,16 @@ export {
 export { DEVICE_MIGRATIONS, DeviceStore } from "./device";
 export { AccountClient, AccountError, type Fetch } from "./account-client";
 export { StoredDate, addDays, daysBetween, isDate, isOverdue, localToday } from "./dates";
+export {
+  conflicts,
+  endOf,
+  inLoops,
+  isBlocked,
+  shiftDependants,
+  startOf,
+  wouldLoop,
+  type Conflict,
+  type Dependency,
+  type Move,
+  type Task,
+} from "./schedule";

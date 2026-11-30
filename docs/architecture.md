@@ -294,7 +294,12 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 - **Dependencies are finish → start only.** Milestones are zero-length items shown as diamonds.
 - **When a blocker moves later, dependants don't move on their own.** The conflict is highlighted, and a **Shift dependants** button moves them, sent as one batch of changes.
 - A drag is saved once, when it's dropped.
-- The rules (cycle detection, conflict detection, shifting) are a pure module in `packages/core`, shared by both timeline levels and checked again after every sync.
+- The rules are a pure module (`packages/core/src/schedule.ts`), shared by both timeline levels and checked again after every sync:
+  - **A task starts** on its start date (or its due date if it has none, and always for a milestone) and **ends** on its due date (or its start date if it has none).
+  - **Blocked:** something it depends on isn't done or cancelled. A dependency on something deleted doesn't count.
+  - **Loops:** a link that would make one is refused (`wouldLoop`); loops that arrive through sync, half made on each of two devices, are found with Tarjan's algorithm and flagged (`inLoops`).
+  - **Conflicts:** a blocked task that starts before its blocker is due. Starting on the day it's due is fine; finished tasks, and tasks without the dates to tell, don't conflict.
+  - **Shift dependants** moves everything downstream of a task later, keeping each one's length, as little as needed and in dependency order, so nothing downstream conflicts. Nothing moves earlier, and finished tasks and tasks in a loop stay where they are.
 
 ## Other features
 
