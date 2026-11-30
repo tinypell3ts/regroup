@@ -1,15 +1,15 @@
 import type { SyncStatus as Status } from "@regroup/core";
-import { Button } from "@/components/ui/button";
 import { useSync } from "@/lib/sync";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
 const label: Record<Status, string> = { offline: "Offline: saved on this device", connecting: "Connecting…", syncing: "Saving…", synced: "Up to date" };
 
-// Whether this device is in step with the others, how many changes are
-// waiting to send, and a switch to go offline on purpose.
+// Whether this device is up to date with the others, and how many changes
+// haven't been saved online yet. Working offline on purpose is in the
+// account menu.
 export function SyncStatus() {
-  const { sync, status } = useSync();
+  const { status } = useSync();
   const waiting = useStoreQuery(async (store) => (await store.outbox()).length, []);
 
   return (
@@ -24,9 +24,6 @@ export function SyncStatus() {
         {label[status]}
         {waiting ? ` · ${waiting} not saved online yet` : ""}
       </span>
-      <Button data-tap variant="ghost" size="sm" disabled={!sync} onClick={() => (status === "offline" ? sync?.start() : sync?.stop())}>
-        {status === "offline" ? "Go online" : "Go offline"}
-      </Button>
     </div>
   );
 }

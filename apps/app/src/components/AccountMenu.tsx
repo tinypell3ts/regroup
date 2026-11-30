@@ -1,5 +1,5 @@
 import type { Space } from "@regroup/core";
-import { Check, ChevronsUpDown, LogIn, LogOut, UserPlus } from "lucide-react";
+import { Check, ChevronsUpDown, Cloud, CloudOff, LogIn, LogOut, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -16,6 +16,7 @@ import { SpaceInvites } from "@/components/SpaceInvites";
 import { signOut, switchSpace } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
 import { onCommand, runCommand } from "@/lib/commands";
+import { useSync } from "@/lib/sync";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 export type Account = { email: string; space: Space; spaces: readonly Space[] };
@@ -27,6 +28,7 @@ export function AccountMenu({ account }: { account: Account }) {
   const [asking, setAsking] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const waiting = useStoreQuery(async (store) => (await store.outbox()).length, []) ?? 0;
+  const { sync, status } = useSync();
   useBackButton(asking, () => setAsking(false));
   useEffect(() => onCommand("sign-out", () => setAsking(true)), []);
 
@@ -66,6 +68,12 @@ export function AccountMenu({ account }: { account: Account }) {
             <DropdownMenuItem onSelect={() => runCommand("join-space")}>
               <LogIn />
               Join a space…
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            {/* Changes keep saving on this device, and go online when you do. */}
+            <DropdownMenuItem disabled={!sync} onSelect={() => (status === "offline" ? sync?.start() : sync?.stop())}>
+              {status === "offline" ? <Cloud /> : <CloudOff />}
+              {status === "offline" ? "Go back online" : "Work offline"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="truncate text-muted-foreground">{account.email}</DropdownMenuLabel>
