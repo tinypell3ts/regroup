@@ -40,6 +40,13 @@ export const SYNCED_FIELDS = {
   item_dependency: ["blocker_id", "blocked_id", "deleted_at"],
   // A project waiting on another, the same way.
   project_dependency: ["blocker_id", "blocked_id", "deleted_at"],
+  // Everything kept that isn't a task: a card of words (a Yjs document
+  // named by the note's id), a link and its page's title and picture. In
+  // a project, or the Inbox; in one of the project's sections, or none.
+  note: ["title", "project_id", "section_id", "link_url", "link_title", "link_image", "sort_key", "deleted_at"],
+  note_section: ["project_id", "name", "sort_key", "deleted_at"],
+  // A note linked to a task, as a link table.
+  note_item: ["note_id", "item_id", "deleted_at"],
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
@@ -103,6 +110,16 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE project_dependency (id TEXT PRIMARY KEY, blocker_id TEXT, blocked_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
     `CREATE INDEX project_dependency_by_blocked ON project_dependency (blocked_id, blocker_id)`,
     `CREATE INDEX project_dependency_by_blocker ON project_dependency (blocker_id)`,
+  ],
+  // Schema version 5: notes, their sections, and notes linked to tasks.
+  [
+    `CREATE TABLE note (id TEXT PRIMARY KEY, title TEXT, project_id TEXT, section_id TEXT, link_url TEXT, link_title TEXT, link_image TEXT, sort_key TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX note_by_project ON note (project_id, section_id)`,
+    `CREATE TABLE note_section (id TEXT PRIMARY KEY, project_id TEXT, name TEXT, sort_key TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX note_section_by_project ON note_section (project_id)`,
+    `CREATE TABLE note_item (id TEXT PRIMARY KEY, note_id TEXT, item_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX note_item_by_note ON note_item (note_id, item_id)`,
+    `CREATE INDEX note_item_by_item ON note_item (item_id)`,
   ],
 ];
 
@@ -183,6 +200,28 @@ export const Project = z
   .object({ id: z.string(), title: text, status: text, sort_key: text, start_date: StoredDate, target_date: StoredDate })
   .transform((r) => ({ id: r.id, title: r.title, status: r.status, sortKey: r.sort_key, startDate: r.start_date, targetDate: r.target_date }));
 export type Project = z.output<typeof Project>;
+
+export const Note = z
+  .object({ id: z.string(), title: text, project_id: text, section_id: text, link_url: text, link_title: text, link_image: text, sort_key: text })
+  .transform((r) => ({
+    id: r.id,
+    title: r.title,
+    /** Null: in the Inbox. */
+    projectId: r.project_id,
+    /** Null: unsorted. */
+    sectionId: r.section_id,
+    linkUrl: r.link_url,
+    linkTitle: r.link_title,
+    linkImage: r.link_image,
+    sortKey: r.sort_key,
+  }));
+export type Note = z.output<typeof Note>;
+const NOTE_COLUMNS = "id, title, project_id, section_id, link_url, link_title, link_image, sort_key";
+
+export const NoteSection = z
+  .object({ id: z.string(), project_id: text, name: text, sort_key: text })
+  .transform((r) => ({ id: r.id, projectId: r.project_id, name: r.name, sortKey: r.sort_key }));
+export type NoteSection = z.output<typeof NoteSection>;
 
 export const Label = z.object({ id: z.string(), name: text, color: text });
 export type Label = z.infer<typeof Label>;
@@ -427,6 +466,50 @@ export class LocalStore {
        ORDER BY deleted_at DESC, id`,
     );
     return rows.map((row) => Trashed.parse(row));
+  }
+
+  /** A project's notes (or the Inbox's, for null), in their order. A section's notes are those with its id. */
+  async notes(projectId: string | null): Promise<Note[]> {
+    const rows = await this.sql.select(`SELECT ${NOTE_COLUMNS} FROM note WHERE deleted_at IS NULL AND project_id IS ? ${BY_SORT_KEY}`, [projectId]);
+    return rows.map((row) => Note.parse(row));
+  }
+
+  /** Every note that isn't deleted, wherever it is. */
+  async allNotes(): Promise<Note[]> {
+    const rows = await this.sql.select(`SELECT ${NOTE_COLUMNS} FROM note WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
+    return rows.map((row) => Note.parse(row));
+  }
+
+  async note(id: string): Promise<Note | undefined> {
+    const [row] = await this.sql.select(`SELECT ${NOTE_COLUMNS} FROM note WHERE id = ? AND deleted_at IS NULL`, [id]);
+    return row ? Note.parse(row) : undefined;
+  }
+
+  /** A project's sections, in their order. */
+  async noteSections(projectId: string): Promise<NoteSection[]> {
+    const rows = await this.sql.select(`SELECT id, project_id, name, sort_key FROM note_section WHERE deleted_at IS NULL AND project_id = ? ${BY_SORT_KEY}`, [projectId]);
+    return rows.map((row) => NoteSection.parse(row));
+  }
+
+  /**
+   * Moves a note to another project, or the Inbox, at the end of its notes
+   * there, unsorted: sections belong to a project, so it leaves its own.
+   */
+  async moveNote(noteId: string, projectId: string | null): Promise<void> {
+    const note = await this.note(noteId);
+    if (!note) throw new Error("no such note");
+    if (note.projectId === projectId) return;
+    const there = await this.notes(projectId);
+    const placement = placeAt(there, there.length);
+    await this.edit("note", noteId, { project_id: projectId, section_id: null, sort_key: placement.key });
+    for (const row of placement.rekey) await this.edit("note", row.id, { sort_key: row.key });
+  }
+
+  /** Deletes a section; its notes become unsorted, not deleted. */
+  async removeSection(sectionId: string): Promise<void> {
+    const rows = await this.sql.select("SELECT id FROM note WHERE section_id = ? AND deleted_at IS NULL", [sectionId]);
+    for (const row of rows) await this.edit("note", String(row["id"]), { section_id: null });
+    await this.edit("note_section", sectionId, { deleted_at: new Date(this.now()).toISOString() });
   }
 
   /** Every item that isn't deleted, in creation order. */

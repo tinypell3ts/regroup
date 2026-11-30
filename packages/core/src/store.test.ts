@@ -666,3 +666,86 @@ describe("dependencies between projects", () => {
     expect(await store.projectDependencies()).toEqual([]);
   });
 });
+
+describe("notes and sections", () => {
+  test("a note in a project, with a link, syncs to another device", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const wedding = await a.store.create("project", { title: "Wedding" });
+    const note = await a.store.create("note", {
+      title: "The barn venue",
+      project_id: wedding,
+      link_url: "https://example.com/barn",
+      link_title: "The Old Barn",
+      link_image: "https://example.com/barn.jpg",
+    });
+    await deliver(a.store, b.store);
+    expect(await b.store.notes(wedding)).toEqual([
+      expect.objectContaining({ id: note, title: "The barn venue", projectId: wedding, sectionId: null, linkUrl: "https://example.com/barn", linkTitle: "The Old Barn" }),
+    ]);
+    expect(await b.store.notes(null)).toEqual([]);
+  });
+
+  test("a note without a project is in the Inbox", async () => {
+    const { store } = await device();
+    const note = await store.create("note", { title: "Look at this later" });
+    expect((await store.notes(null)).map((n) => n.id)).toEqual([note]);
+    expect((await store.allNotes()).map((n) => n.id)).toEqual([note]);
+  });
+
+  test("notes come in their order", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    const second = await store.create("note", { title: "Cake", project_id: project, sort_key: "b" });
+    const first = await store.create("note", { title: "Dress", project_id: project, sort_key: "a" });
+    expect((await store.notes(project)).map((n) => n.id)).toEqual([first, second]);
+  });
+
+  test("a project's sections come in their order, and only its own", async () => {
+    const { store } = await device();
+    const wedding = await store.create("project", { title: "Wedding" });
+    const farm = await store.create("project", { title: "The Farm" });
+    const cake = await store.create("note_section", { project_id: wedding, name: "Cake", sort_key: "b" });
+    const venue = await store.create("note_section", { project_id: wedding, name: "Venue", sort_key: "a" });
+    await store.create("note_section", { project_id: farm, name: "Planning permission", sort_key: "a" });
+    expect((await store.noteSections(wedding)).map((s) => [s.id, s.name])).toEqual([
+      [venue, "Venue"],
+      [cake, "Cake"],
+    ]);
+  });
+
+  test("deleting a section leaves its notes, unsorted", async () => {
+    const { store } = await device();
+    const wedding = await store.create("project", { title: "Wedding" });
+    const cake = await store.create("note_section", { project_id: wedding, name: "Cake" });
+    const note = await store.create("note", { title: "Lemon and elderflower", project_id: wedding, section_id: cake });
+    await store.removeSection(cake);
+    expect(await store.noteSections(wedding)).toEqual([]);
+    expect(await store.note(note)).toMatchObject({ sectionId: null, projectId: wedding });
+  });
+
+  test.each([
+    ["to another project", true],
+    ["to the Inbox", false],
+  ])("moving a note %s takes it out of its section, to the end", async (_, toProject) => {
+    const { store } = await device();
+    const wedding = await store.create("project", { title: "Wedding" });
+    const farm = await store.create("project", { title: "The Farm" });
+    const target = toProject ? farm : null;
+    const already = await store.create("note", { title: "Already there", project_id: target, sort_key: "m" });
+    const cake = await store.create("note_section", { project_id: wedding, name: "Cake" });
+    const note = await store.create("note", { title: "An old barn", project_id: wedding, section_id: cake });
+    await store.moveNote(note, target);
+    expect(await store.note(note)).toMatchObject({ projectId: target, sectionId: null });
+    expect((await store.notes(target)).map((n) => n.id)).toEqual([already, note]);
+  });
+
+  test("a deleted note leaves its project's notes", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    const note = await store.create("note", { title: "Cake", project_id: project });
+    await store.edit("note", note, { deleted_at: "2026-11-30T12:00:00.000Z" });
+    expect(await store.notes(project)).toEqual([]);
+    expect(await store.note(note)).toBeUndefined();
+  });
+});
