@@ -1,45 +1,44 @@
-import { barOf, dragged, isFinished, localToday, taskOf, type Grip, type Item } from "@regroup/core";
+import { barOf, dragged, localToday, type Grip } from "@regroup/core";
 import type { KeyboardEvent } from "react";
-import { change } from "@/lib/change";
+import type { TimelineRow } from "@/components/Timeline";
 import { formatShortDay } from "@/lib/day";
 import { usePressDrag } from "@/lib/use-press-drag";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  item: Item;
+  row: TimelineRow;
   from: string;
   dayWidth: number;
   open: boolean;
   /** Starts before what it waits on is due, or something waiting on it does. */
   conflict?: boolean;
   onOpen: () => void;
+  onDates: (dates: { startDate: string | null; dueDate: string | null }) => void;
 };
 
-// One item's bar on a project's timeline: coloured by how far along it is,
+// One task's or project's bar on a timeline: coloured by how far along it is,
 // its title inside if it fits and beside it if not; a milestone is a
 // diamond. Dragging the bar moves it and dragging an end changes its start
 // or due date, previewed as it goes and saved once on letting go. With
 // the keyboard, ← and → move it a day, and ⇧← and ⇧→ change its due date.
-export function TimelineBar({ item, from, dayWidth, open, conflict, onOpen }: Props) {
-  const task = taskOf(item);
+export function TimelineBar({ row, from, dayWidth, open, conflict, onOpen, onDates }: Props) {
+  const { task } = row;
   const save = (grip: Grip, days: number) => {
-    if (days === 0) return;
-    const dates = dragged(task, grip, days);
-    void change((store) => store.edit("item", item.id, { start_date: dates.startDate, due_date: dates.dueDate }));
+    if (days !== 0) onDates(dragged(task, grip, days));
   };
   const daysOf = (dx: number) => Math.round(dx / dayWidth);
   const { drag, begin, handlers: pointer } = usePressDrag<Grip>({ onDrop: (d) => save(d.data, daysOf(d.dx)), onTap: onOpen });
   const dragging = drag?.started === true;
   const preview = dragging && daysOf(drag.dx) !== 0 ? { ...task, ...dragged(task, drag.data, daysOf(drag.dx)) } : task;
   const bar = barOf(preview, from, dayWidth);
-  const label = item.title || "Untitled";
+  const label = row.title;
   if (!bar) return null;
 
   const keys = (e: KeyboardEvent<HTMLElement>) => {
     const days = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (days === 0 || e.altKey || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
-    save(e.shiftKey && !item.isMilestone ? "end" : "move", days);
+    save(e.shiftKey && !task.isMilestone ? "end" : "move", days);
   };
   const handlers = { ...pointer, onKeyDown: keys };
   const down = begin;
@@ -60,7 +59,7 @@ export function TimelineBar({ item, from, dayWidth, open, conflict, onOpen }: Pr
             "size-3.5 rotate-45 rounded-[2px]",
             conflict ? "bg-destructive" : "bg-primary",
             (open || dragging) && "ring-2 ring-ring",
-            isFinished(item.status) && "opacity-50",
+            row.tone === "done" && "opacity-50",
           )}
         />
         <span className="text-xs">{dates ?? label}</span>
@@ -77,7 +76,7 @@ export function TimelineBar({ item, from, dayWidth, open, conflict, onOpen }: Pr
         {...handlers}
         className={cn(
           "flex size-full items-center rounded-md px-2 text-xs whitespace-nowrap",
-          barColour(item.status),
+          barColour(row.tone),
           conflict && "ring-2 ring-destructive",
           (open || dragging) && "ring-2 ring-ring",
         )}
@@ -99,9 +98,9 @@ export function TimelineBar({ item, from, dayWidth, open, conflict, onOpen }: Pr
   );
 }
 
-function barColour(status: string | null): string {
-  if (status === "in_progress") return "bg-primary/80 text-primary-foreground";
-  if (isFinished(status)) return "bg-muted text-muted-foreground line-through";
+function barColour(tone: TimelineRow["tone"]): string {
+  if (tone === "doing") return "bg-primary/80 text-primary-foreground";
+  if (tone === "done") return "bg-muted text-muted-foreground line-through";
   return "bg-muted-foreground/40 text-foreground";
 }
 
