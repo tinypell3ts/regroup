@@ -7,6 +7,7 @@ import {
   SCHEMA_VERSION,
   SUBPROTOCOL,
   Invite,
+  RECHECK_EDITS_MS,
   SessionInfo,
   SignedIn,
   Space,
@@ -28,12 +29,18 @@ const { token, spaceId } = tester;
 class Device {
   private readonly inbox: (ServerMessage | "pong")[] = [];
   private wake: (() => void) | undefined;
+  /** The code the server closed the connection with, once it has. */
+  closedWith: number | undefined;
 
   private constructor(private readonly ws: WebSocket) {
     ws.addEventListener("message", (event) => {
       const text = String(event.data);
       const message = text === "pong" ? "pong" : parseServerMessage(text);
       if (message) this.inbox.push(message);
+      this.wake?.();
+    });
+    ws.addEventListener("close", (event) => {
+      this.closedWith = event.code;
       this.wake?.();
     });
   }
@@ -225,6 +232,8 @@ samDevice?.send({ type: "push", changes: [inHome, change({ userId: samId })] });
 const homeAck = await samDevice?.next(is("ack"));
 check("the space's object knows which space it is", homeAck?.accepted[0] === inHome.id && homeAck.refused[0]?.reason === "wrong_space");
 check("and passes changes to the space's other members", (await alexDevice?.next(is("changes")))?.changes[0]?.change.id === inHome.id);
+samDevice?.send({ type: "push", changes: [change({ spaceId: home, userId: tester.userId })] });
+check("refuses a change claiming another user", (await samDevice?.next(is("ack")))?.refused[0]?.reason === "wrong_user");
 samDevice?.close();
 alexDevice?.close();
 
@@ -232,6 +241,16 @@ const locked = `smoke-${Bun.randomUUIDv7()}@example.com`;
 await signUpAs(locked, "correct horse battery");
 for (let i = 0; i < 10; i++) await post("/auth/sign-in", { email: locked, key: toBase64(crypto.getRandomValues(new Uint8Array(32))) });
 check("stops signing in after 10 wrong passwords", (await post("/auth/sign-in", await credentials(locked, "correct horse battery"))).status === 429);
+
+// An open connection ends with its session: once the last check is old
+// enough, its next edit finds the session gone and the server closes it.
+const later = SignedIn.safeParse(await (await post("/auth/sign-in", await credentials(email, "correct horse battery"))).json()).data;
+const stale = await Device.open(later?.token ?? "", home);
+await post("/auth/sign-out", {}, auth(later?.token ?? ""));
+await Bun.sleep(RECHECK_EDITS_MS + 1000);
+stale?.send({ type: "push", changes: [change({ spaceId: home, userId: samId })] });
+await stale?.next(is("ack"), 2000);
+check("closes an open connection whose session has ended", stale?.closedWith === 4001);
 
 const preflight = (origin: string) => fetch(`${http}/auth/sign-in`, { method: "OPTIONS", headers: { Origin: origin } });
 check("lets the app's pages call it", (await preflight("tauri://localhost")).headers.get("Access-Control-Allow-Origin") === "tauri://localhost");

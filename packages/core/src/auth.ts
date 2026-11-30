@@ -84,6 +84,17 @@ export function checkSession(session: SessionTimes, now: number): "expired" | "r
   return now - session.renewedAt >= RENEW_EVERY_MS ? "renew" : "valid";
 }
 
+// An open sync connection is checked again (its session still live, its
+// user still a member) before it's trusted with an edit, if it was last
+// checked longer ago than this; every connection is swept this often too.
+export const RECHECK_EDITS_MS = 30 * 1000;
+export const RECHECK_ALL_MS = 5 * 60 * 1000;
+
+/** Whether a connection last checked at `checkedAt` must be checked again before an edit. */
+export function recheckDue(checkedAt: number, now: number): boolean {
+  return now - checkedAt >= RECHECK_EDITS_MS;
+}
+
 /** Wrong passwords for one email: how many, since when. */
 export type Failures = { failures: number; firstAt: number };
 

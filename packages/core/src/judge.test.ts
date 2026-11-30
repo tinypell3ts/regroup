@@ -19,7 +19,7 @@ const change: Change = {
   schemaVersion: SCHEMA_VERSION,
 };
 
-const context: JudgeContext = { spaceId, now, alreadyLogged: false, currentHlc: undefined };
+const context: JudgeContext = { spaceId, userId: "user_1", now, alreadyLogged: false, currentHlc: undefined };
 
 const cases: [string, Partial<Change>, Partial<JudgeContext>, Verdict][] = [
   ["a new field", {}, {}, { kind: "accept", wins: true }],
@@ -28,6 +28,8 @@ const cases: [string, Partial<Change>, Partial<JudgeContext>, Verdict][] = [
   ["a change already in the log", {}, { alreadyLogged: true }, { kind: "duplicate" }],
   ["a change for another space", { spaceId: Bun.randomUUIDv7() }, {}, { kind: "refuse", reason: "wrong_space" }],
   ["a duplicate for another space", { spaceId: Bun.randomUUIDv7() }, { alreadyLogged: true }, { kind: "refuse", reason: "wrong_space" }],
+  ["a change claiming another user", { userId: "user_2" }, {}, { kind: "refuse", reason: "wrong_user" }],
+  ["a duplicate claiming another user", { userId: "user_2" }, { alreadyLogged: true }, { kind: "refuse", reason: "wrong_user" }],
   ["an older schema version", { schemaVersion: 0 }, {}, { kind: "refuse", reason: "schema_too_old" }],
   ["a newer schema version", { schemaVersion: SCHEMA_VERSION + 1 }, {}, { kind: "refuse", reason: "schema_too_new" }],
   ["a clock just inside the limit", { hlc: stamp(now + MAX_DRIFT_MS) }, {}, { kind: "accept", wins: true }],

@@ -14,6 +14,8 @@ import {
   newSession,
   newToken,
   normalizeEmail,
+  RECHECK_EDITS_MS,
+  recheckDue,
   pbkdf2Sha256,
   sameText,
   signInLocked,
@@ -169,4 +171,14 @@ describe("Credentials", () => {
     expect(Credentials.parse(made)).toEqual(made);
     expect(made.email).toBe("sam@example.com");
   });
+});
+
+describe("recheckDue", () => {
+  const checked = 1_764_460_800_000;
+  test.each([
+    ["just checked", checked, false],
+    ["a moment before it's due", checked + RECHECK_EDITS_MS - 1, false],
+    ["when it's due", checked + RECHECK_EDITS_MS, true],
+    ["long after", checked + 10 * RECHECK_EDITS_MS, true],
+  ])("%s → %p", (_, now, expected) => expect(recheckDue(checked, now)).toBe(expected));
 });

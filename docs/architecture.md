@@ -201,7 +201,7 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 2. The device sends the change. The Durable Object merges it into the master copy, gives it the next sequence number in its change log, and acknowledges it; the device removes it from the `outbox`.
 3. The Durable Object sends it to every other connected device, which merges it into its own SQLite.
 
-**The connection** is `wss://…/spaces/<space id>/sync`. A browser's WebSocket can't set an Authorization header, so the device sends two subprotocols: `regroup.v1`, then its token. The Worker looks the token up as a session (renewing it if it's due) and checks that its user is a member of the space: no live session is refused with 401, and someone who isn't a member with 403. Then it hands the connection to that space's Durable Object, with the space's id in a header it sets itself, and the object answers with `regroup.v1`. The object keeps that id the first time and judges every change against it, so a change for another space is refused.
+**The connection** is `wss://…/spaces/<space id>/sync`. A browser's WebSocket can't set an Authorization header, so the device sends two subprotocols: `regroup.v1`, then its token. The Worker looks the token up as a session (renewing it if it's due) and checks that its user is a member of the space: no live session is refused with 401, and someone who isn't a member with 403. Then it hands the connection to that space's Durable Object, with the space's id in a header it sets itself, and the object answers with `regroup.v1`. The object keeps that id the first time and judges every change against it, so a change for another space is refused. The Worker also tells it whose connection it is (the user and the session token's hash), which it keeps with the connection. Before taking an edit (a push or a document update) it checks again that the session is live and its user still a member, if the last check is more than 30 seconds old, and every 5 minutes while anyone's connected an alarm sweeps every connection the same way; a connection that fails is closed with code 4001, so signing out, a session expiring or leaving a space ends it.
 
 **The messages** are JSON, checked with Zod on both sides (`packages/core/src/protocol.ts`), at most 500 changes each:
 
@@ -217,7 +217,7 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 
 **What the server does with each pushed change** is decided by `judge` (`packages/core/src/judge.ts`):
 
-- **Refused**, and left in the device's outbox: a change for another space, a schema version too old or too new, or a clock reading more than an hour ahead or unreadable.
+- **Refused**, and left in the device's outbox: a change for another space, a change claiming another user than the connection's, a schema version too old or too new, or a clock reading more than an hour ahead or unreadable.
 - **Acknowledged again**, and nothing else: a change already in the log.
 - **Logged and passed on**: anything else. It replaces the field's current value only if its clock reading is later. A change that loses is still logged, since every device applies the same rule and ignores it too.
 

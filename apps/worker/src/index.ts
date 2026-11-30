@@ -1,8 +1,8 @@
-import { SUBPROTOCOL } from "@regroup/core";
+import { SUBPROTOCOL, tokenHash } from "@regroup/core";
 import { handleAccounts } from "./accounts";
 import { replies } from "./http";
 import { findSession } from "./sessions";
-import { SPACE_ID_HEADER } from "./space";
+import { SESSION_HEADER, SPACE_ID_HEADER, USER_ID_HEADER } from "./space";
 import { handleSpaces, isMember } from "./spaces";
 
 export { Space } from "./space";
@@ -37,12 +37,16 @@ export default {
     const [protocol, token] = (request.headers.get("Sec-WebSocket-Protocol") ?? "").split(",").map((p) => p.trim());
     if (protocol !== SUBPROTOCOL || !token) return new Response("Unauthorized", { status: 401 });
     const access = await mayConnect(env, spaceId, token);
-    if (access !== "ok") return new Response(access === "signed_out" ? "Unauthorized" : "Forbidden", { status: access === "signed_out" ? 401 : 403 });
+    if (access === "signed_out") return new Response("Unauthorized", { status: 401 });
+    if (access === "not_member") return new Response("Forbidden", { status: 403 });
 
-    // The object learns which space it is from the Worker, never from the
-    // device, so the header is set here whatever the request carried.
+    // The object learns which space it is, and whose session the
+    // connection is, from the Worker, never from the device, so these
+    // headers are set here whatever the request carried.
     const headers = new Headers(request.headers);
     headers.set(SPACE_ID_HEADER, spaceId);
+    headers.set(USER_ID_HEADER, access.userId);
+    headers.set(SESSION_HEADER, await tokenHash(token));
     return env.SPACE.getByName(spaceId).fetch(new Request(request, { headers }));
   },
 } satisfies ExportedHandler<Env>;
@@ -56,8 +60,8 @@ async function withinLimit(request: Request, env: Env, path: string): Promise<bo
 }
 
 /** Whether a token may sync a space: a live session whose user is a member. */
-async function mayConnect(env: Env, spaceId: string, token: string): Promise<"ok" | "signed_out" | "not_member"> {
+async function mayConnect(env: Env, spaceId: string, token: string): Promise<{ userId: string } | "signed_out" | "not_member"> {
   const session = await findSession(env, token, Date.now());
   if (session === undefined || session === "expired") return "signed_out";
-  return (await isMember(env, spaceId, session.user.id)) ? "ok" : "not_member";
+  return (await isMember(env, spaceId, session.user.id)) ? { userId: session.user.id } : "not_member";
 }

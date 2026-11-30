@@ -1,8 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import * as Y from "yjs";
+import { z } from "zod";
 import {
   BATCH_SIZE,
   LoggedChange,
+  RECHECK_ALL_MS,
+  recheckDue,
   SUBPROTOCOL,
   fromBase64,
   judge,
@@ -19,8 +22,21 @@ import {
 
 type Refused = Extract<ServerMessage, { type: "ack" }>["refused"][number];
 
-/** How the Worker tells the object which space it is. */
+/** How the Worker tells the object which space it is, and whose session a connection is. */
 export const SPACE_ID_HEADER = "X-Regroup-Space";
+export const USER_ID_HEADER = "X-Regroup-User";
+export const SESSION_HEADER = "X-Regroup-Session";
+
+// Kept with each connection, surviving hibernation: whose it is, the hash
+// of its session token, and when the session was last found live with its
+// user still a member.
+const Attachment = z.object({ userId: z.string(), sessionHash: z.string(), checkedAt: z.number() });
+type Attachment = z.infer<typeof Attachment>;
+
+// Closing codes the device sees: its session or membership has ended, or
+// the connection predates what's kept with connections and should reconnect.
+const SESSION_ENDED = 4001;
+const RECONNECT = 1012;
 
 export class Space extends DurableObject<Env> {
   // Which space this object is, learnt from the Worker on the first
@@ -55,7 +71,9 @@ export class Space extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     const spaceId = request.headers.get(SPACE_ID_HEADER);
-    if (spaceId === null) return new Response("Which space?", { status: 400 });
+    const userId = request.headers.get(USER_ID_HEADER);
+    const sessionHash = request.headers.get(SESSION_HEADER);
+    if (spaceId === null || userId === null || sessionHash === null) return new Response("Whose connection?", { status: 400 });
     if (this.spaceId === undefined) {
       this.ctx.storage.sql.exec("INSERT INTO meta (key, value) VALUES ('space_id', ?)", spaceId);
       this.spaceId = spaceId;
@@ -65,15 +83,27 @@ export class Space extends DurableObject<Env> {
     if (spaceId !== this.spaceId) return new Response("Wrong space", { status: 500 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ userId, sessionHash, checkedAt: Date.now() } satisfies Attachment);
+    // While anyone's connected, every connection is swept now and then, so
+    // one that only listens still ends with its session.
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + RECHECK_ALL_MS);
     return new Response(null, { status: 101, webSocket: client, headers: { "Sec-WebSocket-Protocol": SUBPROTOCOL } });
   }
 
   override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const parsed = typeof message === "string" ? parseClientMessage(message) : undefined;
     if (!parsed) return send(ws, { type: "error", message: "not a message" });
+    const attachment = Attachment.safeParse(ws.deserializeAttachment()).data;
+    if (!attachment) return ws.close(RECONNECT, "reconnect");
+    // Edits are only taken from a session that's still live, whose user is
+    // still a member; it's checked again when the last check is old.
+    if ((parsed.type === "push" || parsed.type === "doc_update") && recheckDue(attachment.checkedAt, Date.now())) {
+      if (!(await this.stillAllowed([attachment])).has(attachment.sessionHash)) return ws.close(SESSION_ENDED, "session ended");
+      ws.serializeAttachment({ ...attachment, checkedAt: Date.now() } satisfies Attachment);
+    }
     switch (parsed.type) {
       case "push":
-        return this.push(ws, parsed.changes);
+        return this.push(ws, attachment.userId, parsed.changes);
       case "pull":
         return this.pull(ws, parsed.after);
       case "doc_sync":
@@ -87,7 +117,41 @@ export class Space extends DurableObject<Env> {
     ws.close(code, reason);
   }
 
-  private push(sender: WebSocket, changes: readonly Change[]): void {
+  // The sweep: every connection whose session has ended, or whose user is
+  // no longer a member, is closed. It runs again while anyone's connected.
+  override async alarm(): Promise<void> {
+    const sockets = this.ctx.getWebSockets();
+    const attached = sockets.map((ws) => ({ ws, attachment: Attachment.safeParse(ws.deserializeAttachment()).data }));
+    const allowed = await this.stillAllowed(attached.flatMap(({ attachment }) => (attachment ? [attachment] : [])));
+    const now = Date.now();
+    for (const { ws, attachment } of attached) {
+      if (!attachment) ws.close(RECONNECT, "reconnect");
+      else if (!allowed.has(attachment.sessionHash)) ws.close(SESSION_ENDED, "session ended");
+      else ws.serializeAttachment({ ...attachment, checkedAt: now } satisfies Attachment);
+    }
+    if (this.ctx.getWebSockets().length > 0) await this.ctx.storage.setAlarm(now + RECHECK_ALL_MS);
+  }
+
+  // The session hashes, of those given, that are still live with their
+  // user a member of this space.
+  private async stillAllowed(attachments: readonly Attachment[]): Promise<Set<string>> {
+    const allowed = new Set<string>();
+    const now = Date.now();
+    // D1 takes at most 100 bound values in a statement.
+    for (let i = 0; i < attachments.length; i += 50) {
+      const chunk = attachments.slice(i, i + 50);
+      const { results } = await this.env.DB.prepare(
+        `SELECT s.token_hash AS hash FROM session s JOIN member m ON m.user_id = s.user_id AND m.space_id = ?
+         WHERE s.expires_at > ? AND (${chunk.map(() => "(s.token_hash = ? AND s.user_id = ?)").join(" OR ")})`,
+      )
+        .bind(this.spaceId ?? "", now, ...chunk.flatMap((a) => [a.sessionHash, a.userId]))
+        .all<{ hash: string }>();
+      for (const row of results) allowed.add(row.hash);
+    }
+    return allowed;
+  }
+
+  private push(sender: WebSocket, userId: string, changes: readonly Change[]): void {
     const sql = this.ctx.storage.sql;
     const accepted: string[] = [];
     const refused: Refused[] = [];
@@ -104,7 +168,7 @@ export class Space extends DurableObject<Env> {
             change.field,
           )
           .toArray()[0]?.hlc;
-        const verdict = judge(change, { spaceId: this.spaceId ?? "", now: Date.now(), alreadyLogged, currentHlc: current });
+        const verdict = judge(change, { spaceId: this.spaceId ?? "", userId, now: Date.now(), alreadyLogged, currentHlc: current });
 
         if (verdict.kind === "refuse") {
           refused.push({ id: change.id, reason: verdict.reason });
