@@ -1,18 +1,33 @@
 import type { Project } from "@regroup/core";
-import { Ellipsis, Trash2 } from "lucide-react";
+import { ChartGantt, Ellipsis, List, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
+import { ProjectTimeline } from "@/components/ProjectTimeline";
 import { InlineText } from "@/components/InlineText";
 import { ItemList } from "@/components/ItemList";
 import { ProjectStatusSelect } from "@/components/ProjectStatus";
 import { DragSpace, TopBar } from "@/components/TopBar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { change } from "@/lib/change";
+import { onCommand } from "@/lib/commands";
 
 type Props = { project: Project; openId: string | undefined; onOpen: (id: string) => void };
 
 // One project: its title and status in the header, its dates under it,
 // its items below.
 export function ProjectView({ project, openId, onOpen }: Props) {
+  const [mode, setMode] = useState<"list" | "timeline">(savedMode);
+  const toggle = () =>
+    setMode((m) => {
+      const next = m === "list" ? "timeline" : "list";
+      try {
+        localStorage.setItem(MODE_KEY, next);
+      } catch {
+        // Storage can be unavailable; the choice just isn't remembered.
+      }
+      return next;
+    });
+  useEffect(() => onCommand("toggle-timeline", toggle), []);
   const save = (fields: Record<string, string | null>) => void change((store) => store.edit("project", project.id, fields));
   return (
     <div className="flex flex-col gap-4">
@@ -27,6 +42,16 @@ export function ProjectView({ project, openId, onOpen }: Props) {
         />
         <DragSpace />
         <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} />
+        <button
+          type="button"
+          data-tap
+          aria-label={mode === "list" ? "Show the timeline" : "Show the list"}
+          title={mode === "list" ? "Timeline (V)" : "List (V)"}
+          onClick={toggle}
+          className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          {mode === "list" ? <ChartGantt className="size-4" /> : <List className="size-4" />}
+        </button>
         <DropdownMenu>
           <DropdownMenuTrigger
             data-tap
@@ -55,8 +80,20 @@ export function ProjectView({ project, openId, onOpen }: Props) {
             <DatePicker label="Project target date" placeholder="None" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} />
           </span>
         </div>
-        <ItemList projectId={project.id} openId={openId} onOpen={onOpen} />
+        {mode === "list" && <ItemList projectId={project.id} openId={openId} onOpen={onOpen} />}
       </div>
+      {mode === "timeline" && <ProjectTimeline projectId={project.id} openId={openId} onOpen={onOpen} />}
     </div>
   );
+}
+
+const MODE_KEY = "regroup.projectMode";
+
+// List or timeline, remembered on each device.
+function savedMode(): "list" | "timeline" {
+  try {
+    return localStorage.getItem(MODE_KEY) === "timeline" ? "timeline" : "list";
+  } catch {
+    return "list";
+  }
 }

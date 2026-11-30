@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ArrowRightLeft, Inbox, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRightLeft, ChartGantt, Inbox, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
@@ -78,6 +78,11 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
               <CommandItem onSelect={() => run("new-project")}>
                 <Plus />
                 New project
+              </CommandItem>
+              <CommandItem onSelect={() => run("toggle-timeline")}>
+                <ChartGantt />
+                Switch between list and timeline
+                <CommandShortcut>V</CommandShortcut>
               </CommandItem>
               <CommandItem onSelect={() => run("invite")}>
                 <UserPlus />

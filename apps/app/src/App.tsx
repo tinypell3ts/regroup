@@ -54,14 +54,18 @@ export function App({ account }: { account: Account }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // The keyboard, when you're not typing: C adds an item, ↑ and ↓ move
-  // through the list (Enter opens the item), Escape closes the panel.
+  // The keyboard, when you're not typing: C adds an item, V switches a
+  // project between its list and its timeline, ↑ and ↓ move through the
+  // list (Enter opens the item), Escape closes the panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
       if (e.key === "c" || e.key === "C") {
         e.preventDefault();
         runCommand("new-item");
+      } else if (e.key === "v" || e.key === "V") {
+        e.preventDefault();
+        runCommand("toggle-timeline");
       } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         const titles = [...document.querySelectorAll<HTMLElement>("[data-item-list] [data-item-title]")];
         if (titles.length === 0) return;

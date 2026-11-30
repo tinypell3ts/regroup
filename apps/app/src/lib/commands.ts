@@ -2,7 +2,7 @@
 // of the screen handles them: the sidebar makes projects, the item list
 // adds items, the command menu opens itself, the account menu invites,
 // joins and asks before signing out.
-export type Command = "new-item" | "new-project" | "open-command-menu" | "sign-out" | "invite" | "join-space";
+export type Command = "new-item" | "new-project" | "open-command-menu" | "sign-out" | "invite" | "join-space" | "toggle-timeline";
 
 const handlers = new Map<Command, Set<() => void>>();
 
