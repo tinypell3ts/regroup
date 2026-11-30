@@ -9,7 +9,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Part | Status |
 |---|---|
 | Tauri app shell (`apps/app`) | Built and run on macOS, an Android 17 emulator and an Android 16 phone; not yet on Windows |
-| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns; items' start and due dates and milestones, and projects' start and target dates (schema version 2). Not yet: dependencies, documents per project or item, attachments, comments |
+| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns; items' start and due dates and milestones, and projects' start and target dates (schema version 2); `item_dependency`, items waiting on items (schema version 3). Not yet: dependencies between projects, documents per project or item, attachments, comments |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
@@ -156,6 +156,7 @@ file_cache     which files are downloaded, pinned, last opened
 - **Project status:** Planned, In Progress, Paused, Completed, Cancelled.
 - **Priority:** No priority, Urgent, High, Medium, Low, stored as 0 to 4.
 - **Labels** have a name and colour, belong to a space, and link to items through `item_label`, so two people adding different labels offline both keep theirs. Two people adding the *same* label offline make two link rows, which read as one; taking a label off deletes every row linking them.
+- **Dependencies between items** are rows of `item_dependency` (blocker, blocked), a link table like `item_label`: the same link made on two devices offline reads as one, and removing it removes every row for the pair. A link that would make a loop is refused when it's made; one that two devices make between them offline is flagged. A link to a deleted item disappears with it and comes back if it's restored.
 - **Subtasks** are one level: `createSubtask` refuses a parent that is itself a subtask, and a subtask is in its parent's project.
 
 ### Dates

@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { describe, expect, test } from "bun:test";
 import { MAX_FIELD_TEXT, type Change } from "./change";
+import { inLoops, isBlocked } from "./schedule";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
 import { LocalStore, MIGRATIONS, isFinished, type Sql } from "./store";
@@ -521,4 +522,85 @@ describe("isFinished", () => {
     ["backlog", false],
     [null, false],
   ])("%p → %p", (status, expected) => expect(isFinished(status)).toBe(expected));
+});
+
+describe("dependencies", () => {
+  async function three() {
+    const a = await device("user_a");
+    const ids = await Promise.all(["Get quotes", "Book van", "Pack"].map((title) => a.store.create("item", { title })));
+    const [quotes = "", van = "", pack = ""] = ids;
+    return { a, quotes, van, pack };
+  }
+
+  test("an item waits on another until it's finished", async () => {
+    const { a, quotes, van } = await three();
+    await a.store.addDependency(quotes, van);
+    expect(await a.store.itemDependencies()).toEqual([{ blockerId: quotes, blockedId: van }]);
+    expect(isBlocked(van, await a.store.itemTasks(), await a.store.itemDependencies())).toBe(true);
+    await a.store.edit("item", quotes, { status: "done" });
+    expect(isBlocked(van, await a.store.itemTasks(), await a.store.itemDependencies())).toBe(false);
+  });
+
+  test("adding the same link again changes nothing", async () => {
+    const { a, quotes, van } = await three();
+    await a.store.addDependency(quotes, van);
+    const before = (await a.store.outbox()).length;
+    await a.store.addDependency(quotes, van);
+    expect((await a.store.outbox()).length).toBe(before);
+  });
+
+  test.each([
+    ["on itself", (q: string) => [q, q] as const],
+    ["the other way round", (q: string, v: string) => [v, q] as const],
+  ])("a link that would make a loop is refused: %s", async (_, link) => {
+    const { a, quotes, van } = await three();
+    await a.store.addDependency(quotes, van);
+    const [blocker, blocked] = link(quotes, van);
+    await expect(a.store.addDependency(blocker, blocked)).rejects.toThrow();
+    expect(await a.store.itemDependencies()).toEqual([{ blockerId: quotes, blockedId: van }]);
+  });
+
+  test("a longer loop is refused too", async () => {
+    const { a, quotes, van, pack } = await three();
+    await a.store.addDependency(quotes, van);
+    await a.store.addDependency(van, pack);
+    await expect(a.store.addDependency(pack, quotes)).rejects.toThrow();
+  });
+
+  test("removing a link removes it however many devices made it", async () => {
+    const { a, quotes, van } = await three();
+    const b = await device("user_b");
+    await deliver(a.store, b.store);
+    await a.store.addDependency(quotes, van);
+    await b.store.addDependency(quotes, van);
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    expect(await a.store.itemDependencies()).toEqual([{ blockerId: quotes, blockedId: van }]);
+    await a.store.removeDependency(quotes, van);
+    await deliver(a.store, b.store);
+    expect(await a.store.itemDependencies()).toEqual([]);
+    expect(await b.store.itemDependencies()).toEqual([]);
+  });
+
+  test("a link to a deleted item goes with it, and comes back when it's restored", async () => {
+    const { a, quotes, van } = await three();
+    await a.store.addDependency(quotes, van);
+    await a.store.remove("item", quotes);
+    expect(await a.store.itemDependencies()).toEqual([]);
+    await a.store.restore("item", quotes);
+    expect(await a.store.itemDependencies()).toEqual([{ blockerId: quotes, blockedId: van }]);
+  });
+
+  test("two devices each adding half of a loop offline: both have it, and it's found", async () => {
+    const { a, quotes, van } = await three();
+    const b = await device("user_b");
+    await deliver(a.store, b.store);
+    await a.store.addDependency(quotes, van);
+    await b.store.addDependency(van, quotes);
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    for (const store of [a.store, b.store]) {
+      expect([...inLoops(await store.itemDependencies())].sort()).toEqual([quotes, van].sort());
+    }
+  });
 });

@@ -5,6 +5,7 @@ import { StoredDate } from "./dates";
 import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
 import { placeAt } from "./sortkey";
+import { wouldLoop, type Dependency, type Task } from "./schedule";
 import type { Refusal } from "./judge";
 import type { LoggedChange } from "./protocol";
 
@@ -33,6 +34,10 @@ export const SYNCED_FIELDS = {
   // An item's labels: one row per item and label. Two devices adding the
   // same label offline make two rows, which read as one.
   item_label: ["item_id", "label_id", "deleted_at"],
+  // An item waiting on another: blocked can't start before blocker is due.
+  // A link table, like item_label, so links made offline on two devices
+  // both survive, and the same link made twice reads as one.
+  item_dependency: ["blocker_id", "blocked_id", "deleted_at"],
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
@@ -84,6 +89,12 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `ALTER TABLE item ADD COLUMN is_milestone INTEGER`,
     `ALTER TABLE project ADD COLUMN start_date TEXT`,
     `ALTER TABLE project ADD COLUMN target_date TEXT`,
+  ],
+  // Schema version 3: dependencies between items.
+  [
+    `CREATE TABLE item_dependency (id TEXT PRIMARY KEY, blocker_id TEXT, blocked_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX item_dependency_by_blocked ON item_dependency (blocked_id, blocker_id)`,
+    `CREATE INDEX item_dependency_by_blocker ON item_dependency (blocker_id)`,
   ],
 ];
 
@@ -469,6 +480,43 @@ export class LocalStore {
   }
 
   /** Gives an item a label, unless it has it already. */
+  /**
+   * Every dependency between items, each pair once, leaving out any to or
+   * from a deleted item (they come back if it's restored).
+   */
+  async itemDependencies(): Promise<Dependency[]> {
+    const rows = await this.sql.select(
+      `SELECT DISTINCT d.blocker_id, d.blocked_id FROM item_dependency d
+       JOIN item blocker ON blocker.id = d.blocker_id AND blocker.deleted_at IS NULL
+       JOIN item blocked ON blocked.id = d.blocked_id AND blocked.deleted_at IS NULL
+       WHERE d.deleted_at IS NULL ORDER BY d.blocker_id, d.blocked_id`,
+    );
+    return rows.map((row) => ({ blockerId: String(row["blocker_id"]), blockedId: String(row["blocked_id"]) }));
+  }
+
+  /** Makes `blockedId` wait on `blockerId`. Refuses a link that would make a loop; a link already there is left as it is. */
+  async addDependency(blockerId: string, blockedId: string): Promise<void> {
+    const links = await this.itemDependencies();
+    if (links.some((d) => d.blockerId === blockerId && d.blockedId === blockedId)) return;
+    if (wouldLoop(links, blockerId, blockedId)) throw new Error("that would make the items wait on each other");
+    await this.create("item_dependency", { blocker_id: blockerId, blocked_id: blockedId });
+  }
+
+  /** Removes the link, however many devices made it. */
+  async removeDependency(blockerId: string, blockedId: string): Promise<void> {
+    const rows = await this.sql.select("SELECT id FROM item_dependency WHERE blocker_id = ? AND blocked_id = ? AND deleted_at IS NULL", [blockerId, blockedId]);
+    const now = new Date(this.now()).toISOString();
+    for (const row of rows) await this.edit("item_dependency", String(row["id"]), { deleted_at: now });
+  }
+
+  /** Every item as the scheduling rules see it, by id. */
+  async itemTasks(): Promise<Map<string, Task>> {
+    const items = await this.items();
+    return new Map(
+      items.map((item) => [item.id, { id: item.id, startDate: item.startDate, dueDate: item.dueDate, isMilestone: item.isMilestone, finished: isFinished(item.status) }]),
+    );
+  }
+
   async addLabel(itemId: string, labelId: string): Promise<void> {
     const existing = await this.sql.select("SELECT 1 FROM item_label WHERE item_id = ? AND label_id = ? AND deleted_at IS NULL", [itemId, labelId]);
     if (existing.length === 0) await this.create("item_label", { item_id: itemId, label_id: labelId });
