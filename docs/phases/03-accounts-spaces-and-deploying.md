@@ -1,0 +1,59 @@
+# Phase 03. Accounts, spaces and deploying
+
+- **Status:** Proposed
+- **Started:** —
+- **Finished:** —
+
+## Goal
+
+Make the app something two people can really share, from anywhere: an account each, spaces you invite each other into, and the Worker deployed to Cloudflare, so phones and laptops sync over the internet rather than through a cable to this Mac. The one development token and space go away.
+
+It comes now because the app is worth using (phase 02), but only on one person's devices, on one Wi-Fi network.
+
+## Scope
+
+**In**, in the order it's built:
+
+1. **Accounts on the Worker:** Better Auth with D1, email and password. Signing up, signing in and signing out. Sessions last 90 days and are renewed whenever the device syncs. The app sends its session token as a bearer token (and as the WebSocket subprotocol it already uses), not a cookie, since the app isn't served from the Worker's address.
+2. **Keeping the token safe on the device:** in the operating system's keychain (macOS Keychain, Android Keystore, Windows Credential Manager when Windows comes), never in SQLite or the web view's storage.
+3. **Spaces, members and invites** in D1: signing up makes your first space; a member makes an invite code (or link) that someone else signs in and redeems to join; a user can be in several spaces. The Worker checks on every connection that the user is a member of the space, and each Durable Object knows which space it is rather than reading a development setting.
+4. **Several spaces on one device:** one SQLite database per space, so each has its own data, clock and place in the server's log (an ADR). The sidebar shows which space you're in and switches between them.
+5. **Signing in in the app:** a sign-in and sign-up screen before anything else on a device that has never signed in; afterwards the app opens straight into your data, online or not, and never asks again unless the session has expired or you sign out. Signing out removes the token and that account's local databases from the device.
+6. **Deploying:** the Worker, its D1 database, Durable Objects and secrets on your Cloudflare account's free plan, at a `workers.dev` address. The app gets that address for a release build (and the content security policy allows it), while development builds keep using `wrangler dev`.
+7. **`sync-e2e` and the smoke test** sign in as test users in a space of their own, against `wrangler dev` or the deployed Worker, so they no longer leave test data where people work.
+8. **Carried from phase 02:** trying every keyboard shortcut on macOS itself.
+
+**Out:**
+
+- Password reset (decided 2026-11-30): Resend's free plan only sends to its account owner's address without a verified domain. Until reset exists, a forgotten password is reset by hand from the Cloudflare dashboard.
+- Signing in with Google or a passkey, and changing email or password.
+- Roles and permissions inside a space: every member can do everything, as designed.
+- Leaving a space, removing a member, and deleting an account.
+- Files, comments, dates and the timeline: later phases.
+- Windows.
+
+## Acceptance criteria
+
+- [ ] `bun run check` passes, with tests for invite codes (single use, expiring), membership checks, session handling, and opening more than one space's database on a device.
+- [ ] You can sign up and sign in with email and password on macOS and on Android; afterwards the token is in the keychain, and not in SQLite, local storage or the app's files.
+- [ ] Signed in once, the app opens and works with no connection, without asking you to sign in.
+- [ ] A second account joins your space with an invite code; from then on both accounts see and edit the same projects live. A used or expired invite code doesn't work.
+- [ ] A user in two spaces switches between them in the sidebar, and each space's projects, items and labels stay apart.
+- [ ] A signed-in user who isn't a member of a space can't connect to it, and nor can anyone without a valid session: the smoke test checks both against the Worker.
+- [ ] The Worker is deployed on Cloudflare's free plan, and the Mac and a real Android phone sync through it over the internet, with no `adb reverse` and no `wrangler dev`, including after a while offline.
+- [ ] Signing out removes the token and that account's data from the device; signing back in brings the data back from the server.
+- [ ] `sync-e2e` and the smoke test run in a space of their own, against `wrangler dev` and against the deployed Worker, and leave nothing in anyone else's space.
+- [ ] Every keyboard shortcut works on macOS itself.
+- [ ] Nothing costs money: the Cloudflare dashboard shows usage well inside the free limits.
+
+## Risks and open questions
+
+- **You need a Cloudflare account**, and to sign Wrangler in to it (`bunx wrangler login`, which opens a browser): an account is yours to create, and I can't sign in for you.
+- **The development space's data** (decided 2026-11-30): it isn't copied. Your first real space starts empty, and the development space stays on the local Worker for testing.
+- **The keychain on Android** is the part most likely to need native code: if no Tauri plugin covers the Android Keystore well, a small Kotlin plugin will.
+- **Better Auth on Workers with D1** is documented, but its bearer-token mode alongside our WebSocket subprotocol needs proving early.
+- **The development space's Durable Object** knows its space from a setting today; each space's object has to learn its own id, and the deployed Worker starts with no data at all.
+
+## Outcome
+
+Filled in when the phase ends.
