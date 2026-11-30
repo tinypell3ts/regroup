@@ -3,9 +3,9 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, Trash2, X } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
+import { SectionPicker } from "@/components/SectionPicker";
 import { SharedDoc } from "@/components/SharedDoc";
 import { DragSpace } from "@/components/TopBar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
 import { linkNote } from "@/lib/link-notes";
@@ -102,19 +102,7 @@ export function NoteDetail({ noteId, onClose }: Props) {
               <>
                 <dt className="text-muted-foreground">Section</dt>
                 <dd>
-                  <Select value={note.sectionId ?? UNSORTED} onValueChange={(id) => void change((store) => toSection(store, note.id, note.projectId, id === UNSORTED ? null : id))}>
-                    <SelectTrigger data-tap size="sm" aria-label="Section" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent position="popper">
-                      <SelectItem value={UNSORTED}>Unsorted</SelectItem>
-                      {sections.map((section) => (
-                        <SelectItem key={section.id} value={section.id}>
-                          {section.name || "Untitled section"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SectionPicker value={note.sectionId} sections={sections} onChange={(id) => void change((store) => toSection(store, note.id, note.projectId, id))} />
                 </dd>
               </>
             )}
@@ -128,7 +116,6 @@ export function NoteDetail({ noteId, onClose }: Props) {
   );
 }
 
-const UNSORTED = "unsorted";
 
 // Into a section (or Unsorted), at the end of its notes.
 async function toSection(store: LocalStore, noteId: string, projectId: string | null, sectionId: string | null): Promise<void> {
