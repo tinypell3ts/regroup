@@ -3,6 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, Trash2, X } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
+import { NoteFiles } from "@/components/NoteFiles";
 import { NoteTasks } from "@/components/NoteTasks";
 import { SectionPicker } from "@/components/SectionPicker";
 import { SharedDoc } from "@/components/SharedDoc";
@@ -15,7 +16,7 @@ import { useStoreQuery } from "@/lib/use-store-query";
 type Props = { noteId: string; onOpenTask: (id: string) => void; onClose: () => void };
 
 // One note in full: its title, its words, which project (and section)
-// it's in, and its tasks.
+// it's in, its photos and files, and its tasks.
 export function NoteDetail({ noteId, onOpenTask, onClose }: Props) {
   const note = useStoreQuery((store) => store.note(noteId), [noteId]);
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
@@ -109,6 +110,7 @@ export function NoteDetail({ noteId, onOpenTask, onClose }: Props) {
             )}
           </dl>
           <div className="min-h-40">{doc && <SharedDoc key={note.id} doc={doc} label="Note" placeholder="Write something…" className="min-h-40" />}</div>
+          <NoteFiles note={note} />
           <NoteTasks note={note} onOpenTask={onOpenTask} />
         </div>
       ) : (

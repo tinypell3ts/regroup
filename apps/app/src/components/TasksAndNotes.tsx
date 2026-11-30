@@ -102,11 +102,16 @@ function usePastedLinks(onLink: (url: string) => void): void {
       e.preventDefault();
       latest.current(url);
     };
-    // A link dragged in from a browser.
+    // A link dragged in from a browser. Files dropped anywhere but a
+    // note's panel are ignored, rather than opened in place of the app.
     const onDragOver = (e: DragEvent) => {
-      if (e.dataTransfer?.types.includes("text/uri-list")) e.preventDefault();
+      if (e.dataTransfer?.types.includes("text/uri-list") || e.dataTransfer?.types.includes("Files")) e.preventDefault();
     };
     const onDrop = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("Files")) {
+        e.preventDefault();
+        return;
+      }
       const url = e.dataTransfer ? linkFrom(e.dataTransfer) : undefined;
       if (url === undefined) return;
       e.preventDefault();
