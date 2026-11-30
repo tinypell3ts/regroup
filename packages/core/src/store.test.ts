@@ -914,3 +914,56 @@ describe("tasks and sections", () => {
     expect((await store.taskSections(task)).map((s) => s.name)).toEqual(["Cake", "Venue"]);
   });
 });
+
+describe("making and placing notes", () => {
+  const titlesOf = async (store: LocalStore, projectId: string | null) => (await store.notes(projectId)).map((n) => n.title);
+
+  test("a new note goes first among the unsorted ones", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    await store.addNote(project, { title: "Cake" });
+    await store.addNote(project, { title: "Flowers" });
+    expect(await titlesOf(store, project)).toEqual(["Flowers", "Cake"]);
+    const inbox = await store.addNote(null);
+    expect(await store.note(inbox)).toMatchObject({ projectId: null, sectionId: null, title: null });
+  });
+
+  const placements: [string, number, string[]][] = [
+    ["to the start", 0, ["C", "A", "B"]],
+    ["between", 1, ["A", "C", "B"]],
+    ["to the end", 2, ["A", "B", "C"]],
+  ];
+  test.each(placements)("placing a note %s of the unsorted ones", async (_name, index, expected) => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    const ids: Record<string, string> = {};
+    for (const [title, key] of [["A", "a"], ["B", "b"], ["C", "c"]] as const) ids[title] = await store.create("note", { title, project_id: project, sort_key: key });
+    await store.placeNote(ids["C"] ?? "", null, index);
+    expect(await titlesOf(store, project)).toEqual(expected);
+  });
+
+  test("placing a note in a section moves it there", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    const venue = await store.create("note_section", { project_id: project, name: "Venue", sort_key: "a" });
+    const barn = await store.addNote(project, { title: "The barn" });
+    await store.placeNote(barn, venue, 0);
+    expect(await store.note(barn)).toMatchObject({ sectionId: venue });
+  });
+
+  test("a note's card shows the start of its words, and a note with none shows none", async () => {
+    const { store } = await device();
+    const withWords = await store.addNote(null, { title: "Cake" });
+    const without = await store.addNote(null, { title: "Flowers" });
+    const doc = new Y.Doc();
+    const paragraph = new Y.XmlElement("paragraph");
+    const text = new Y.XmlText();
+    text.insert(0, "Lemon and elderflower");
+    paragraph.insert(0, [text]);
+    doc.getXmlFragment("body").insert(0, [paragraph]);
+    await store.mergeDoc(withWords, Y.encodeStateAsUpdate(doc));
+    const previews = await store.notePreviews([withWords, without]);
+    expect([...previews]).toEqual([[withWords, "Lemon and elderflower"]]);
+    expect(await store.notePreviews([])).toEqual(new Map());
+  });
+});

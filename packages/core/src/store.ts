@@ -5,6 +5,7 @@ import { Change, SCHEMA_VERSION, type FieldValue } from "./change";
 import { StoredDate } from "./dates";
 import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
+import { previewOf } from "./preview";
 import { placeAt } from "./sortkey";
 import { wouldLoop, type Dependency, type Task } from "./schedule";
 import type { Refusal } from "./judge";
@@ -523,6 +524,41 @@ export class LocalStore {
   async noteSections(projectId: string): Promise<NoteSection[]> {
     const rows = await this.sql.select(`SELECT id, project_id, name, sort_key FROM note_section WHERE deleted_at IS NULL AND project_id = ? ${BY_SORT_KEY}`, [projectId]);
     return rows.map((row) => NoteSection.parse(row));
+  }
+
+  /** A new note in a project (or the Inbox), first in Unsorted, where new notes land. */
+  async addNote(projectId: string | null, fields: { title?: string; link_url?: string } = {}): Promise<string> {
+    const unsorted = (await this.notes(projectId)).filter((n) => n.sectionId === null);
+    const placement = placeAt(unsorted, 0);
+    const id = await this.create("note", { ...fields, project_id: projectId, sort_key: placement.key });
+    for (const row of placement.rekey) await this.edit("note", row.id, { sort_key: row.key });
+    return id;
+  }
+
+  /**
+   * Puts a note at `index` among the notes of a section in its project (or
+   * among the unsorted ones, for null), as a card is dropped there.
+   */
+  async placeNote(noteId: string, sectionId: string | null, index: number): Promise<void> {
+    const note = await this.note(noteId);
+    if (!note) throw new Error("no such note");
+    const there = (await this.notes(note.projectId)).filter((n) => n.sectionId === sectionId && n.id !== noteId);
+    const placement = placeAt(there, index);
+    await this.edit("note", noteId, { section_id: sectionId, sort_key: placement.key });
+    for (const row of placement.rekey) await this.edit("note", row.id, { sort_key: row.key });
+  }
+
+  /** The start of each note's words, for its card; a note with none isn't in the map. */
+  async notePreviews(noteIds: readonly string[]): Promise<Map<string, string>> {
+    const previews = new Map<string, string>();
+    if (noteIds.length === 0) return previews;
+    const rows = await this.sql.select(`SELECT doc_id, state FROM doc_state WHERE doc_id IN (${noteIds.map(() => "?").join(", ")})`, [...noteIds]);
+    for (const row of rows) {
+      const state = row["state"];
+      const preview = typeof state === "string" ? previewOf(fromBase64(state)) : "";
+      if (preview) previews.set(String(row["doc_id"]), preview);
+    }
+    return previews;
   }
 
   /**
