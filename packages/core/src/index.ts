@@ -76,3 +76,4 @@ export {
   type InviteTimes,
 } from "./spaces";
 export { DEVICE_MIGRATIONS, DeviceStore } from "./device";
+export { AccountClient, AccountError, type Fetch } from "./account-client";
