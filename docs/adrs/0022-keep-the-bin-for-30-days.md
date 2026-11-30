@@ -1,6 +1,6 @@
 # 0022. Keep the Bin for 30 days
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 
 ## Context

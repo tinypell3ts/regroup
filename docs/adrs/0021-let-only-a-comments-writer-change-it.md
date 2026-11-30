@@ -1,6 +1,6 @@
 # 0021. Let only a comment's writer change it
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 
 ## Context

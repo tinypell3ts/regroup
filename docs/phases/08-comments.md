@@ -1,6 +1,6 @@
 # Phase 08. Comments and reactions
 
-- **Status:** Proposed
+- **Status:** Agreed
 - **Started:** —
 - **Finished:** —
 
