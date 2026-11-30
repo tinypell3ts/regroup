@@ -1,5 +1,4 @@
 import { linkIn, type LocalStore } from "@regroup/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink, Trash2, X } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
@@ -11,6 +10,7 @@ import { DragSpace } from "@/components/TopBar";
 import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
 import { linkNote } from "@/lib/link-notes";
+import { openLink } from "@/lib/open-link";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 type Props = { noteId: string; onOpenTask: (id: string) => void; onClose: () => void };
@@ -125,10 +125,4 @@ export function NoteDetail({ noteId, onOpenTask, onClose }: Props) {
 async function toSection(store: LocalStore, noteId: string, projectId: string | null, sectionId: string | null): Promise<void> {
   const there = (await store.notes(projectId)).filter((n) => n.sectionId === sectionId && n.id !== noteId);
   await store.placeNote(noteId, sectionId, there.length);
-}
-
-// In the browser (or the site's own app on a phone): only web addresses.
-function openLink(url: string | null): void {
-  if (url === null || !/^https?:\/\//i.test(url)) return;
-  openUrl(url).catch((e: unknown) => console.error("opening a link:", e));
 }
