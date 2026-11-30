@@ -68,7 +68,7 @@ flowchart TB
 | UI | React + TypeScript, Tailwind, shadcn, styled after Linear (dark by default, light too, ⌘K menu, keyboard shortcuts) |
 | Local data | SQLite on each device, full-text search with FTS5 |
 | Documents | TipTap with its Collaboration extension (Yjs) |
-| Timeline | Kibo UI Gantt (shadcn-style, code lives in the repo), plus our own SVG dependency arrows |
+| Timeline | Our own: the layout pure and tested in core, drawn with Tailwind, arrows in SVG ([ADR-0008](adrs/0008-build-our-own-timeline.md)) |
 | Server | Cloudflare Worker, D1, one Durable Object per space, R2 |
 | Accounts | Our own on the Worker, in D1: email and password, stretched on the device ([ADR-0005](adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md)) |
 | Email | None yet: password reset and codes by email come later |
@@ -291,7 +291,7 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 ## Timeline and dependencies
 
 - **Two levels:** a space timeline with projects as bars and project dependencies, and a project timeline with items as bars and item dependencies.
-- Built on **Kibo UI's Gantt**, with dependency arrows drawn by our own SVG layer.
+- **Our own timeline** ([ADR-0008](adrs/0008-build-our-own-timeline.md)): the layout (the days shown, where each bar falls, what a drag does) is pure and tested in `packages/core/src/timeline.ts`, the view draws rows and bars from it, and dependency arrows are SVG over the same layout.
 - An **Unscheduled** sidebar lists items without dates, to drag onto the timeline.
 - **Dependencies are finish → start only.** Milestones are zero-length items shown as diamonds.
 - **When a blocker moves later, dependants don't move on their own.** The conflict is highlighted, and a **Shift dependants** button moves them, sent as one batch of changes.
