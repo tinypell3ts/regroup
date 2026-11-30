@@ -19,6 +19,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { Button } from "@/components/ui/button";
 import { change } from "@/lib/change";
 import { onCommand, runCommand } from "@/lib/commands";
+import { useFileUrl } from "@/lib/files";
 import { hostOf, noteName } from "@/lib/note-names";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
@@ -55,7 +56,8 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
     async (store) => {
       const notes = await store.notes(projectId);
       const sections = projectId ? await store.noteSections(projectId) : [];
-      return { notes, sections, previews: await store.notePreviews(notes.map((n) => n.id)) };
+      const ids = notes.map((n) => n.id);
+      return { notes, sections, previews: await store.notePreviews(ids), photos: await store.notePictures(ids) };
     },
     [projectId],
   );
@@ -73,7 +75,7 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
   const { notes, sections } = cards;
   const card = (note: Note) => (
     <SortableCard key={note.id} note={note} onNudge={(by) => nudge(note, by)}>
-      <NoteCard note={note} preview={cards.previews.get(note.id)} open={note.id === openId} onOpen={() => onOpen(note.id)} />
+      <NoteCard note={note} preview={cards.previews.get(note.id)} photo={cards.photos.get(note.id)} open={note.id === openId} onOpen={() => onOpen(note.id)} />
     </SortableCard>
   );
   const unsorted = notes.filter((n) => n.sectionId === null);
@@ -212,10 +214,21 @@ function SortableCard({ note, onNudge, children }: { note: Note; onNudge: (by: -
   );
 }
 
-function NoteCard({ note, preview, open, onOpen }: { note: Note; preview: string | undefined; open: boolean; onOpen: () => void }) {
+type CardProps = {
+  note: Note;
+  preview: string | undefined;
+  /** Its first photo's preview, by hash, if it has one. */
+  photo: string | undefined;
+  open: boolean;
+  onOpen: () => void;
+};
+
+function NoteCard({ note, preview, photo, open, onOpen }: CardProps) {
   // A link that hasn't said its title yet (or won't) goes by its address.
   const title = noteName(note);
   const [pictureFailed, setPictureFailed] = useState(false);
+  // A link's own picture first; else the note's first photo.
+  const photoUrl = useFileUrl(note.linkImage && !pictureFailed ? undefined : photo);
   return (
     <button
       type="button"
@@ -234,9 +247,10 @@ function NoteCard({ note, preview, open, onOpen }: { note: Note; preview: string
           loading="lazy"
           referrerPolicy="no-referrer"
           onError={() => setPictureFailed(true)}
-          className="-mx-3 -mt-3 mb-1 h-20 w-[calc(100%+1.5rem)] max-w-none shrink-0 object-cover"
+          className={CARD_PICTURE}
         />
       )}
+      {photoUrl && <img src={photoUrl} alt="" className={CARD_PICTURE} />}
       {/* A long link has no spaces to wrap at, so it may break anywhere. */}
       <span className={cn("line-clamp-2 shrink-0 font-medium [overflow-wrap:anywhere]", !title && "text-muted-foreground")}>{title || "Untitled"}</span>
       {preview && <span className="line-clamp-5 min-h-0 whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{preview}</span>}
@@ -244,3 +258,5 @@ function NoteCard({ note, preview, open, onOpen }: { note: Note; preview: string
     </button>
   );
 }
+
+const CARD_PICTURE = "-mx-3 -mt-3 mb-1 h-20 w-[calc(100%+1.5rem)] max-w-none shrink-0 object-cover";
