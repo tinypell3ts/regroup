@@ -102,10 +102,10 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
         {clashes.length > 0 && (
           <>
             <span className="ml-auto text-destructive">
-              {clashes.length === 1 ? "1 item starts" : `${clashes.length} items start`} before what it waits on is due
+              {clashes.length === 1 ? "1 task starts before the thing it's waiting on is finished" : `${clashes.length} tasks start before the things they're waiting on are finished`}
             </span>
             <Button data-tap variant="destructive" size="sm" onClick={shift}>
-              Shift dependants
+              Move later tasks back
             </Button>
           </>
         )}

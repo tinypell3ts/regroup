@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 type Props = { item: Item; onOpen: (id: string) => void };
 
-// What an item waits on ("Blocked by") and what waits on it ("Blocking"),
+// What a task is waiting on, and what it's holding up,
 // finish to start: a blocked item can't start before its blocker is due.
 // Any item in the space can be linked, except one that would make a loop.
 export function Dependencies({ item, onOpen }: Props) {
@@ -30,7 +30,7 @@ export function Dependencies({ item, onOpen }: Props) {
   const elsewhere = (other: Item) =>
     other.projectId === item.projectId ? undefined : other.projectId ? projectTitle.get(other.projectId) : "No project";
 
-  const list = (shown: readonly Item[], remove: (other: Item) => Promise<void>) =>
+  const list = (shown: readonly Item[], remove: (other: Item) => Promise<void>, removeLabel: (title: string) => string) =>
     shown.map((other) => (
       <li key={other.id} className="group flex min-h-8 items-center gap-2 rounded px-1 hover:bg-muted/40 pointer-coarse:min-h-12">
         <ItemStatusIcon status={other.status} className="shrink-0" />
@@ -41,7 +41,7 @@ export function Dependencies({ item, onOpen }: Props) {
         <button
           type="button"
           data-tap
-          aria-label={`Remove the link to ${other.title || "this task"}`}
+          aria-label={removeLabel(other.title || "this task")}
           onClick={() => void remove(other)}
           className="grid size-6 place-items-center rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 pointer-coarse:opacity-100"
         >
@@ -62,27 +62,27 @@ export function Dependencies({ item, onOpen }: Props) {
     <section aria-label="Dependencies" className="flex flex-col gap-3">
       {looped && (
         <p role="alert" className="text-destructive">
-          This item and others wait on each other, so none of them can start. Remove one of the links.
+          These tasks are all waiting on each other, so none of them can start. Remove one to untangle them.
         </p>
       )}
       <div className="flex flex-col gap-1">
         <h3 className="flex items-center gap-2 font-medium">
-          Blocked by
-          {blocked && <span className="rounded bg-destructive/15 px-1.5 text-xs font-normal text-destructive">Blocked</span>}
+          Waiting on
+          {blocked && <span className="rounded bg-destructive/15 px-1.5 text-xs font-normal text-destructive">Waiting</span>}
         </h3>
-        <ul className="flex flex-col">{list(blockers, (other) => storeRemove(other.id, item.id))}</ul>
+        <ul className="flex flex-col">{list(blockers, (other) => storeRemove(other.id, item.id), (title) => `Stop waiting on ${title}`)}</ul>
         <AddLink
-          label="Add what it waits on"
+          label="Add something it's waiting on"
           candidates={candidates("blocker")}
           elsewhere={elsewhere}
           onPick={(other) => void change((store) => store.addDependency(other.id, item.id))}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <h3 className="font-medium">Blocking</h3>
-        <ul className="flex flex-col">{list(blocking, (other) => storeRemove(item.id, other.id))}</ul>
+        <h3 className="font-medium">Holding up</h3>
+        <ul className="flex flex-col">{list(blocking, (other) => storeRemove(item.id, other.id), (title) => `Stop holding up ${title}`)}</ul>
         <AddLink
-          label="Add what waits on it"
+          label="Add something it's holding up"
           candidates={candidates("blocked")}
           elsewhere={elsewhere}
           onPick={(other) => void change((store) => store.addDependency(item.id, other.id))}
@@ -117,7 +117,7 @@ function AddLink({ label, candidates, elsewhere, onPick }: AddLinkProps) {
         <Command>
           <CommandInput placeholder="Find a task" />
           <CommandList>
-            <CommandEmpty>No item can be linked.</CommandEmpty>
+            <CommandEmpty>Nothing else to add.</CommandEmpty>
             <CommandGroup>
               {candidates.map((other) => (
                 <CommandItem

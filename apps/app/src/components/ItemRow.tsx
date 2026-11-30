@@ -45,8 +45,8 @@ export function ItemRow({ item, labels, subtasks, blocked, open, onSave, onOpen 
         {item.title || <span className="text-muted-foreground">Untitled</span>}
       </button>
       {blocked && (
-        <span className="shrink-0 text-destructive" title={blocked === "loop" ? "Waits on itself, through other items" : "Blocked: waiting on something unfinished"}>
-          <OctagonAlert className="size-3.5" aria-label={blocked === "loop" ? "Waits on itself" : "Blocked"} />
+        <span className="shrink-0 text-destructive" title={blocked === "loop" ? "Waiting on itself, through other tasks" : "Waiting for something to be finished"}>
+          <OctagonAlert className="size-3.5" aria-label={blocked === "loop" ? "Waiting on itself" : "Waiting"} />
         </span>
       )}
       {subtasks && (
