@@ -1,5 +1,6 @@
 import { linkIn, type LocalStore } from "@regroup/core";
-import { Trash2, X } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { ExternalLink, Trash2, X } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { SharedDoc } from "@/components/SharedDoc";
@@ -80,6 +81,23 @@ export function NoteDetail({ noteId, onClose }: Props) {
             <dd>
               <ProjectPicker value={note.projectId} projects={projects} onChange={(id) => void change((store) => store.moveNote(note.id, id))} />
             </dd>
+            {note.linkUrl && (
+              <>
+                <dt className="text-muted-foreground">Link</dt>
+                <dd className="min-w-0">
+                  <button
+                    type="button"
+                    data-tap
+                    title={note.linkUrl}
+                    onClick={() => openLink(note.linkUrl)}
+                    className="flex h-7 max-w-full items-center gap-1.5 rounded px-1.5 hover:bg-muted"
+                  >
+                    <span className="truncate">{note.linkTitle || note.linkUrl}</span>
+                    <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                  </button>
+                </dd>
+              </>
+            )}
             {sections && sections.length > 0 && (
               <>
                 <dt className="text-muted-foreground">Section</dt>
@@ -116,4 +134,10 @@ const UNSORTED = "unsorted";
 async function toSection(store: LocalStore, noteId: string, projectId: string | null, sectionId: string | null): Promise<void> {
   const there = (await store.notes(projectId)).filter((n) => n.sectionId === sectionId && n.id !== noteId);
   await store.placeNote(noteId, sectionId, there.length);
+}
+
+// In the browser (or the site's own app on a phone): only web addresses.
+function openLink(url: string | null): void {
+  if (url === null || !/^https?:\/\//i.test(url)) return;
+  openUrl(url).catch((e: unknown) => console.error("opening a link:", e));
 }

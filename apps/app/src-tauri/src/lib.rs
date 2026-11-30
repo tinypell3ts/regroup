@@ -6,6 +6,7 @@ mod secrets;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             app.manage(db::Databases::new(app.path().app_data_dir()?.join("databases")));
             app.manage(secrets::Secrets::new(secrets::platform_store()?, &app.config().identifier));
