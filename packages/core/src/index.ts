@@ -34,3 +34,30 @@ export {
 } from "./sync";
 export { fromBase64, toBase64 } from "./bytes";
 export { compareBySortKey, isSortKey, keyBetween, moveTo, placeAt, type Placement, type Sortable } from "./sortkey";
+export {
+  Credentials,
+  Email,
+  FAILURE_WINDOW_MS,
+  KEY_BYTES,
+  MAX_FAILURES,
+  PBKDF2_ROUNDS,
+  RENEW_EVERY_MS,
+  SESSION_MS,
+  SessionInfo,
+  SignedIn,
+  User,
+  addFailure,
+  bearerToken,
+  checkSession,
+  credentials,
+  keyHash,
+  newSession,
+  newToken,
+  normalizeEmail,
+  sameText,
+  signInLocked,
+  stretchPassword,
+  tokenHash,
+  type Failures,
+  type SessionTimes,
+} from "./auth";
