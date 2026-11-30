@@ -1,8 +1,8 @@
 # Phase 02. Projects and items
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-11-29
-- **Finished:** —
+- **Finished:** 2026-11-30
 
 ## Goal
 
@@ -42,9 +42,9 @@ It comes before accounts and deploying because it's what makes the app worth usi
 - [x] Two devices adding different labels to the same item while offline both keep both labels. *(`sync-e2e`, and the store's tests, which also cover the same label added on both.)*
 - [x] Subtasks can be added to an item, and not to a subtask. *(The store refuses it, tested; a subtask's panel has no subtasks section.)*
 - [x] Deleting a project or item hides it on every device; restoring it from Trash brings it back, with a project's items. *(On the emulator with the Mac following, `sync-e2e`, and the store's tests.)*
-- [ ] Every action in scope works from the keyboard on macOS, and by touch on the Android emulator. *(By touch: every action, on the emulator, after the phone pass made every control at least 45px. From the keyboard: ⌘K, C, the arrows, Enter, Escape and ⌥↑/⌥↓ were each checked with real key events in the Android app's web view; the rest is reached with Tab. Not yet tried on macOS itself, where sending keystrokes from a script needs Accessibility permission.)*
+- [ ] Every action in scope works from the keyboard on macOS, and by touch on the Android emulator. *(By touch: every action, on the emulator, after the phone pass made every control at least 45px. From the keyboard: ⌘K, C, the arrows, Enter, Escape and ⌥↑/⌥↓ were each checked with real key events in the Android app's web view; the rest is reached with Tab. Not yet tried on macOS itself, where sending keystrokes from a script needs Accessibility permission. The phase was closed with this open; trying them on macOS moves to the next phase.)*
 - [x] `sync-e2e` covers reordering, labels and deleting, and passes against `wrangler dev`. *(Both devices reordering one list offline end with the same order and every item; different labels added offline are both kept; a project deleted on one disappears on the other and comes back with its items when restored. All 15 checks pass.)*
-- [ ] Screens on macOS and the Android emulator look like Linear's: the human agrees from screenshots. *(Screenshots sent; waiting on the human.)*
+- [x] Screens on macOS and the Android emulator look like Linear's: the human agrees from screenshots. *(Agreed on 2026-11-30, from screenshots of the Mac and of the emulator's list, item panel and sidebar.)*
 
 ## Risks and open questions
 
@@ -55,4 +55,27 @@ It comes before accounts and deploying because it's what makes the app worth usi
 
 ## Outcome
 
-Filled in when the phase ends.
+**The app is usable for real life projects**: projects in a Linear-style sidebar, their items grouped by status with priorities, labels, subtasks and an order you choose, a detail panel, Trash, keyboard shortcuts and a command menu, on macOS and on a phone, all syncing through what the spike proved and working offline. Nine of the ten criteria pass; the keyboard is still to be tried on macOS itself.
+
+**Built:** the common columns, worked out from each row's changes ([ADR-0004](../adrs/0004-derive-the-common-columns-from-each-rows-changes.md)); fractional sort keys, with ties and rows without a key handled; projects, labels, subtasks, deleting and moving between projects in the store; live queries in the app, so every view stays current whoever changed what; the sidebar, the grouped list with dragging, the detail panel, the label picker, Trash, the command menu and shortcuts; and the phone fitting.
+
+**Added at the human's request, beyond the plan:** the macOS top bars as the window's title bar, right-click menus on items and projects, and zoom.
+
+**Learnt:**
+
+- **Dialogs hand focus back when they close**, which twice took it from a field just opened (a new project's name, an item added from the command menu). New projects are now named in the sidebar, and the command menu runs its choice in place of handing focus back.
+- **On a phone, every control was under 40px**, the smallest 13px wide, sized for a mouse. Touch screens now get the system's text size and at least 3rem per control and menu row.
+- **The Android WebView applies Android's font size setting** to whatever size the page sets, so the app no longer sets one on touch screens. It scales text but not layout, so long titles cut off sooner at large sizes.
+- **Android's Back leaves the app** unless the app takes it over, which Tauri allows only wholesale, so the app registers for it only while something it can close is open.
+- **The Android emulator reports a mouse**, so it gets right-click menus a real phone doesn't.
+- **Smaller ones:** shadcn's utilities beat CSS in Tailwind's base layer; cmdk hides a group whose items don't match the search, even an item marked always shown; selecting a project just made raced its list, and was mistaken for a deleted one.
+
+**Changed from the plan:**
+
+- An item's title is edited in its panel rather than in its row, as in Linear, so a tap on a phone opens the item.
+- On a touch screen the text follows the system's size rather than a size the app picks.
+- An item moves to another project from its panel (and its right-click menu), with its subtasks.
+
+**Left for later:** trying the keyboard on macOS; renaming, recolouring and deleting labels; emptying the Trash for good; giving `sync-e2e` a space of its own, since for now it leaves test items in the development space; and the app's own icons, for Android's launch screen.
+
+**ADRs:** [0004](../adrs/0004-derive-the-common-columns-from-each-rows-changes.md) (the common columns, worked out from each row's changes).
