@@ -1,4 +1,4 @@
-import { AccountClient, DeviceStore, type Space, type User } from "@regroup/core";
+import { AccountClient, DeviceStore, type Invite, type Space, type User } from "@regroup/core";
 import { HTTP_BASE } from "./server";
 import { keychain } from "./session-token";
 import { deleteAllDatabases, tauriSql } from "./sql";
@@ -87,4 +87,25 @@ export async function signOut(): Promise<void> {
 export async function switchSpace(spaceId: string): Promise<void> {
   await (await openDevice()).chooseSpace(spaceId);
   location.reload();
+}
+
+/** A new invite code to the space on screen. */
+export async function inviteToSpace(spaceId: string): Promise<Invite> {
+  return accounts.invite(await signedInToken(), spaceId);
+}
+
+/** Joins the space an invite code is for, and starts the app again in it. */
+export async function joinSpace(code: string): Promise<void> {
+  const token = await signedInToken();
+  const space = await accounts.redeem(token, code);
+  const store = await openDevice();
+  await store.setSpaces(await accounts.spaces(token));
+  await store.chooseSpace(space.id);
+  location.reload();
+}
+
+async function signedInToken(): Promise<string> {
+  const token = await keychain.get();
+  if (!token) throw new Error("not signed in");
+  return token;
 }

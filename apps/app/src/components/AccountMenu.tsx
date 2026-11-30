@@ -1,5 +1,5 @@
 import type { Space } from "@regroup/core";
-import { Check, ChevronsUpDown, LogOut } from "lucide-react";
+import { Check, ChevronsUpDown, LogIn, LogOut, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -12,9 +12,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { SpaceInvites } from "@/components/SpaceInvites";
 import { signOut, switchSpace } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
-import { onCommand } from "@/lib/commands";
+import { onCommand, runCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 export type Account = { email: string; space: Space; spaces: readonly Space[] };
@@ -58,6 +59,14 @@ export function AccountMenu({ account }: { account: Account }) {
                 {space.id === account.space.id && <Check />}
               </DropdownMenuItem>
             ))}
+            <DropdownMenuItem onSelect={() => runCommand("invite")}>
+              <UserPlus />
+              Invite to {account.space.name}…
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => runCommand("join-space")}>
+              <LogIn />
+              Join a space…
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="truncate text-muted-foreground">{account.email}</DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => setAsking(true)}>
@@ -68,6 +77,7 @@ export function AccountMenu({ account }: { account: Account }) {
         </DropdownMenu>
       </SidebarMenuItem>
 
+      <SpaceInvites space={account.space} />
       <Dialog open={asking} onOpenChange={(open) => !signingOut && setAsking(open)}>
         <DialogContent showCloseButton={false} className="max-w-sm">
           <DialogTitle>Sign out?</DialogTitle>

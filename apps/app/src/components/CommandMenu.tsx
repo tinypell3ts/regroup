@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ArrowRightLeft, Inbox, LogOut, Plus, Scan, SquarePen, Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRightLeft, Inbox, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
@@ -78,6 +78,14 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
               <CommandItem onSelect={() => run("new-project")}>
                 <Plus />
                 New project
+              </CommandItem>
+              <CommandItem onSelect={() => run("invite")}>
+                <UserPlus />
+                Invite to {account.space.name}…
+              </CommandItem>
+              <CommandItem onSelect={() => run("join-space")}>
+                <LogIn />
+                Join a space…
               </CommandItem>
               <CommandItem onSelect={() => run("sign-out")}>
                 <LogOut />
