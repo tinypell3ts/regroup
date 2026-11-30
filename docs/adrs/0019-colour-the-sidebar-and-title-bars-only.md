@@ -1,6 +1,6 @@
 # 0019. Colour the sidebar and title bars only
 
-- **Status:** Accepted
+- **Status:** Superseded by [0020](0020-tint-the-page-with-the-themes-colour.md)
 - **Date:** 2026-11-30
 - **Supersedes:** [0018](0018-theme-each-device-from-two-colours.md)
 
