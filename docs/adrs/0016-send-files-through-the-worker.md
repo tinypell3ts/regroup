@@ -1,6 +1,6 @@
 # 0016. Send files through the Worker
 
-- **Status:** Accepted
+- **Status:** Superseded by [0017](0017-stream-files-through-the-worker-and-let-r2-check-them.md)
 - **Date:** 2026-11-30
 
 ## Context
