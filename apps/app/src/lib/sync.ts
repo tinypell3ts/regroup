@@ -1,5 +1,5 @@
 import { SyncClient, type SyncStatus } from "@tiny-planner/core";
-import { DEV_SPACE_ID, openStore } from "./store";
+import { DEV_SPACE_ID, openStore, storeChanged } from "./store";
 
 // On Android, `adb reverse tcp:8787 tcp:8787` makes the phone's own
 // 127.0.0.1:8787 reach this computer. Android 17 blocks apps from other
@@ -8,18 +8,11 @@ import { DEV_SPACE_ID, openStore } from "./store";
 const base = import.meta.env.VITE_SYNC_URL ?? "ws://127.0.0.1:8787";
 
 const statusListeners = new Set<(status: SyncStatus) => void>();
-const changeListeners = new Set<() => void>();
 
 /** Calls `listener` whenever the sync status changes; returns a function that stops it. */
 export function onSyncStatus(listener: (status: SyncStatus) => void): () => void {
   statusListeners.add(listener);
   return () => statusListeners.delete(listener);
-}
-
-/** Calls `listener` whenever another device's changes have been applied. */
-export function onRemoteChanges(listener: () => void): () => void {
-  changeListeners.add(listener);
-  return () => changeListeners.delete(listener);
 }
 
 let starting: Promise<SyncClient> | undefined;
@@ -34,8 +27,12 @@ export function startSync(): Promise<SyncClient> {
     const client = new SyncClient(store, {
       url: `${base}/spaces/${DEV_SPACE_ID}/sync`,
       token,
-      onStatus: (status) => statusListeners.forEach((listener) => listener(status)),
-      onRemoteChanges: () => changeListeners.forEach((listener) => listener()),
+      onStatus: (status) => {
+        statusListeners.forEach((listener) => listener(status));
+        // Acknowledgements empty the outbox.
+        storeChanged();
+      },
+      onRemoteChanges: storeChanged,
       onError: (error) => console.error("sync:", error),
     });
     const wake = () => client.wake();

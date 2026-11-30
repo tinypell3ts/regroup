@@ -14,3 +14,16 @@ export function openStore(): Promise<LocalStore> {
   opening ??= LocalStore.open(tauriSql, { spaceId: DEV_SPACE_ID, userId: DEV_USER_ID });
   return opening;
 }
+
+const changeListeners = new Set<() => void>();
+
+/** Calls `listener` whenever the store's data may have changed; returns a function that stops it. */
+export function onStoreChanged(listener: () => void): () => void {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
+/** Tells every live query to read the store again. */
+export function storeChanged(): void {
+  changeListeners.forEach((listener) => listener());
+}
