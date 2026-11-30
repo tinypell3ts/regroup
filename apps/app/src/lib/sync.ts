@@ -1,6 +1,6 @@
 import { SyncClient, type SyncOptions, type SyncStatus } from "@regroup/core";
 import { useEffect, useState } from "react";
-import { sendWaitingFiles } from "./files";
+import { fetchPreviews, sendWaitingFiles } from "./files";
 import { SYNC_BASE } from "./server";
 import { keychain } from "./session-token";
 import { currentSpaceId, openStore, storeChanged } from "./store";
@@ -29,10 +29,13 @@ function connect(spaceId: string, hooks: Pick<SyncOptions, "onStatus" | "onRemot
         url: `${SYNC_BASE}/spaces/${spaceId}/sync`,
         token,
         ...hooks,
-        // Whenever it's caught up with the server, files added offline go too.
+        // Whenever it's caught up with the server, files added offline
+        // go too, and previews of photos added elsewhere come.
         onStatus: (status) => {
           hooks.onStatus?.(status);
-          if (status === "synced") sendWaitingFiles(spaceId);
+          if (status !== "synced") return;
+          sendWaitingFiles(spaceId);
+          fetchPreviews(spaceId);
         },
         onError: (error) => console.error(`sync ${spaceId}:`, error),
       });
