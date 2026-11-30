@@ -1,7 +1,7 @@
 # Phase 03. Accounts, spaces and deploying
 
-- **Status:** Agreed
-- **Started:** —
+- **Status:** In progress
+- **Started:** 2026-11-30
 - **Finished:** —
 
 ## Goal
@@ -14,7 +14,7 @@ It comes now because the app is worth using (phase 02), but only on one person's
 
 **In**, in the order it's built:
 
-1. **Accounts on the Worker:** Better Auth with D1, email and password. Signing up, signing in and signing out. Sessions last 90 days and are renewed whenever the device syncs. The app sends its session token as a bearer token (and as the WebSocket subprotocol it already uses), not a cookie, since the app isn't served from the Worker's address.
+1. **Accounts on the Worker:** our own, in D1, with email and password ([ADR-0005](../adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md), decided 2026-11-30: the free plan's 10ms of CPU per request is too little to hash a password on the Worker, so the device stretches it first). Signing up, signing in and signing out. Sessions last 90 days and are renewed whenever they're used. The app sends its session token as a bearer token (and as the WebSocket subprotocol it already uses), not a cookie, since the app isn't served from the Worker's address.
 2. **Keeping the token safe on the device:** in the operating system's keychain (macOS Keychain, Android Keystore, Windows Credential Manager when Windows comes), never in SQLite or the web view's storage.
 3. **Spaces, members and invites** in D1: signing up makes your first space; a member makes an invite code (or link) that someone else signs in and redeems to join; a user can be in several spaces. The Worker checks on every connection that the user is a member of the space, and each Durable Object knows which space it is rather than reading a development setting.
 4. **Several spaces on one device:** one SQLite database per space, so each has its own data, clock and place in the server's log (an ADR). The sidebar shows which space you're in and switches between them.
@@ -52,7 +52,7 @@ It comes now because the app is worth using (phase 02), but only on one person's
 - **You need a Cloudflare account**, and to sign Wrangler in to it (`bunx wrangler login`, which opens a browser): an account is yours to create, and I can't sign in for you.
 - **The development space's data** (decided 2026-11-30): it isn't copied. Your first real space starts empty, and the development space stays on the local Worker for testing.
 - **The keychain on Android** is the part most likely to need native code: if no Tauri plugin covers the Android Keystore well, a small Kotlin plugin will.
-- **Better Auth on Workers with D1** is documented, but its bearer-token mode alongside our WebSocket subprotocol needs proving early.
+- **Hashing passwords on the Worker** doesn't fit the free plan's 10ms of CPU (decided 2026-11-30, [ADR-0005](../adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md)): the device stretches the password with PBKDF2, and the Worker runs its own accounts rather than Better Auth.
 - **The development space's Durable Object** knows its space from a setting today; each space's object has to learn its own id, and the deployed Worker starts with no data at all.
 
 ## Outcome

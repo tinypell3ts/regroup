@@ -55,7 +55,6 @@ flowchart TB
     end
     syncer <-->|WebSocket while online| worker
     files <-->|HTTPS, signed URLs| r2
-    worker -->|password reset| resend[[Resend]]
 ```
 
 - **The UI only ever reads and writes the local SQLite.** It never waits on the network.
@@ -71,15 +70,19 @@ flowchart TB
 | Documents | TipTap with its Collaboration extension (Yjs) |
 | Timeline | Kibo UI Gantt (shadcn-style, code lives in the repo), plus our own SVG dependency arrows |
 | Server | Cloudflare Worker, D1, one Durable Object per space, R2 |
-| Accounts | Better Auth on the Worker, users stored in D1, email and password |
-| Email | Resend (password reset only) |
+| Accounts | Our own on the Worker, in D1: email and password, stretched on the device ([ADR-0005](adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md)) |
+| Email | None yet: password reset and codes by email come later |
 | Distribution | Unsigned installers and APK, Tauri's updater with GitHub Releases |
 
 If Tauri on Android falls short in the spike, the fallback is Electron on desktop and Capacitor on Android, with the same React code.
 
 ## Accounts and spaces
 
-- **One account per person**, with email and password (Better Auth, in D1). Password reset by email through Resend.
+- **One account per person**, with email and password, kept in D1 by our own code on the Worker ([ADR-0005](adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md)). There's no password reset yet: a forgotten password is reset by hand from the Cloudflare dashboard.
+- **The password never leaves the device.** Hashing a password properly takes far more than the 10ms of CPU the Workers free plan allows a request, so the device does the slow part: PBKDF2-SHA256, 600,000 rounds, salted with `regroup:` and the email (trimmed and lowercased), to a 32-byte key (`packages/core/src/auth.ts`). The Worker keeps only an HMAC-SHA256 of that key under a secret of its own (`AUTH_PEPPER`), which takes microseconds, and compares in constant time.
+- **A session** is a random 32-byte token, handed to the device once and kept in D1 only as its SHA-256 hash. It lasts 90 days from when it was last used, renewed at most once a day. Signing out deletes it.
+- **Guessing is limited:** after 10 wrong passwords for an email within 15 minutes, signing in to it is refused until the 15 minutes are up. A wrong email and a wrong password get the same answer.
+- **The endpoints** take and give JSON, checked with Zod (`packages/core/src/auth.ts`): `POST /auth/sign-up` and `POST /auth/sign-in` (`{ email, key }`, the key as base64) answer `{ token, user }`; `GET /auth/session` and `POST /auth/sign-out` take the token as `Authorization: Bearer`. They answer the app's own origins for CORS.
 - A **space** is a group of projects shared by its members. A user can be in several spaces (for example "Us" and "Me"). Every project belongs to exactly one space, and **every member of a space can see and edit everything in it**. There are no per-project permissions.
 - You join a space with an **invite code or link** from an existing member.
 - **Signing in happens once, online.** The device keeps a long-lived session token in the operating system's keychain, renewed on every sync. Offline, the app doesn't check auth at all. If a token expires after a long time offline, you sign in again; nothing local is lost.
@@ -91,7 +94,9 @@ Every synced table also has a synced `deleted_at`, and `created_at`, `created_by
 
 ```
 -- D1 (server only)
-user, session, account, verification   -- Better Auth's tables
+user           id, email, key_hash, created_at
+session        token_hash, user_id, created_at, expires_at, renewed_at
+sign_in_failure  email, failures, first_at          -- for limiting guesses
 space          id, name
 member         space_id, user_id, display_name, joined_at
 invite         code, space_id, created_by, expires_at, used_by
@@ -292,7 +297,6 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 | Durable Objects (SQLite) | 5GB total, 1GB per object; WebSocket messages count as 1/20 of a request | One per space |
 | D1 | 5GB | Users, sessions, spaces |
 | R2 | 10GB stored, downloads free | Files |
-| Resend | Free tier | Password reset email |
 
 None of these pause when idle. R2 bills anything over its free limit rather than blocking it, so its usage is watched.
 
@@ -306,7 +310,7 @@ Planned:
 regroup/
   apps/
     app/        Tauri + React: the app on all three platforms
-    worker/     Cloudflare Worker, Durable Object, Better Auth
+    worker/     Cloudflare Worker, Durable Object, accounts
   packages/
     core/       the clock, the change format, merging, scheduling (pure TypeScript, tested)
   docs/
