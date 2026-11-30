@@ -45,7 +45,7 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 - [x] A task has a description, written and synced like a note's words.
 - [x] A task can be linked to notes and to whole sections, showing a section's notes as they are now (including ones added later); a note shows its tasks; a note can be made into a task.
 - [ ] A deleted note goes to the Bin and comes back with its words.
-- [ ] Search finds notes by their titles.
+- [x] Search finds notes by their titles.
 - [x] Fetching link previews stays well inside the free plan's limits, and only signed-in members can use it.
 
 ## Risks and open questions

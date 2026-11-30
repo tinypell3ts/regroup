@@ -2,14 +2,17 @@ import type { Project } from "@regroup/core";
 import { ArrowRightLeft, ChartGantt, Inbox, LayoutList, ListTodo, NotebookPen, StickyNote, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
+import { ItemStatusIcon } from "@/components/ItemStatus";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { switchSpace } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
 import { onCommand, runCommand, type Command as AppCommand } from "@/lib/commands";
+import { noteName } from "@/lib/note-names";
 import { isMacOS } from "@/lib/platform";
-import type { View } from "@/lib/view";
+import { useStoreQuery } from "@/lib/use-store-query";
+import type { Opened, View } from "@/lib/view";
 import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 
 type Props = {
@@ -17,15 +20,22 @@ type Props = {
   /** A note is open in the panel, so it can be made a task. */
   noteOpen: boolean;
   onSelect: (view: View) => void;
+  /** Opens a task or note found by searching, in its project. */
+  onFind: (found: Opened, projectId: string | null) => void;
   account: Account;
 };
 
 const mod = isMacOS ? "⌘" : "Ctrl+";
 
-// ⌘K (Ctrl+K elsewhere), from anywhere: go to a project, No project or
-// the Trash, or make an item or a project.
-export function CommandMenu({ projects, onSelect, account, noteOpen }: Props) {
+// ⌘K (Ctrl+K elsewhere), from anywhere: go to a project, the Inbox or
+// the Bin, find a task or note by its title, or do something.
+export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: Props) {
   const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  // Each time it opens, it starts empty.
+  useEffect(() => {
+    if (open) setSearch("");
+  }, [open]);
   // What to do once the menu has closed. It runs in place of focus going
   // back to where it was, so a field it opens keeps its focus.
   const then = useRef<() => void>(undefined);
@@ -66,9 +76,9 @@ export function CommandMenu({ projects, onSelect, account, noteOpen }: Props) {
         }}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <DialogDescription className="sr-only">Find a project, or what you want to do</DialogDescription>
+        <DialogDescription className="sr-only">Find a project, task or note, or what you want to do</DialogDescription>
         <Command>
-          <CommandInput placeholder="Find a project, or what you want to do" />
+          <CommandInput placeholder="Find a project, task or note, or what to do" value={search} onValueChange={setSearch} />
           <CommandList>
             <CommandEmpty>Nothing matches.</CommandEmpty>
             <CommandGroup heading="Do">
@@ -155,6 +165,8 @@ export function CommandMenu({ projects, onSelect, account, noteOpen }: Props) {
                   ))}
               </CommandGroup>
             )}
+            {/* Only once something's typed, so the menu starts short. */}
+            {search.trim() !== "" && <Found projects={projects} onFind={(found, projectId) => choose(() => onFind(found, projectId))} />}
             <CommandGroup heading="Go to">
               {projects.map((project) => (
                 <CommandItem key={project.id} value={`${project.title ?? ""} ${project.id}`} onSelect={() => go({ kind: "project", id: project.id })}>
@@ -179,5 +191,43 @@ export function CommandMenu({ projects, onSelect, account, noteOpen }: Props) {
         </Command>
       </DialogContent>
     </Dialog>
+  );
+}
+
+type FoundProps = { projects: readonly Project[]; onFind: (found: Opened, projectId: string | null) => void };
+
+// Every task and note, by title, with where it is: what the menu filters
+// as you type. Read only while searching.
+function Found({ projects, onFind }: FoundProps) {
+  const found = useStoreQuery(async (store) => {
+    const [items, notes] = await Promise.all([store.items(), store.allNotes()]);
+    return { items, notes };
+  }, []);
+  if (!found) return null;
+  const placeOf = (projectId: string | null) => (projectId === null ? "Inbox" : projects.find((p) => p.id === projectId)?.title || "Untitled project");
+  // A task in a deleted project is out of sight, so it isn't found either.
+  const shown = new Set(projects.map((p) => p.id));
+  const items = found.items.filter((item) => item.projectId === null || shown.has(item.projectId));
+  return (
+    <>
+      <CommandGroup heading="Tasks">
+        {items.map((item) => (
+          <CommandItem key={item.id} value={`${item.title ?? ""} ${placeOf(item.projectId)} ${item.id}`} onSelect={() => onFind({ kind: "item", id: item.id }, item.projectId)}>
+            <ItemStatusIcon status={item.status} />
+            <span className="min-w-0 flex-1 truncate">{item.title || "Untitled"}</span>
+            <span className="shrink-0 truncate text-xs text-muted-foreground">{placeOf(item.projectId)}</span>
+          </CommandItem>
+        ))}
+      </CommandGroup>
+      <CommandGroup heading="Notes">
+        {found.notes.map((note) => (
+          <CommandItem key={note.id} value={`${noteName(note) ?? ""} ${placeOf(note.projectId)} ${note.id}`} onSelect={() => onFind({ kind: "note", id: note.id }, note.projectId)}>
+            <StickyNote />
+            <span className="min-w-0 flex-1 truncate">{noteName(note) ?? "Untitled"}</span>
+            <span className="shrink-0 truncate text-xs text-muted-foreground">{placeOf(note.projectId)}</span>
+          </CommandItem>
+        ))}
+      </CommandGroup>
+    </>
   );
 }

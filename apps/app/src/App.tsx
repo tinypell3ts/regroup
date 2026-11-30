@@ -119,7 +119,17 @@ export function App({ account }: { account: Account }) {
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar projects={projects} view={view} onSelect={select} account={account} />
-        <CommandMenu projects={projects} onSelect={select} account={account} noteOpen={opened?.kind === "note"} />
+        <CommandMenu
+          projects={projects}
+          onSelect={select}
+          onFind={(found, projectId) => {
+            setPicked(projectId === null ? { kind: "no-project" } : { kind: "project", id: projectId });
+            setOpened(found);
+            if (found.kind === "note") showNotes();
+          }}
+          account={account}
+          noteOpen={opened?.kind === "note"}
+        />
         <SaveToRegroup
           projects={projects}
           onSaved={(projectId) => {

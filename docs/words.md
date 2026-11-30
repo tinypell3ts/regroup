@@ -16,7 +16,7 @@ British English throughout: colour, bin, organise.
 | **Inbox** | no project (`project_id` null) | Where tasks and notes without a project go |
 | **Bin** | Trash (soft-deleted rows) | Deleted things, which can be restored |
 | **Label** | label | |
-| **Note** | note: a card of words, a link and (later) files; everything kept that isn't a task ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)) | New note, Delete note; "Write something…" |
+| **Note** | note: a card of words, a link and (later) files; everything kept that isn't a task ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)) | New note, Delete note, Find a note; "Write something…" |
 | **Tasks**, **Notes** | a project's two tabs (and the Inbox's) | Show tasks, Show notes |
 | **Section** | `note_section`: a group of a project's notes, such as Cake or Planning permission ([ADR-0011](adrs/0011-sort-notes-into-sections.md)) | New section, Delete section, Move up, Move down |
 | **Unsorted** | notes in no section (`section_id` null) | "New notes land here."; an empty section: "Drag notes here." |
@@ -66,6 +66,6 @@ British English throughout: colour, bin, organise.
 | **Invite code** | an invite |
 | **Up to date**, **Saving…**, **Connecting…**, **Offline: saved on this device** | sync status synced, syncing, connecting, offline |
 | **Saved online** / **not saved online yet** | acknowledged by the server / waiting in the outbox |
-| **Search** | the command menu |
+| **Search** | the command menu: finds projects, tasks and notes by title |
 | "Can't connect right now. Check your internet and try again." | the server couldn't be reached |
 | "You've been signed out" | the session ended or expired |
