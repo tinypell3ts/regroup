@@ -55,23 +55,9 @@ async function withinLimit(request: Request, env: Env, path: string): Promise<bo
   return success;
 }
 
-/**
- * Whether a token may sync a space: a live session whose user is a member.
- * Until the app signs in, the development token also reaches the one
- * development space, and nothing else, wherever DEV_TOKEN is set.
- */
+/** Whether a token may sync a space: a live session whose user is a member. */
 async function mayConnect(env: Env, spaceId: string, token: string): Promise<"ok" | "signed_out" | "not_member"> {
-  if (spaceId === env.DEV_SPACE_ID && tokenMatches(token, env.DEV_TOKEN)) return "ok";
   const session = await findSession(env, token, Date.now());
   if (session === undefined || session === "expired") return "signed_out";
   return (await isMember(env, spaceId, session.user.id)) ? "ok" : "not_member";
-}
-
-// Compared in constant time, so the time taken doesn't reveal how much of
-// a guess was right.
-function tokenMatches(given: string | undefined, expected: string | undefined): boolean {
-  if (!given || !expected) return false;
-  const a = new TextEncoder().encode(given);
-  const b = new TextEncoder().encode(expected);
-  return a.byteLength === b.byteLength && crypto.subtle.timingSafeEqual(a, b);
 }
