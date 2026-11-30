@@ -75,3 +75,4 @@ export {
   normalizeInviteCode,
   type InviteTimes,
 } from "./spaces";
+export { DEVICE_MIGRATIONS, DeviceStore } from "./device";
