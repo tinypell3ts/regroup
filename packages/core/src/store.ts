@@ -306,6 +306,21 @@ export class LocalStore {
     return rows.map((row) => Item.parse(row));
   }
 
+  /** One item, unless it doesn't exist or is deleted. */
+  async item(id: string): Promise<Item | undefined> {
+    const [row] = await this.sql.select(`SELECT ${ITEM_COLUMNS} FROM item WHERE id = ? AND deleted_at IS NULL`, [id]);
+    return row ? Item.parse(row) : undefined;
+  }
+
+  /** For each item with subtasks: how many there are, and how many are finished (done or cancelled). */
+  async subtaskCounts(): Promise<Map<string, { done: number; total: number }>> {
+    const rows = await this.sql.select(
+      `SELECT parent_item_id AS parent, COUNT(*) AS total, SUM(status IN ('done', 'cancelled')) AS done
+       FROM item WHERE deleted_at IS NULL AND parent_item_id IS NOT NULL GROUP BY parent_item_id`,
+    );
+    return new Map(rows.map((row) => [String(row["parent"]), { done: Number(row["done"] ?? 0), total: Number(row["total"]) }]));
+  }
+
   /** An item's subtasks, in their order. */
   async subtasks(parentId: string): Promise<Item[]> {
     const rows = await this.sql.select(`SELECT ${ITEM_COLUMNS} FROM item WHERE deleted_at IS NULL AND parent_item_id = ? ${BY_SORT_KEY}`, [

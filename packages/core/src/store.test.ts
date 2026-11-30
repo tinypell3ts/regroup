@@ -315,6 +315,20 @@ describe("projects, items and labels", () => {
     expect(await store.subtasks(first)).toMatchObject([{ title: "A subtask", parentItemId: first, projectId: project }]);
   });
 
+  test("reads one item, and counts each item's subtasks and how many are finished", async () => {
+    const { store } = await device();
+    const item = await store.create("item", { title: "Get quotes", status: "todo" });
+    await store.createSubtask(item, { title: "Call builder A", status: "done" });
+    await store.createSubtask(item, { title: "Call builder B", status: "cancelled" });
+    const open = await store.createSubtask(item, { title: "Call builder C", status: "todo" });
+    const gone = await store.createSubtask(item, { title: "Deleted", status: "done" });
+    await store.edit("item", gone, { deleted_at: "2026-11-29T10:00:00.000Z" });
+    expect(await store.item(item)).toMatchObject({ title: "Get quotes", status: "todo", parentItemId: null });
+    expect(await store.item(open)).toMatchObject({ parentItemId: item });
+    expect(await store.item(gone)).toBeUndefined();
+    expect(await store.subtaskCounts()).toEqual(new Map([[item, { done: 2, total: 3 }]]));
+  });
+
   test("a subtask can't have subtasks", async () => {
     const { store } = await device();
     const item = await store.create("item", { title: "Get quotes" });
