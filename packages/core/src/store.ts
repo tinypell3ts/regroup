@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fromBase64, toBase64 } from "./bytes";
 import { Change, SCHEMA_VERSION, type FieldValue } from "./change";
+import { StoredDate } from "./dates";
 import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
 import { placeAt } from "./sortkey";
@@ -26,8 +27,8 @@ export interface Sql {
 // newer schema, say) is skipped, and nothing outside this list is ever
 // put into SQL as a name.
 export const SYNCED_FIELDS = {
-  project: ["title", "status", "sort_key", "deleted_at"],
-  item: ["title", "status", "deleted_at", "project_id", "parent_item_id", "priority", "sort_key"],
+  project: ["title", "status", "sort_key", "deleted_at", "start_date", "target_date"],
+  item: ["title", "status", "deleted_at", "project_id", "parent_item_id", "priority", "sort_key", "start_date", "due_date", "is_milestone"],
   label: ["name", "color", "deleted_at"],
   // An item's labels: one row per item and label. Two devices adding the
   // same label offline make two rows, which read as one.
@@ -75,6 +76,15 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE item_label (id TEXT PRIMARY KEY, item_id TEXT, label_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
     `CREATE INDEX item_label_by_item ON item_label (item_id, label_id)`,
   ],
+  // Schema version 2: dates, as YYYY-MM-DD text, and milestones (a single
+  // day, its due date).
+  [
+    `ALTER TABLE item ADD COLUMN start_date TEXT`,
+    `ALTER TABLE item ADD COLUMN due_date TEXT`,
+    `ALTER TABLE item ADD COLUMN is_milestone INTEGER`,
+    `ALTER TABLE project ADD COLUMN start_date TEXT`,
+    `ALTER TABLE project ADD COLUMN target_date TEXT`,
+  ],
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
@@ -89,8 +99,22 @@ export const PRIORITIES = { none: 0, urgent: 1, high: 2, medium: 3, low: 4 } as 
 
 const text = z.string().nullable();
 
+// Booleans are stored as 1 and 0 (SQLite has no booleans).
+const flag = z.unknown().transform((value) => value === 1 || value === true);
+
 export const Item = z
-  .object({ id: z.string(), title: text, status: text, project_id: text, parent_item_id: text, priority: z.number().nullable(), sort_key: text })
+  .object({
+    id: z.string(),
+    title: text,
+    status: text,
+    project_id: text,
+    parent_item_id: text,
+    priority: z.number().nullable(),
+    sort_key: text,
+    start_date: StoredDate,
+    due_date: StoredDate,
+    is_milestone: flag,
+  })
   .transform((r) => ({
     id: r.id,
     title: r.title,
@@ -99,12 +123,16 @@ export const Item = z
     parentItemId: r.parent_item_id,
     priority: r.priority,
     sortKey: r.sort_key,
+    startDate: r.start_date,
+    dueDate: r.due_date,
+    /** A single day: its due date. */
+    isMilestone: r.is_milestone,
   }));
 export type Item = z.output<typeof Item>;
 
 export const Project = z
-  .object({ id: z.string(), title: text, status: text, sort_key: text })
-  .transform((r) => ({ id: r.id, title: r.title, status: r.status, sortKey: r.sort_key }));
+  .object({ id: z.string(), title: text, status: text, sort_key: text, start_date: StoredDate, target_date: StoredDate })
+  .transform((r) => ({ id: r.id, title: r.title, status: r.status, sortKey: r.sort_key, startDate: r.start_date, targetDate: r.target_date }));
 export type Project = z.output<typeof Project>;
 
 export const Label = z.object({ id: z.string(), name: text, color: text });
@@ -127,7 +155,7 @@ export const Trashed = z
   }));
 export type Trashed = z.output<typeof Trashed>;
 
-const ITEM_COLUMNS = "id, title, status, project_id, parent_item_id, priority, sort_key";
+const ITEM_COLUMNS = "id, title, status, project_id, parent_item_id, priority, sort_key, start_date, due_date, is_milestone";
 // The order rows show in: by sort key, then id, with rows without a key last (as compareBySortKey).
 const BY_SORT_KEY = "ORDER BY sort_key IS NULL, sort_key, id";
 
@@ -411,7 +439,7 @@ export class LocalStore {
   }
 
   async projects(): Promise<Project[]> {
-    const rows = await this.sql.select(`SELECT id, title, status, sort_key FROM project WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
+    const rows = await this.sql.select(`SELECT id, title, status, sort_key, start_date, target_date FROM project WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
     return rows.map((row) => Project.parse(row));
   }
 

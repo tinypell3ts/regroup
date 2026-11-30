@@ -479,3 +479,35 @@ describe("size limits", () => {
     expect((await store.outbox()).length).toBe(1);
   });
 });
+
+describe("dates", () => {
+  test("an item's dates and milestone, and a project's dates, are kept and sync", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const project = await a.store.create("project", { title: "Move house", start_date: "2027-03-01", target_date: "2027-04-30" });
+    const item = await a.store.create("item", { title: "Exchange contracts", project_id: project, due_date: "2027-03-20", is_milestone: true });
+    const other = await a.store.create("item", { title: "Pack", project_id: project, start_date: "2027-03-10", due_date: "2027-03-25" });
+    await deliver(a.store, b.store);
+    for (const store of [a.store, b.store]) {
+      expect(await store.item(item)).toMatchObject({ dueDate: "2027-03-20", startDate: null, isMilestone: true });
+      expect(await store.item(other)).toMatchObject({ startDate: "2027-03-10", dueDate: "2027-03-25", isMilestone: false });
+      expect((await store.projects())[0]).toMatchObject({ startDate: "2027-03-01", targetDate: "2027-04-30" });
+    }
+  });
+
+  test("clearing a date syncs as no date", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const item = await a.store.create("item", { title: "Pack", due_date: "2027-03-25" });
+    await deliver(a.store, b.store);
+    await a.store.edit("item", item, { due_date: null, is_milestone: false });
+    await deliver(a.store, b.store);
+    expect(await b.store.item(item)).toMatchObject({ dueDate: null, isMilestone: false });
+  });
+
+  test("a stored value that isn't a real day reads as no date", async () => {
+    const { store } = await device();
+    const item = await store.create("item", { title: "Pack", due_date: "2027-02-30" });
+    expect((await store.item(item))?.dueDate).toBeNull();
+  });
+});

@@ -31,6 +31,7 @@ const cases: [string, Partial<Change>, Partial<JudgeContext>, Verdict][] = [
   ["a change claiming another user", { userId: "user_2" }, {}, { kind: "refuse", reason: "wrong_user" }],
   ["a duplicate claiming another user", { userId: "user_2" }, { alreadyLogged: true }, { kind: "refuse", reason: "wrong_user" }],
   ["an older schema version", { schemaVersion: 0 }, {}, { kind: "refuse", reason: "schema_too_old" }],
+  ["a change from a device a version behind", { schemaVersion: SCHEMA_VERSION - 1 }, {}, { kind: "accept", wins: true }],
   ["a newer schema version", { schemaVersion: SCHEMA_VERSION + 1 }, {}, { kind: "refuse", reason: "schema_too_new" }],
   ["a clock just inside the limit", { hlc: stamp(now + MAX_DRIFT_MS) }, {}, { kind: "accept", wins: true }],
   ["a clock past the limit", { hlc: stamp(now + MAX_DRIFT_MS + 1) }, {}, { kind: "refuse", reason: "clock_ahead" }],
