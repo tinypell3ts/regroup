@@ -749,3 +749,86 @@ describe("notes and sections", () => {
     expect(await store.note(note)).toBeUndefined();
   });
 });
+
+describe("notes and tasks", () => {
+  async function weddingWith(device_: Awaited<ReturnType<typeof device>>) {
+    const project = await device_.store.create("project", { title: "Wedding" });
+    const note = await device_.store.create("note", { title: "The barn venue", project_id: project });
+    const task = await device_.store.create("item", { title: "Book the venue", project_id: project, status: "todo", sort_key: "a" });
+    return { project, note, task };
+  }
+
+  test("a note linked to a task: each shows the other, on both devices", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const { note, task } = await weddingWith(a);
+    await a.store.linkNote(note, task);
+    await a.store.linkNote(note, task);
+    await deliver(a.store, b.store);
+    for (const store of [a.store, b.store]) {
+      expect((await store.noteTasks(note)).map((t) => t.id)).toEqual([task]);
+      expect((await store.taskNotes(task)).map((n) => n.id)).toEqual([note]);
+    }
+  });
+
+  test("unlinking removes the link however many devices made it", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const { note, task } = await weddingWith(a);
+    await deliver(a.store, b.store);
+    await a.store.linkNote(note, task);
+    await b.store.linkNote(note, task);
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    await a.store.unlinkNote(note, task);
+    await deliver(a.store, b.store);
+    expect(await b.store.noteTasks(note)).toEqual([]);
+  });
+
+  test("a deleted task drops out of a note's tasks, and a deleted note out of a task's notes", async () => {
+    const { store } = await device();
+    const { note, task } = await weddingWith({ store } as Awaited<ReturnType<typeof device>>);
+    await store.linkNote(note, task);
+    await store.remove("item", task);
+    expect(await store.noteTasks(note)).toEqual([]);
+    await store.restore("item", task);
+    await store.remove("note", note);
+    expect(await store.taskNotes(task)).toEqual([]);
+  });
+
+  test("making a task from a note puts it to do, at the end of the project, linked", async () => {
+    const d = await device();
+    const { project, note, task } = await weddingWith(d);
+    const made = await d.store.makeTask(note);
+    expect(await d.store.item(made)).toMatchObject({ title: "The barn venue", status: "todo", projectId: project });
+    expect((await d.store.projectItems(project)).map((i) => i.id)).toEqual([task, made]);
+    expect((await d.store.noteTasks(note)).map((t) => t.id)).toEqual([made]);
+  });
+
+  test("a note with only a link makes a task named after the link", async () => {
+    const { store } = await device();
+    const note = await store.create("note", { link_url: "https://example.com", link_title: "Lakeside Hall" });
+    const made = await store.makeTask(note);
+    expect(await store.item(made)).toMatchObject({ title: "Lakeside Hall", projectId: null });
+  });
+
+  test("a deleted note is in the Bin, with its project, until restored", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    const note = await store.create("note", { title: "Cake ideas", project_id: project });
+    await store.remove("note", note);
+    expect(await store.trash()).toEqual([expect.objectContaining({ kind: "note", id: note, title: "Cake ideas", projectTitle: "Wedding" })]);
+    await store.restore("note", note);
+    expect(await store.trash()).toEqual([]);
+    expect(await store.note(note)).toMatchObject({ title: "Cake ideas" });
+  });
+
+  test("a note inside a deleted project shows only as the project, in the Bin", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    const note = await store.create("note", { title: "Cake ideas", project_id: project });
+    await store.remove("note", note);
+    await store.remove("project", project);
+    expect((await store.trash()).map((t) => t.kind)).toEqual(["project"]);
+  });
+});

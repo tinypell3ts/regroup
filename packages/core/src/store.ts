@@ -230,7 +230,7 @@ export type Label = z.infer<typeof Label>;
 // inside something deleted already (its project, or its parent), so each
 // thing shows once and restoring it brings back what's inside.
 export const Trashed = z
-  .object({ kind: z.enum(["project", "item"]), id: z.string(), title: text, deleted_at: z.string(), project_title: text, parent_title: text })
+  .object({ kind: z.enum(["project", "item", "note"]), id: z.string(), title: text, deleted_at: z.string(), project_title: text, parent_title: text })
   .transform((r) => ({
     kind: r.kind,
     id: r.id,
@@ -443,12 +443,12 @@ export class LocalStore {
    * from the Trash. A project's items, and an item's subtasks, are hidden
    * with it without being deleted themselves, so they come back with it.
    */
-  async remove(table: "project" | "item", id: string): Promise<void> {
+  async remove(table: "project" | "item" | "note", id: string): Promise<void> {
     await this.edit(table, id, { deleted_at: new Date(this.now()).toISOString() });
   }
 
   /** Brings a deleted row back. */
-  async restore(table: "project" | "item", id: string): Promise<void> {
+  async restore(table: "project" | "item" | "note", id: string): Promise<void> {
     await this.edit(table, id, { deleted_at: null });
   }
 
@@ -463,6 +463,11 @@ export class LocalStore {
          LEFT JOIN project ON project.id = item.project_id
          LEFT JOIN item AS parent ON parent.id = item.parent_item_id
          WHERE item.deleted_at IS NOT NULL AND project.deleted_at IS NULL AND parent.deleted_at IS NULL
+       UNION ALL
+       SELECT 'note', note.id, note.title, note.deleted_at, project.title, NULL
+         FROM note
+         LEFT JOIN project ON project.id = note.project_id
+         WHERE note.deleted_at IS NOT NULL AND project.deleted_at IS NULL
        ORDER BY deleted_at DESC, id`,
     );
     return rows.map((row) => Trashed.parse(row));
@@ -503,6 +508,56 @@ export class LocalStore {
     const placement = placeAt(there, there.length);
     await this.edit("note", noteId, { project_id: projectId, section_id: null, sort_key: placement.key });
     for (const row of placement.rekey) await this.edit("note", row.id, { sort_key: row.key });
+  }
+
+  /** Links a note to a task; a link already there is left as it is. */
+  async linkNote(noteId: string, itemId: string): Promise<void> {
+    const existing = await this.sql.select("SELECT 1 FROM note_item WHERE note_id = ? AND item_id = ? AND deleted_at IS NULL", [noteId, itemId]);
+    if (existing.length === 0) await this.create("note_item", { note_id: noteId, item_id: itemId });
+  }
+
+  /** Unlinks a note from a task, however many devices linked them. */
+  async unlinkNote(noteId: string, itemId: string): Promise<void> {
+    const rows = await this.sql.select("SELECT id FROM note_item WHERE note_id = ? AND item_id = ? AND deleted_at IS NULL", [noteId, itemId]);
+    const now = new Date(this.now()).toISOString();
+    for (const row of rows) await this.edit("note_item", String(row["id"]), { deleted_at: now });
+  }
+
+  /** The tasks a note is linked to, leaving out deleted ones. */
+  async noteTasks(noteId: string): Promise<Item[]> {
+    const rows = await this.sql.select(
+      `SELECT DISTINCT ${ITEM_COLUMNS.split(", ").map((c) => `item.${c}`).join(", ")} FROM note_item
+       JOIN item ON item.id = note_item.item_id AND item.deleted_at IS NULL
+       WHERE note_item.note_id = ? AND note_item.deleted_at IS NULL ORDER BY item.title, item.id`,
+      [noteId],
+    );
+    return rows.map((row) => Item.parse(row));
+  }
+
+  /** The notes a task is linked to, leaving out deleted ones. */
+  async taskNotes(itemId: string): Promise<Note[]> {
+    const rows = await this.sql.select(
+      `SELECT DISTINCT ${NOTE_COLUMNS.split(", ").map((c) => `note.${c}`).join(", ")} FROM note_item
+       JOIN note ON note.id = note_item.note_id AND note.deleted_at IS NULL
+       WHERE note_item.item_id = ? AND note_item.deleted_at IS NULL ORDER BY note.title, note.id`,
+      [itemId],
+    );
+    return rows.map((row) => Note.parse(row));
+  }
+
+  /**
+   * Makes a task from a note: in the note's project (or the Inbox), to do,
+   * named after it, at the end of the project's tasks, and linked to it.
+   */
+  async makeTask(noteId: string): Promise<string> {
+    const note = await this.note(noteId);
+    if (!note) throw new Error("no such note");
+    const there = await this.projectItems(note.projectId);
+    const placement = placeAt(there, there.length);
+    const itemId = await this.create("item", { title: note.title ?? note.linkTitle, status: "todo", project_id: note.projectId, sort_key: placement.key });
+    for (const row of placement.rekey) await this.edit("item", row.id, { sort_key: row.key });
+    await this.linkNote(noteId, itemId);
+    return itemId;
   }
 
   /** Deletes a section; its notes become unsorted, not deleted. */
