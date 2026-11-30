@@ -4,7 +4,7 @@ import { useState } from "react";
 import { InlineText } from "@/components/InlineText";
 import type { ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, ItemStatusMenu } from "@/components/ItemStatus";
-import { LabelChips } from "@/components/LabelChips";
+import { LabelPicker } from "@/components/LabelPicker";
 import { PriorityMenu } from "@/components/Priority";
 import { DragSpace } from "@/components/TopBar";
 import { change } from "@/lib/change";
@@ -78,12 +78,8 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
               <PriorityMenu withLabel priority={item.priority} onChange={(priority) => save(item.id, { priority })} />
             </dd>
             <dt className="text-muted-foreground">Labels</dt>
-            <dd className="px-1.5">
-              {labelIds.length > 0 ? (
-                <LabelChips labels={labels.filter((l) => labelIds.includes(l.id))} />
-              ) : (
-                <span className="text-muted-foreground">None</span>
-              )}
+            <dd>
+              <LabelPicker itemId={item.id} labels={labels} labelIds={labelIds} />
             </dd>
           </dl>
 

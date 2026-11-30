@@ -23,6 +23,7 @@
     "@tiptap/starter-kit": "^3.35.1",
     "@tiptap/y-tiptap": "^3.0.7",
     "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.84.0",
     "radix-ui": "^1.8.1",
