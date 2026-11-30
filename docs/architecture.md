@@ -16,7 +16,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Sync client (`packages/core/src/sync.ts`, started by `apps/app/src/lib/sync.ts`) | Built; syncing macOS and an Android emulator live through `wrangler dev`, with the development token |
 | Worker and per-space Durable Object (`apps/worker`) | Built for one development space and token; runs locally with `wrangler dev`, not deployed |
 | Accounts, spaces and invites | Not built |
-| Projects and items: list view | Projects in a sidebar (`components/AppSidebar.tsx`): create, rename, reorder by dragging or ⌥↑/⌥↓, set their status. A project's items are a plain list (`components/ItemList.tsx`); not yet grouped by status, with priorities, labels or a detail panel |
+| Projects and items: list view | Projects in a sidebar (`components/AppSidebar.tsx`): create, rename, reorder by dragging or ⌥↑/⌥↓, set their status. A project's items (`components/ItemList.tsx`) are grouped by status in Linear's order, each row showing priority and status (each a menu), the title edited in place, and labels; + on a group adds items to it inline; items are reordered by dragging within a group, dragged into another group to change status, or moved with ⌥↑/⌥↓. Not yet: a detail panel, subtasks on screen, editing labels |
 | Timeline and dependencies | Not built |
 | Documents (TipTap + Yjs) | Built for one shared development document (`apps/app/src/lib/doc.ts`, `components/SharedDoc.tsx`), synced live and after offline edits on macOS and Android; not yet one per project or item |
 | Files | Not built |
@@ -250,6 +250,12 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 - **Every device syncs the metadata and thumbnails** (images and PDFs). The full file downloads when it's opened, or when it's **pinned** for offline use.
 - There's a **maximum size per file** (the exact figure is set when files are built).
 - A file no longer attached to anything (after Trash is emptied) is **deleted from R2**, to stay under the 10GB free limit.
+
+## Projects and items on screen
+
+- **The sidebar** lists projects in their order, each with its status icon; **+** asks for a new project's name. **No project** holds items without one.
+- **A project's items** are grouped by status: In Progress, Todo, Backlog, Done, Cancelled. Empty groups are hidden, except Todo, so there's always somewhere to add. Items without a status sit with the backlog.
+- **Order** within a group is the items' sort keys. Dragging an item within its group is one change to its key; dragging it into another group changes its status and places it where it was dropped. ⌥↑ and ⌥↓ move it one place within its group, keeping focus on it. Changing an item's status from its menu keeps its key, so it lands in its new group where that key falls.
 
 ## Timeline and dependencies
 
