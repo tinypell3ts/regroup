@@ -10,15 +10,16 @@ British English throughout: colour, bin, organise.
 |---|---|---|
 | **Task** | item | New task, Delete task, Find a task |
 | **Step** | subtask (an item with a parent) | "Steps" in the task's panel |
-| **Description** | a task's words: a Yjs document named by its id ([ADR-0013](adrs/0013-give-tasks-a-description.md)) | "Add a description…" |
-| **Project** | project | |
+| **Description** | a task's or a project's words: a Yjs document named by its id ([ADR-0013](adrs/0013-give-tasks-a-description.md), [ADR-0023](adrs/0023-give-projects-a-photo-and-a-description.md)) | "Add a description…" |
+| **Photo**, on a project | `image_hash` and `image_preview_hash`; without one, the project's first letter on a colour of its own | Add a photo, Change photo, Remove photo; "… isn't a photo", "That photo couldn't be added. Try again." |
+| **Project** | project | A project's page: its photo, title, description and its status, dates and what it waits on as pills |
 | **Space** | space | A group of projects shared by its members, such as "Us" or "Me" |
 | **Inbox** | no project (`project_id` null) | Where tasks and notes without a project go |
 | **Bin** | Trash (soft-deleted rows) | Deleted things, which can be restored for 30 days; "Kept for 30 days" |
 | **Label** | label | |
 | **Note** | note: a card of words, a link and (later) files; everything kept that isn't a task ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)) | New note, Delete note, Find a note; "Write something…" |
 | **Tasks**, **Notes** | a project's two tabs (and the Inbox's) | Show tasks, Show notes |
-| **Section** | `note_section`: a group of a project's notes, such as Cake or Planning permission ([ADR-0011](adrs/0011-sort-notes-into-sections.md)) | New section, Delete section, Move up, Move down |
+| **Section** | `note_section`: a group of a project's notes, such as Cake or Planning permission ([ADR-0011](adrs/0011-sort-notes-into-sections.md)) | New section, Delete section, Move up, Move down; "Untitled section" |
 | **Unsorted** | notes in no section (`section_id` null) | "New notes land here."; an empty section: "Drag notes here." |
 | **Files** | a note's attachments: photos and other files | Add files, Take a photo, Remove; "Not saved online yet"; "… isn't here yet: it arrives once it's saved online."; "Nothing on this device opens …" |
 | **Comments** | `comment` rows on a task or note | "Leave a comment…", Send, Edit, Delete, Save, Cancel; "You", "just now, edited"; someone else by the start of their email, and everyone by their initials in a circle of their own colour |
@@ -28,6 +29,14 @@ British English throughout: colour, bin, organise.
 | **Notes**, on a task; **Tasks**, on a note | `note_item` and `section_item` links | Link a note or section, Link a task, Unlink; a task linked to a note's section shows "through its section" |
 | **Make a task** | `makeTask`: a task from a note, linked to it | Make a task from this note |
 | **Save to notes** | the phone's share menu, making a note (`SaveToRegroup`) from a link, words, or photos and PDFs; "2 photos", "3 files" | Then the project, the section and the title |
+
+## Getting around
+
+| On screen | In the code |
+|---|---|
+| **Breadcrumbs**: "Garden › Planting › Buy seeds", each a link back (read out as "Where you are") | `Breadcrumbs`, in the top bar of a task's or note's page |
+| "This task has been deleted.", "This note has been deleted.", "Deleted task", "Deleted note" | a task or note open when it's deleted, here or on another device |
+| **Comment actions** (read out), holding Edit and Delete | the ⋯ menu on your own comment |
 
 ## Statuses
 
