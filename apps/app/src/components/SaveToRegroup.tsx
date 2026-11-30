@@ -67,7 +67,8 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
   return (
     <Dialog open={shared !== undefined} onOpenChange={(open) => !open && close()}>
       <DialogContent className="max-w-sm">
-        <form onSubmit={save} className="flex flex-col gap-4">
+        {/* min-w-0: a long link is cut short rather than widening the screen. */}
+        <form onSubmit={save} className="flex min-w-0 flex-col gap-4">
           <DialogTitle>Save to notes</DialogTitle>
           <DialogDescription className="truncate">{shared?.url ?? "A note from what you shared"}</DialogDescription>
           <dl className="grid grid-cols-[5rem_1fr] items-center gap-x-3 gap-y-2">

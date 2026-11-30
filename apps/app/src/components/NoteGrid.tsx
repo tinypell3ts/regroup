@@ -236,8 +236,9 @@ function NoteCard({ note, preview, open, onOpen }: { note: Note; preview: string
           className="-mx-3 -mt-3 mb-1 h-20 w-[calc(100%+1.5rem)] max-w-none shrink-0 object-cover"
         />
       )}
-      <span className={cn("line-clamp-2 shrink-0 font-medium", !title && "text-muted-foreground")}>{title || "Untitled"}</span>
-      {preview && <span className="line-clamp-5 min-h-0 whitespace-pre-line text-muted-foreground">{preview}</span>}
+      {/* A long link has no spaces to wrap at, so it may break anywhere. */}
+      <span className={cn("line-clamp-2 shrink-0 font-medium [overflow-wrap:anywhere]", !title && "text-muted-foreground")}>{title || "Untitled"}</span>
+      {preview && <span className="line-clamp-5 min-h-0 whitespace-pre-line text-muted-foreground [overflow-wrap:anywhere]">{preview}</span>}
       {note.linkUrl && <span className="mt-auto shrink-0 truncate text-xs text-muted-foreground">{hostOf(note.linkUrl)}</span>}
     </button>
   );
