@@ -22,6 +22,14 @@ It comes now because the app is worth using (phase 02), but only on one person's
 6. **Deploying:** the Worker, its D1 database, Durable Objects and secrets on your Cloudflare account's free plan, at a `workers.dev` address. The app gets that address for a release build (and the content security policy allows it), while development builds keep using `wrangler dev`.
 7. **`sync-e2e` and the smoke test** sign in as test users in a space of their own, against `wrangler dev` or the deployed Worker, so they no longer leave test data where people work.
 8. **Carried from phase 02:** trying every keyboard shortcut on macOS itself.
+9. **Fixes from the security review** (2026-11-30, after deploying):
+   - signing up needs a shared sign-up key ([ADR-0007](../adrs/0007-require-a-shared-sign-up-key.md)), and the account endpoints are rate-limited
+   - an open sync connection is rechecked, so it ends when its session or membership does, and a change must carry its sender's user id
+   - the Worker answers only over HTTPS (except locally), with security headers
+   - the development token goes, with the smoke and sync tests signing up their own users (this is step 7)
+   - a daily tidy-up of D1, and size limits on what a device can send
+   - a release-signed Android build, with no backups of the app's data, on the phone
+   - the Rust crates audited for known vulnerabilities
 
 **Out:**
 
