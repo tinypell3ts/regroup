@@ -1,5 +1,5 @@
 import type { Project } from "@tiny-planner/core";
-import { Inbox, Plus, SquarePen, Trash2 } from "lucide-react";
+import { Inbox, Plus, Scan, SquarePen, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
@@ -7,11 +7,14 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { onCommand, runCommand, type Command as AppCommand } from "@/lib/commands";
 import { isMacOS } from "@/lib/platform";
 import type { View } from "@/lib/view";
+import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 
 type Props = {
   projects: readonly Project[];
   onSelect: (view: View) => void;
 };
+
+const mod = isMacOS ? "⌘" : "Ctrl+";
 
 // ⌘K (Ctrl+K elsewhere), from anywhere: go to a project, No project or
 // the Trash, or make an item or a project.
@@ -70,6 +73,23 @@ export function CommandMenu({ projects, onSelect }: Props) {
               <CommandItem onSelect={() => run("new-project")}>
                 <Plus />
                 New project
+              </CommandItem>
+            </CommandGroup>
+            <CommandGroup heading="View">
+              <CommandItem onSelect={() => choose(zoomIn)}>
+                <ZoomIn />
+                Zoom in
+                <CommandShortcut>{mod}+</CommandShortcut>
+              </CommandItem>
+              <CommandItem onSelect={() => choose(zoomOut)}>
+                <ZoomOut />
+                Zoom out
+                <CommandShortcut>{mod}−</CommandShortcut>
+              </CommandItem>
+              <CommandItem onSelect={() => choose(resetZoom)}>
+                <Scan />
+                Actual size
+                <CommandShortcut>{mod}0</CommandShortcut>
               </CommandItem>
             </CommandGroup>
             <CommandGroup heading="Go to">

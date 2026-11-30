@@ -10,6 +10,8 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { isTyping, runCommand } from "@/lib/commands";
+import { isMacOS } from "@/lib/platform";
+import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 import { useStoreQuery } from "@/lib/use-store-query";
 import type { View } from "@/lib/view";
 
@@ -36,6 +38,19 @@ export function App() {
     setPicked(undefined);
     setOpenItem(undefined);
   }, [pickedGone]);
+
+  // Zoom, as in a browser: ⌘+ and ⌘− (Ctrl on Windows and Android), ⌘0 for actual size. Works while typing too.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(isMacOS ? e.metaKey : e.ctrlKey) || e.altKey) return;
+      const zoom = e.key === "=" || e.key === "+" ? zoomIn : e.key === "-" || e.key === "_" ? zoomOut : e.key === "0" ? resetZoom : undefined;
+      if (!zoom) return;
+      e.preventDefault();
+      zoom();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   // The keyboard, when you're not typing: C adds an item, ↑ and ↓ move
   // through the list (Enter opens the item), Escape closes the panel.
