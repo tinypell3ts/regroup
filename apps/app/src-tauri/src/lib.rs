@@ -78,7 +78,7 @@ fn db_select(db: State<Db>, sql: String, params: Vec<Value>) -> Result<Vec<Map<S
 fn open(app: &tauri::App) -> Result<Connection, Box<dyn std::error::Error>> {
     let dir = app.path().app_data_dir()?;
     std::fs::create_dir_all(&dir)?;
-    let conn = Connection::open(dir.join("tiny-planner.db"))?;
+    let conn = Connection::open(dir.join("regroup.db"))?;
     // With write-ahead logging, a committed transaction survives the app
     // being killed straight afterwards.
     conn.pragma_update(None, "journal_mode", "WAL")?;

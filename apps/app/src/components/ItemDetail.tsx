@@ -1,4 +1,4 @@
-import { placeAt, type Item, type Project } from "@tiny-planner/core";
+import { placeAt, type Item, type Project } from "@regroup/core";
 import { ChevronRight, Inbox, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { InlineText } from "@/components/InlineText";

@@ -8,7 +8,7 @@
 export const BASE_FONT_PX = 13;
 const touch = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 export const ZOOM_LEVELS = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6] as const;
-const KEY = "tiny-planner.zoom";
+const KEY = "regroup.zoom";
 
 /** The next level up or down from `current`, staying at the ends. */
 export function stepZoom(current: number, by: 1 | -1): number {

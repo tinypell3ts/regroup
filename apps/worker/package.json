@@ -1,5 +1,5 @@
 {
-  "name": "@tiny-planner/worker",
+  "name": "@regroup/worker",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "sync-e2e": "bun scripts/sync-e2e.ts"
   },
   "dependencies": {
-    "@tiny-planner/core": "workspace:*",
+    "@regroup/core": "workspace:*",
     "yjs": "^13.6.33"
   },
   "devDependencies": {

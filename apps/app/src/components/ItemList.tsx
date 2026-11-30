@@ -10,7 +10,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { moveTo, placeAt, type Item, type ItemStatus } from "@tiny-planner/core";
+import { moveTo, placeAt, type Item, type ItemStatus } from "@regroup/core";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ItemMenu } from "@/components/ItemMenu";

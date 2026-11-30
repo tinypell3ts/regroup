@@ -1,5 +1,5 @@
 {
-  "name": "@tiny-planner/core",
+  "name": "@regroup/core",
   "private": true,
   "type": "module",
   "exports": {

@@ -1,4 +1,4 @@
-import type { LocalStore, Placement, SyncedTable } from "@tiny-planner/core";
+import type { LocalStore, Placement, SyncedTable } from "@regroup/core";
 import { openStore, storeChanged } from "./store";
 import { startSync } from "./sync";
 

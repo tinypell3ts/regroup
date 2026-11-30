@@ -1,4 +1,4 @@
-import { ITEM_STATUSES, type ItemStatus } from "@tiny-planner/core";
+import { ITEM_STATUSES, type ItemStatus } from "@regroup/core";
 import { Circle, CircleCheck, CircleDashed, CircleDot, CircleX, type LucideIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";

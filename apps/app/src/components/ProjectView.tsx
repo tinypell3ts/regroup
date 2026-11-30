@@ -1,4 +1,4 @@
-import type { Project } from "@tiny-planner/core";
+import type { Project } from "@regroup/core";
 import { Ellipsis, Trash2 } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ItemList } from "@/components/ItemList";

@@ -1,4 +1,4 @@
-import { PROJECT_STATUSES, type Project } from "@tiny-planner/core";
+import { PROJECT_STATUSES, type Project } from "@regroup/core";
 import { CircleDot, Trash2 } from "lucide-react";
 import { ProjectStatusIcon, projectStatuses } from "@/components/ProjectStatus";
 import {

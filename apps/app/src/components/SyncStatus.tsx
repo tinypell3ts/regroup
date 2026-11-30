@@ -1,4 +1,4 @@
-import type { SyncClient, SyncStatus as Status } from "@tiny-planner/core";
+import type { SyncClient, SyncStatus as Status } from "@regroup/core";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { onSyncStatus, startSync } from "@/lib/sync";

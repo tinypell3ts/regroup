@@ -1,4 +1,4 @@
-package local.tinyplanner.planner
+package local.regroup.planner
 
 import android.graphics.Color
 import android.os.Bundle

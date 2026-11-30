@@ -1,4 +1,4 @@
-import type { Item, ItemStatus, Label } from "@tiny-planner/core";
+import type { Item, ItemStatus, Label } from "@regroup/core";
 import { ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelChips } from "@/components/LabelChips";
 import { PriorityMenu } from "@/components/Priority";

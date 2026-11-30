@@ -4,7 +4,7 @@ Guidance for AI coding agents (and humans) working in this repo. Nested `AGENTS.
 
 ## Project purpose
 
-Tiny Planner is a Linear-style planner for life projects, shared by a small group of people (to begin with, two partners). Projects hold items; items have statuses, priorities, labels, dates and dependencies, shown as a list and on a timeline. Projects and items carry documents, files and comments.
+Regroup is a Linear-style planner for life projects, shared by a small group of people (to begin with, two partners). Projects hold items; items have statuses, priorities, labels, dates and dependencies, shown as a list and on a timeline. Projects and items carry documents, files and comments.
 
 It is **offline-first**: every device holds a full copy of the data in SQLite and the UI reads and writes only that copy. Sync happens in the background, live when online and queued when not. It runs on **Windows, macOS and Android**, and it must cost **nothing to run**: every hosted piece stays on a free tier that never pauses.
 
@@ -108,7 +108,7 @@ Current:
 │   │   ├── components.json  # shadcn: style radix-nova, components in src/components/ui
 │   │   ├── tsconfig.test.json  # typechecks the app's *.test.ts with Bun's types, which the app itself doesn't get
 │   │   ├── .env.example # VITE_DEV_TOKEN, VITE_SYNC_URL (copy to .env; never commit .env)
-│   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.tinyplanner.planner), capabilities/, icons/, src/lib.rs (db_batch and db_select on the device's SQLite)
+│   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.regroup.planner), capabilities/, icons/, src/lib.rs (db_batch and db_select on the device's SQLite)
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
 │       ├── src/         # index.ts (the Worker), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)

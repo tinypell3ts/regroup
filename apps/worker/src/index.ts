@@ -1,4 +1,4 @@
-import { SUBPROTOCOL } from "@tiny-planner/core";
+import { SUBPROTOCOL } from "@regroup/core";
 
 export { Space } from "./space";
 

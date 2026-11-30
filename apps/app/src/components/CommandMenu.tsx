@@ -1,4 +1,4 @@
-import type { Project } from "@tiny-planner/core";
+import type { Project } from "@regroup/core";
 import { Inbox, Plus, Scan, SquarePen, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";

@@ -1,4 +1,4 @@
-import type { Label } from "@tiny-planner/core";
+import type { Label } from "@regroup/core";
 
 // An item's labels, each a coloured dot and its name.
 export function LabelChips({ labels }: { labels: readonly Label[] }) {

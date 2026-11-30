@@ -10,7 +10,7 @@ import {
   parseClientMessage,
   type Change,
   type ServerMessage,
-} from "@tiny-planner/core";
+} from "@regroup/core";
 
 // One space: the master copy of its data, the log of every change and
 // each document's Yjs state, in this object's SQLite, and the WebSockets

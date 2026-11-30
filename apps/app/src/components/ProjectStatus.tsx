@@ -1,4 +1,4 @@
-import { PROJECT_STATUSES, type ProjectStatus } from "@tiny-planner/core";
+import { PROJECT_STATUSES, type ProjectStatus } from "@regroup/core";
 import { CircleCheck, CircleDashed, CircleDot, CirclePause, CircleX, type LucideIcon } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";

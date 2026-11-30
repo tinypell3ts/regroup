@@ -1,5 +1,5 @@
 {
-  "name": "tiny-planner",
+  "name": "regroup",
   "private": true,
   "type": "module",
   "workspaces": ["apps/*", "packages/*"],

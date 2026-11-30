@@ -1,4 +1,4 @@
-import { ITEM_STATUSES, type Item, type Label, type Project } from "@tiny-planner/core";
+import { ITEM_STATUSES, type Item, type Label, type Project } from "@regroup/core";
 import { ArrowUpRight, CircleDot, FolderInput, Inbox, SignalHigh, Tag, Trash2 } from "lucide-react";
 import { ItemStatusIcon, itemStatuses } from "@/components/ItemStatus";
 import { PriorityIcon, priorities } from "@/components/Priority";

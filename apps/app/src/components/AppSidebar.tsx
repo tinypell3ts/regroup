@@ -1,7 +1,7 @@
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { moveTo, placeAt, type Project } from "@tiny-planner/core";
+import { moveTo, placeAt, type Project } from "@regroup/core";
 import { Inbox, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProjectMenu } from "@/components/ProjectMenu";
@@ -91,7 +91,7 @@ export function AppSidebar({ projects, view, onSelect }: Props) {
       <SidebarHeader data-tauri-drag-region className="h-[44px] justify-center">
         <div data-tauri-drag-region className="flex items-center">
           <span data-tauri-drag-region className="px-2 font-medium mac:hidden">
-            Tiny Planner
+            Regroup
           </span>
           <button
             type="button"

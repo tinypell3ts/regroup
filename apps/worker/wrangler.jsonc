@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "tiny-planner-sync",
+  "name": "regroup-sync",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "durable_objects": {

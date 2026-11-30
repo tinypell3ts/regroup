@@ -4,9 +4,9 @@
 // Worker over real WebSockets. It runs in the local development space:
 // it leaves a few test items in No project and a test project in the
 // Trash, and deletes the labels it makes.
-import { LocalStore, SyncClient, keyBetween, moveTo, type SyncStatus } from "@tiny-planner/core";
+import { LocalStore, SyncClient, keyBetween, moveTo, type SyncStatus } from "@regroup/core";
 import * as Y from "yjs";
-import { bunSql } from "@tiny-planner/core/test-sql";
+import { bunSql } from "@regroup/core/test-sql";
 
 const base = process.env.SYNC_URL ?? "ws://127.0.0.1:8787";
 const token = process.env.DEV_TOKEN ?? "";

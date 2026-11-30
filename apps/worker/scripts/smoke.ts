@@ -10,7 +10,7 @@ import {
   type Change,
   type ClientMessage,
   type ServerMessage,
-} from "@tiny-planner/core";
+} from "@regroup/core";
 
 const base = process.env.SYNC_URL ?? "ws://127.0.0.1:8787";
 const token = process.env.DEV_TOKEN ?? "";

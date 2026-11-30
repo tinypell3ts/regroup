@@ -1,6 +1,6 @@
 # Architecture
 
-How Tiny Planner is designed: the stack, how data lives and syncs, the data model and the main features. The reasons behind each choice are in [ADRs](adrs/); the rules for changing things are in [AGENTS.md](../AGENTS.md).
+How Regroup is designed: the stack, how data lives and syncs, the data model and the main features. The reasons behind each choice are in [ADRs](adrs/); the rules for changing things are in [AGENTS.md](../AGENTS.md).
 
 ## Status
 
@@ -184,7 +184,7 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 2. The device sends the change. The Durable Object merges it into the master copy, gives it the next sequence number in its change log, and acknowledges it; the device removes it from the `outbox`.
 3. The Durable Object sends it to every other connected device, which merges it into its own SQLite.
 
-**The connection** is `wss://…/spaces/<space id>/sync`. A browser's WebSocket can't set an Authorization header, so the device sends two subprotocols: `tiny-planner.v1`, then its token. The Worker checks the token (in constant time) and the space, and hands the connection to that space's Durable Object, which answers with `tiny-planner.v1`. Until accounts exist, there's one development token (`DEV_TOKEN`, a secret) and one space (`DEV_SPACE_ID`).
+**The connection** is `wss://…/spaces/<space id>/sync`. A browser's WebSocket can't set an Authorization header, so the device sends two subprotocols: `regroup.v1`, then its token. The Worker checks the token (in constant time) and the space, and hands the connection to that space's Durable Object, which answers with `regroup.v1`. Until accounts exist, there's one development token (`DEV_TOKEN`, a secret) and one space (`DEV_SPACE_ID`).
 
 **The messages** are JSON, checked with Zod on both sides (`packages/core/src/protocol.ts`), at most 500 changes each:
 
@@ -303,7 +303,7 @@ Distribution is free too: the Android APK is installed directly, and the Windows
 Planned:
 
 ```
-tiny-planner/
+regroup/
   apps/
     app/        Tauri + React: the app on all three platforms
     worker/     Cloudflare Worker, Durable Object, Better Auth

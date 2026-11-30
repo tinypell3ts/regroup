@@ -1,4 +1,4 @@
-import type { LocalStore } from "@tiny-planner/core";
+import type { LocalStore } from "@regroup/core";
 import { useEffect, useState, type DependencyList } from "react";
 import { onStoreChanged, openStore } from "./store";
 

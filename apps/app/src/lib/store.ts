@@ -1,4 +1,4 @@
-import { LocalStore } from "@tiny-planner/core";
+import { LocalStore } from "@regroup/core";
 import { tauriSql } from "./sql";
 
 // Until accounts and spaces exist, every device uses the one development

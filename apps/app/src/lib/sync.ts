@@ -1,4 +1,4 @@
-import { SyncClient, type SyncStatus } from "@tiny-planner/core";
+import { SyncClient, type SyncStatus } from "@regroup/core";
 import { DEV_SPACE_ID, openStore, storeChanged } from "./store";
 
 // On Android, `adb reverse tcp:8787 tcp:8787` makes the phone's own

@@ -7,7 +7,7 @@ import { Refusal } from "./judge";
 
 // Sent as the WebSocket subprotocol, alongside the session token, since a
 // browser's WebSocket can't set an Authorization header.
-export const SUBPROTOCOL = "tiny-planner.v1";
+export const SUBPROTOCOL = "regroup.v1";
 
 // The most changes in one message, either way.
 export const BATCH_SIZE = 500;

@@ -1,4 +1,4 @@
-import type { Label } from "@tiny-planner/core";
+import type { Label } from "@regroup/core";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { LabelChips } from "@/components/LabelChips";
