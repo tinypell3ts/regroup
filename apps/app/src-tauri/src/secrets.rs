@@ -8,9 +8,13 @@ use tauri::State;
 // encrypted with a key that never leaves the Android Keystore. Never in
 // SQLite or the web view's storage, where anything that can read the
 // app's files could copy it.
-pub struct Secrets(pub Arc<CredentialStore>);
+pub struct Secrets {
+    store: Arc<CredentialStore>,
+    // The app's identifier, so a development build and a release build on
+    // one machine keep separate tokens.
+    service: String,
+}
 
-const SERVICE: &str = "local.regroup.planner";
 const SESSION: &str = "session";
 
 /// The platform's store, or an error on a platform that doesn't have one yet.
@@ -23,49 +27,59 @@ pub fn platform_store() -> Result<Arc<CredentialStore>, String> {
     return Err("this platform has no keychain support yet".into());
 }
 
-fn session(store: &Arc<CredentialStore>) -> Result<Entry, String> {
-    Entry::new_in_store(store, SERVICE, SESSION).map_err(|e| e.to_string())
-}
-
-pub fn get(store: &Arc<CredentialStore>) -> Result<Option<String>, String> {
-    match session(store)?.get_password() {
-        Ok(token) => Ok(Some(token)),
-        Err(Error::NoEntry) => Ok(None),
-        Err(e) => Err(e.to_string()),
+impl Secrets {
+    pub fn new(store: Arc<CredentialStore>, service: &str) -> Self {
+        Secrets { store, service: service.to_string() }
     }
-}
 
-pub fn set(store: &Arc<CredentialStore>, token: &str) -> Result<(), String> {
-    session(store)?.set_password(token).map_err(|e| e.to_string())
-}
+    fn session(&self) -> Result<Entry, String> {
+        Entry::new_in_store(&self.store, &self.service, SESSION).map_err(|e| e.to_string())
+    }
 
-pub fn delete(store: &Arc<CredentialStore>) -> Result<(), String> {
-    match session(store)?.delete_credential() {
-        Ok(()) | Err(Error::NoEntry) => Ok(()),
-        Err(e) => Err(e.to_string()),
+    pub fn get(&self) -> Result<Option<String>, String> {
+        match self.session()?.get_password() {
+            Ok(token) => Ok(Some(token)),
+            Err(Error::NoEntry) => Ok(None),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    pub fn set(&self, token: &str) -> Result<(), String> {
+        self.session()?.set_password(token).map_err(|e| e.to_string())
+    }
+
+    pub fn delete(&self) -> Result<(), String> {
+        match self.session()?.delete_credential() {
+            Ok(()) | Err(Error::NoEntry) => Ok(()),
+            Err(e) => Err(e.to_string()),
+        }
     }
 }
 
 /// The saved session token, if there is one.
 #[tauri::command]
 pub fn session_token_get(secrets: State<Secrets>) -> Result<Option<String>, String> {
-    get(&secrets.0)
+    secrets.get()
 }
 
 #[tauri::command]
 pub fn session_token_set(secrets: State<Secrets>, token: String) -> Result<(), String> {
-    set(&secrets.0, &token)
+    secrets.set(&token)
 }
 
 /// Forgets the session token; nothing happens if there isn't one.
 #[tauri::command]
 pub fn session_token_delete(secrets: State<Secrets>) -> Result<(), String> {
-    delete(&secrets.0)
+    secrets.delete()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn secrets(store: &Arc<CredentialStore>, service: &str) -> Secrets {
+        Secrets::new(store.clone(), service)
+    }
 
     fn store() -> Arc<CredentialStore> {
         keyring_core::mock::Store::new().unwrap()
@@ -73,22 +87,33 @@ mod tests {
 
     #[test]
     fn nothing_saved_reads_as_none() {
-        assert_eq!(get(&store()), Ok(None));
+        assert_eq!(secrets(&store(), "app").get(), Ok(None));
     }
 
     #[test]
     fn saves_replaces_and_forgets_the_token() {
-        let store = store();
-        set(&store, "first").unwrap();
-        assert_eq!(get(&store), Ok(Some("first".into())));
-        set(&store, "second").unwrap();
-        assert_eq!(get(&store), Ok(Some("second".into())));
-        delete(&store).unwrap();
-        assert_eq!(get(&store), Ok(None));
+        let secrets = secrets(&store(), "app");
+        secrets.set("first").unwrap();
+        assert_eq!(secrets.get(), Ok(Some("first".into())));
+        secrets.set("second").unwrap();
+        assert_eq!(secrets.get(), Ok(Some("second".into())));
+        secrets.delete().unwrap();
+        assert_eq!(secrets.get(), Ok(None));
     }
 
     #[test]
     fn forgetting_nothing_is_fine() {
-        assert_eq!(delete(&store()), Ok(()));
+        assert_eq!(secrets(&store(), "app").delete(), Ok(()));
+    }
+
+    #[test]
+    fn each_app_identifier_has_its_own_token() {
+        let store = store();
+        let release = secrets(&store, "local.regroup.planner");
+        let dev = secrets(&store, "local.regroup.planner.dev");
+        release.set("real").unwrap();
+        assert_eq!(dev.get(), Ok(None));
+        dev.set("local").unwrap();
+        assert_eq!(release.get(), Ok(Some("real".into())));
     }
 }

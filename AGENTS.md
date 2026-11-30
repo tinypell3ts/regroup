@@ -109,7 +109,7 @@ Current:
 │   │   ├── scripts/     # signing-identity.sh, run-signed.sh (cargo's runner on macOS), build-mac.sh: macOS builds signed with the same certificate every time
 │   │   ├── tsconfig.test.json  # typechecks the app's *.test.ts with Bun's types, which the app itself doesn't get
 │   │   ├── .env.example # VITE_SYNC_URL, optional (copy to .env; never commit .env)
-│   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.regroup.planner), capabilities/, icons/, src/lib.rs (sets up the shell), src/db.rs (db_batch, db_select and db_delete_all on the device's SQLite databases, by name), src/secrets.rs (the session token in the keychain)
+│   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.regroup.planner), tauri.dev.conf.json (the development build: Regroup Dev, local.regroup.planner.dev), capabilities/, icons/, src/lib.rs (sets up the shell), src/db.rs (db_batch, db_select and db_delete_all on the device's SQLite databases, by name), src/secrets.rs (the session token in the keychain)
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
 │       ├── src/         # index.ts (the Worker), accounts.ts (signing up, in and out, and checking a session, in D1), sessions.ts (sessions in D1: starting, finding and renewing, ending), http.ts (CORS, JSON replies, reading a body), spaces.ts (listing your spaces, making and redeeming invite codes), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)
@@ -137,7 +137,7 @@ bun test               # all tests (*.test.ts)
 bun run --cwd apps/worker dev    # applies D1's migrations locally, then the Worker at http://127.0.0.1:8787 (wrangler dev, local only; data in apps/worker/.wrangler/)
 bun run --cwd apps/worker smoke  # with the Worker running: checks it end to end over real WebSockets
 bun run --cwd apps/worker sync-e2e  # with the Worker running: simulated devices (own SQLite, own sync client) run the sync scenarios against it
-bun run --cwd apps/app tauri dev        # the app on macOS, reloading as you edit (Vite on http://localhost:1420)
+bun run --cwd apps/app tauri:dev       # "Regroup Dev" on macOS, reloading as you edit (Vite on http://localhost:1420), with its own data and keychain item
 adb reverse tcp:8787 tcp:8787           # let a running emulator or USB-connected phone reach the local Worker at its own 127.0.0.1:8787
 bun run --cwd apps/app tauri android dev  # the app on a running emulator or a connected phone
 bun run --cwd apps/app build:mac --debug  # a signed macOS .app in src-tauri/target/debug/bundle/macos/

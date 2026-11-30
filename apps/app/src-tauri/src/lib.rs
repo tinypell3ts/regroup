@@ -8,7 +8,7 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             app.manage(db::Databases::new(app.path().app_data_dir()?.join("databases")));
-            app.manage(secrets::Secrets(secrets::platform_store()?));
+            app.manage(secrets::Secrets::new(secrets::platform_store()?, &app.config().identifier));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
