@@ -195,6 +195,11 @@ const ITEM_COLUMNS = "id, title, status, project_id, parent_item_id, priority, s
 // The order rows show in: by sort key, then id, with rows without a key last (as compareBySortKey).
 const BY_SORT_KEY = "ORDER BY sort_key IS NULL, sort_key, id";
 
+// What can wait on what: for each kind of thing, its table of links and
+// the table of the things linked. Only these names ever go into its SQL.
+const LINKS = { item: { links: "item_dependency", rows: "item" } } as const satisfies Record<string, { links: SyncedTable; rows: SyncedTable }>;
+export type Linkable = keyof typeof LINKS;
+
 const isSynced = (table: string, field: string): table is SyncedTable =>
   (SYNCED_FIELDS as Record<string, readonly string[]>)[table]?.includes(field) === true;
 
@@ -501,32 +506,40 @@ export class LocalStore {
 
   /** Gives an item a label, unless it has it already. */
   /**
-   * Every dependency between items, each pair once, leaving out any to or
-   * from a deleted item (they come back if it's restored).
+   * Every dependency between things of one kind (items, by default), each
+   * pair once, leaving out any to or from a deleted one (they come back if
+   * it's restored).
    */
-  async itemDependencies(): Promise<Dependency[]> {
-    const rows = await this.sql.select(
-      `SELECT DISTINCT d.blocker_id, d.blocked_id FROM item_dependency d
-       JOIN item blocker ON blocker.id = d.blocker_id AND blocker.deleted_at IS NULL
-       JOIN item blocked ON blocked.id = d.blocked_id AND blocked.deleted_at IS NULL
+  async dependencies(kind: Linkable): Promise<Dependency[]> {
+    const { links, rows } = LINKS[kind];
+    const found = await this.sql.select(
+      `SELECT DISTINCT d.blocker_id, d.blocked_id FROM ${links} d
+       JOIN ${rows} blocker ON blocker.id = d.blocker_id AND blocker.deleted_at IS NULL
+       JOIN ${rows} blocked ON blocked.id = d.blocked_id AND blocked.deleted_at IS NULL
        WHERE d.deleted_at IS NULL ORDER BY d.blocker_id, d.blocked_id`,
     );
-    return rows.map((row) => ({ blockerId: String(row["blocker_id"]), blockedId: String(row["blocked_id"]) }));
+    return found.map((row) => ({ blockerId: String(row["blocker_id"]), blockedId: String(row["blocked_id"]) }));
+  }
+
+  /** Every dependency between items. */
+  async itemDependencies(): Promise<Dependency[]> {
+    return this.dependencies("item");
   }
 
   /** Makes `blockedId` wait on `blockerId`. Refuses a link that would make a loop; a link already there is left as it is. */
-  async addDependency(blockerId: string, blockedId: string): Promise<void> {
-    const links = await this.itemDependencies();
-    if (links.some((d) => d.blockerId === blockerId && d.blockedId === blockedId)) return;
-    if (wouldLoop(links, blockerId, blockedId)) throw new Error("that would make the items wait on each other");
-    await this.create("item_dependency", { blocker_id: blockerId, blocked_id: blockedId });
+  async addDependency(blockerId: string, blockedId: string, kind: Linkable = "item"): Promise<void> {
+    const existing = await this.dependencies(kind);
+    if (existing.some((d) => d.blockerId === blockerId && d.blockedId === blockedId)) return;
+    if (wouldLoop(existing, blockerId, blockedId)) throw new Error("that would make them wait on each other");
+    await this.create(LINKS[kind].links, { blocker_id: blockerId, blocked_id: blockedId });
   }
 
   /** Removes the link, however many devices made it. */
-  async removeDependency(blockerId: string, blockedId: string): Promise<void> {
-    const rows = await this.sql.select("SELECT id FROM item_dependency WHERE blocker_id = ? AND blocked_id = ? AND deleted_at IS NULL", [blockerId, blockedId]);
+  async removeDependency(blockerId: string, blockedId: string, kind: Linkable = "item"): Promise<void> {
+    const { links } = LINKS[kind];
+    const rows = await this.sql.select(`SELECT id FROM ${links} WHERE blocker_id = ? AND blocked_id = ? AND deleted_at IS NULL`, [blockerId, blockedId]);
     const now = new Date(this.now()).toISOString();
-    for (const row of rows) await this.edit("item_dependency", String(row["id"]), { deleted_at: now });
+    for (const row of rows) await this.edit(links, String(row["id"]), { deleted_at: now });
   }
 
   /** Every item as the scheduling rules see it, by id. */
