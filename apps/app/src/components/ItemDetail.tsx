@@ -1,6 +1,7 @@
 import { isFinished, isOverdue, localToday, placeAt, type Item, type Project } from "@regroup/core";
-import { ChevronRight, Diamond, Trash2, X } from "lucide-react";
+import { Diamond, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Comments } from "@/components/Comments";
 import { DatePicker } from "@/components/DatePicker";
 import { Dependencies } from "@/components/Dependencies";
@@ -13,7 +14,7 @@ import { ProjectPicker } from "@/components/ProjectPicker";
 import { Reactions } from "@/components/Reactions";
 import { SharedDoc } from "@/components/SharedDoc";
 import { TaskNotes } from "@/components/TaskNotes";
-import { DragSpace } from "@/components/TopBar";
+import { DragSpace, TopBar } from "@/components/TopBar";
 import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
 import { useStoreQuery } from "@/lib/use-store-query";
@@ -21,17 +22,21 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   itemId: string;
-  /** Opens another item (a subtask, or a subtask's parent) in the panel. */
+  /** Opens another item (a subtask, or a subtask's parent). */
   onOpen: (id: string) => void;
-  /** Opens one of its notes in the panel. */
+  /** Opens one of its notes. */
   onOpenNote: (id: string) => void;
+  /** Goes back to a project, or the Inbox (null). */
+  onOpenProject: (id: string | null) => void;
   onClose: () => void;
 };
 
-// One item in full: where it is, its title and description, status,
-// priority and labels, its notes, what it waits on, and its subtasks (one
-// level: a subtask has none of its own).
-export function ItemDetail({ itemId, onOpen, onOpenNote, onClose }: Props) {
+// One item in full, filling the main area: where it is in the top bar,
+// its title and description, its properties (status, priority, dates,
+// project and labels) on the right, or under the title on a narrow
+// screen, then its notes, what it waits on, its subtasks (one level: a
+// subtask has none of its own) and comments.
+export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose }: Props) {
   const item = useStoreQuery((store) => store.item(itemId), [itemId]);
   const parent = useStoreQuery(async (store) => {
     const parentId = (await store.item(itemId))?.parentItemId;
@@ -47,7 +52,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onClose }: Props) {
 
   return (
     <div
-      className="flex h-full flex-col"
+      className="flex flex-col"
       onKeyDown={(e) => {
         // Escape in a field undoes the typing, and in the description
         // leaves it; anywhere else it closes the panel.
@@ -56,16 +61,14 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onClose }: Props) {
         else onClose();
       }}
     >
-      <header data-tauri-drag-region data-title-bar className="flex h-[44px] shrink-0 items-center gap-1 border-b px-3 text-muted-foreground">
-        <span className="truncate">{project?.title || "Inbox"}</span>
-        {parent && (
-          <>
-            <ChevronRight aria-hidden className="size-3.5 shrink-0" />
-            <button type="button" onClick={() => onOpen(parent.id)} className="truncate rounded px-1 hover:bg-muted hover:text-foreground">
-              {parent.title || "Untitled"}
-            </button>
-          </>
-        )}
+      <TopBar>
+        <Breadcrumbs
+          crumbs={[
+            { label: project?.title || "Inbox", onClick: () => onOpenProject(project?.id ?? null) },
+            ...(parent ? [{ label: parent.title || "Untitled", onClick: () => onOpen(parent.id) }] : []),
+            { label: item ? item.title || "Untitled" : "Deleted task" },
+          ]}
+        />
         <DragSpace />
         {item && (
           <button
@@ -74,92 +77,94 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onClose }: Props) {
             aria-label="Delete task"
             title="Delete task"
             onClick={() => {
-              // Back to the parent for a subtask, else the panel closes.
+              // Back to the parent for a subtask, else to the list.
               if (item.parentItemId) onOpen(item.parentItemId);
               else onClose();
               void change((store) => store.remove("item", item.id));
             }}
-            className="grid size-7 place-items-center rounded hover:bg-muted hover:text-destructive"
+            className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive"
           >
             <Trash2 className="size-4" />
           </button>
         )}
-        <button type="button" data-tap aria-label="Close" onClick={onClose} className="grid size-7 place-items-center rounded hover:bg-muted hover:text-foreground">
-          <X className="size-4" />
-        </button>
-      </header>
+      </TopBar>
 
       {item ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
-          <InlineText
-            key={item.id}
-            aria-label="Title"
-            value={item.title}
-            placeholder="Untitled"
-            onSave={(title) => save(item.id, { title })}
-            className="-mx-1.5 w-[calc(100%+0.75rem)] text-lg font-medium"
-          />
-          <Description itemId={item.id} />
-          <Reactions ownerType="item" ownerId={item.id} />
+        <div className="@container">
+          <div className="mx-auto grid w-full max-w-5xl gap-x-10 gap-y-5 px-4 py-6 @3xl:grid-cols-[minmax(0,1fr)_18rem]">
+            <InlineText
+              key={item.id}
+              aria-label="Title"
+              value={item.title}
+              placeholder="Untitled"
+              onSave={(title) => save(item.id, { title })}
+              className="-mx-1.5 w-[calc(100%+0.75rem)] text-2xl font-semibold pointer-coarse:min-h-12"
+            />
 
-          <dl className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-2">
-            <dt className="text-muted-foreground">Status</dt>
-            <dd>
-              <ItemStatusMenu withLabel status={item.status} onChange={(status) => save(item.id, { status })} />
-            </dd>
-            <dt className="text-muted-foreground">Priority</dt>
-            <dd>
-              <PriorityMenu withLabel priority={item.priority} onChange={(priority) => save(item.id, { priority })} />
-            </dd>
-            {!item.isMilestone && (
-              <>
-                <dt className="text-muted-foreground">Start</dt>
-                <dd>
-                  <DatePicker label="Start date" value={item.startDate} notAfter={item.dueDate} onChange={(start_date) => save(item.id, { start_date })} />
-                </dd>
-              </>
-            )}
-            <dt className="text-muted-foreground">{item.isMilestone ? "Date" : "Due"}</dt>
-            <dd className="flex flex-wrap items-center gap-1">
-              <DatePicker
-                label={item.isMilestone ? "Key date" : "Due date"}
-                value={item.dueDate}
-                notBefore={item.isMilestone ? null : item.startDate}
-                late={isOverdue(item.dueDate, isFinished(item.status), localToday())}
-                onChange={(due_date) => save(item.id, { due_date })}
-              />
-              {/* A milestone is a single day: its date is the due date, and it has no start. */}
-              <button
-                type="button"
-                data-tap
-                aria-pressed={item.isMilestone}
-                onClick={() => save(item.id, item.isMilestone ? { is_milestone: false } : { is_milestone: true, start_date: null })}
-                className={cn("flex h-6 items-center gap-2 rounded px-1.5 hover:bg-muted", !item.isMilestone && "text-muted-foreground")}
-              >
-                <Diamond className={cn("size-4", item.isMilestone && "fill-current")} />
-                Key date
-              </button>
-            </dd>
-            <dt className="text-muted-foreground">Project</dt>
-            <dd>
-              <ItemProject item={item} projects={projects} />
-            </dd>
-            <dt className="text-muted-foreground">Labels</dt>
-            <dd>
-              <LabelPicker itemId={item.id} labels={labels} labelIds={labelIds} />
-            </dd>
-          </dl>
+            <dl className="grid grid-cols-[6rem_1fr] content-start items-center gap-x-3 gap-y-2 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1 @3xl:border-l @3xl:pl-6">
+              <dt className="text-muted-foreground">Status</dt>
+              <dd>
+                <ItemStatusMenu withLabel status={item.status} onChange={(status) => save(item.id, { status })} />
+              </dd>
+              <dt className="text-muted-foreground">Priority</dt>
+              <dd>
+                <PriorityMenu withLabel priority={item.priority} onChange={(priority) => save(item.id, { priority })} />
+              </dd>
+              {!item.isMilestone && (
+                <>
+                  <dt className="text-muted-foreground">Start</dt>
+                  <dd>
+                    <DatePicker label="Start date" value={item.startDate} notAfter={item.dueDate} onChange={(start_date) => save(item.id, { start_date })} />
+                  </dd>
+                </>
+              )}
+              <dt className="text-muted-foreground">{item.isMilestone ? "Date" : "Due"}</dt>
+              <dd className="flex flex-wrap items-center gap-1">
+                <DatePicker
+                  label={item.isMilestone ? "Key date" : "Due date"}
+                  value={item.dueDate}
+                  notBefore={item.isMilestone ? null : item.startDate}
+                  late={isOverdue(item.dueDate, isFinished(item.status), localToday())}
+                  onChange={(due_date) => save(item.id, { due_date })}
+                />
+                {/* A milestone is a single day: its date is the due date, and it has no start. */}
+                <button
+                  type="button"
+                  data-tap
+                  aria-pressed={item.isMilestone}
+                  onClick={() => save(item.id, item.isMilestone ? { is_milestone: false } : { is_milestone: true, start_date: null })}
+                  className={cn("flex h-6 items-center gap-2 rounded px-1.5 hover:bg-muted", !item.isMilestone && "text-muted-foreground")}
+                >
+                  <Diamond className={cn("size-4", item.isMilestone && "fill-current")} />
+                  Key date
+                </button>
+              </dd>
+              <dt className="text-muted-foreground">Project</dt>
+              <dd>
+                <ItemProject item={item} projects={projects} />
+              </dd>
+              <dt className="text-muted-foreground">Labels</dt>
+              <dd>
+                <LabelPicker itemId={item.id} labels={labels} labelIds={labelIds} />
+              </dd>
+            </dl>
 
-          <TaskNotes item={item} onOpenNote={onOpenNote} />
+            <div className="flex min-w-0 flex-col gap-5">
+              <Description itemId={item.id} />
+              <Reactions ownerType="item" ownerId={item.id} />
 
-          <Dependencies item={item} onOpen={onOpen} />
+              <TaskNotes item={item} onOpenNote={onOpenNote} />
 
-          {!item.parentItemId && <Subtasks parent={item} subtasks={subtasks} onOpen={onOpen} onSave={save} />}
+              <Dependencies item={item} onOpen={onOpen} />
 
-          <Comments ownerType="item" ownerId={item.id} />
+              {!item.parentItemId && <Subtasks parent={item} subtasks={subtasks} onOpen={onOpen} onSave={save} />}
+
+              <Comments ownerType="item" ownerId={item.id} />
+            </div>
+          </div>
         </div>
       ) : (
-        <p className="p-4 text-muted-foreground">This task has been deleted.</p>
+        <p className="mx-auto w-full max-w-5xl px-4 py-6 text-muted-foreground">This task has been deleted.</p>
       )}
     </div>
   );
@@ -239,7 +244,7 @@ function Subtasks({ parent, subtasks, onOpen, onSave }: SubtasksProps) {
 function Description({ itemId }: { itemId: string }) {
   const doc = useDoc(itemId);
   return (
-    <div className="-mt-3 min-h-12">
+    <div className="-mt-2 min-h-12">
       {doc && <SharedDoc key={itemId} doc={doc} label="Description" placeholder="Add a description…" className="min-h-12" />}
     </div>
   );

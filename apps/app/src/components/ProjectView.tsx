@@ -88,12 +88,12 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
           value={project.title}
           placeholder="Untitled project"
           onSave={(title) => save({ title })}
-          className="w-full text-2xl font-semibold pointer-coarse:min-h-12"
+          className="-mx-1.5 w-[calc(100%+0.75rem)] text-2xl font-semibold pointer-coarse:min-h-12"
         />
         <Description projectId={project.id} />
         <div className="flex flex-wrap items-center gap-2">
-          <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} className={cn(PILL, "border-border")} />
-          <div className="flex h-8 items-center gap-0.5 rounded-full border bg-background/60 px-1.5 text-sm">
+          <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} className={cn(PILL, "border-border data-[size=sm]:h-8 data-[size=sm]:rounded-full pointer-coarse:data-[size=sm]:h-12")} />
+          <div className="flex h-8 items-center gap-0.5 rounded-full border bg-background/60 px-1.5 text-sm pointer-coarse:h-12">
             <DatePicker label="Project start date" placeholder="Start" value={project.startDate} notAfter={project.targetDate} onChange={(start_date) => save({ start_date })} className="rounded-full" />
             <ArrowRight className="size-3.5 text-muted-foreground" />
             <DatePicker label="Project finish-by date" placeholder="Finish by" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} className="rounded-full" />

@@ -27,7 +27,18 @@ export function onCommand(command: Command, handler: () => void): () => void {
   return () => set.delete(handler);
 }
 
+let before: ((command: Command) => void) | undefined;
+
+/** Runs before every command: the app closes a full-screen task or note first when the command acts on the page behind it. */
+export function beforeCommands(prepare: (command: Command) => void): () => void {
+  before = prepare;
+  return () => {
+    if (before === prepare) before = undefined;
+  };
+}
+
 export function runCommand(command: Command): void {
+  before?.(command);
   handlers.get(command)?.forEach((handler) => handler());
 }
 
