@@ -9,9 +9,11 @@ import { ItemStatusIcon, ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelPicker } from "@/components/LabelPicker";
 import { PriorityMenu } from "@/components/Priority";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
+import { SharedDoc } from "@/components/SharedDoc";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DragSpace } from "@/components/TopBar";
 import { change } from "@/lib/change";
+import { useDoc } from "@/lib/doc";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
@@ -22,8 +24,9 @@ type Props = {
   onClose: () => void;
 };
 
-// One item in full: where it is, its title, status, priority and labels,
-// and its subtasks (one level: a subtask has none of its own).
+// One item in full: where it is, its title and description, status,
+// priority and labels, and its subtasks (one level: a subtask has none of
+// its own).
 export function ItemDetail({ itemId, onOpen, onClose }: Props) {
   const item = useStoreQuery((store) => store.item(itemId), [itemId]);
   const parent = useStoreQuery(async (store) => {
@@ -42,8 +45,11 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
     <div
       className="flex h-full flex-col"
       onKeyDown={(e) => {
-        // Escape in a field undoes the typing; anywhere else it closes the panel.
-        if (e.key === "Escape" && !(e.target instanceof HTMLInputElement)) onClose();
+        // Escape in a field undoes the typing, and in the description
+        // leaves it; anywhere else it closes the panel.
+        if (e.key !== "Escape" || e.target instanceof HTMLInputElement) return;
+        if (e.target instanceof HTMLElement && e.target.isContentEditable) e.target.blur();
+        else onClose();
       }}
     >
       <header data-tauri-drag-region className="flex h-[44px] shrink-0 items-center gap-1 border-b px-3 text-muted-foreground">
@@ -89,6 +95,7 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
             onSave={(title) => save(item.id, { title })}
             className="-mx-1.5 w-[calc(100%+0.75rem)] text-lg font-medium"
           />
+          <Description itemId={item.id} />
 
           <dl className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-2">
             <dt className="text-muted-foreground">Status</dt>
@@ -239,5 +246,16 @@ function Subtasks({ parent, subtasks, onOpen, onSave }: SubtasksProps) {
         </li>
       </ul>
     </section>
+  );
+}
+
+// What the task is about, in as many words as it needs: written like a
+// note's, so two people writing at once both keep theirs.
+function Description({ itemId }: { itemId: string }) {
+  const doc = useDoc(itemId);
+  return (
+    <div className="-mt-3 min-h-12">
+      {doc && <SharedDoc key={itemId} doc={doc} label="Description" placeholder="Add a description…" className="min-h-12" />}
+    </div>
   );
 }

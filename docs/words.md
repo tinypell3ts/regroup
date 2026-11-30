@@ -10,6 +10,7 @@ British English throughout: colour, bin, organise.
 |---|---|---|
 | **Task** | item | New task, Delete task, Find a task |
 | **Step** | subtask (an item with a parent) | "Steps" in the task's panel |
+| **Description** | a task's words: a Yjs document named by its id ([ADR-0013](adrs/0013-give-tasks-a-description.md)) | "Add a description…" |
 | **Project** | project | |
 | **Space** | space | A group of projects shared by its members, such as "Us" or "Me" |
 | **Inbox** | no project (`project_id` null) | Where tasks and notes without a project go |
