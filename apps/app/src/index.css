@@ -6,6 +6,8 @@
 
 /* Dark mode is the .dark class on <html>. */
 @custom-variant dark (&:is(.dark *));
+/* macOS, where the app's top bars are the window's title bar (lib/platform.ts). */
+@custom-variant mac (&:is(.platform-macos *));
 
 /* Linear-style tokens: one lavender accent, a surface ladder and hairlines instead of shadows. */
 :root {

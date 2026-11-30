@@ -71,8 +71,11 @@ export function AppSidebar({ projects, selected, onSelect }: Props) {
 
   return (
     <Sidebar>
-      <SidebarHeader>
-        <span className="px-2 py-1 font-medium">Tiny Planner</span>
+      {/* On macOS this is the window's title bar, under the traffic lights. */}
+      <SidebarHeader data-tauri-drag-region className="h-[44px] justify-center">
+        <span data-tauri-drag-region className="px-2 font-medium mac:hidden">
+          Tiny Planner
+        </span>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
