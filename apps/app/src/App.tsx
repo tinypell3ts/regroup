@@ -13,10 +13,8 @@ import { SpaceTimeline } from "@/components/SpaceTimeline";
 import { showNotes } from "@/components/TasksAndNotes";
 import { ThemePicker } from "@/components/ThemePicker";
 import { TrashView } from "@/components/TrashView";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { beforeCommands, isTyping, runCommand, type Command } from "@/lib/commands";
 import { isMacOS } from "@/lib/platform";
 import { cn } from "@/lib/utils";
@@ -37,13 +35,12 @@ export function App({ account }: { account: Account }) {
   const first = projects[0];
   const view: View = picked && !pickedGone ? picked : first ? { kind: "project", id: first.id } : { kind: "no-project" };
   const project = view.kind === "project" ? projects.find((p) => p.id === view.id) : undefined;
-  // What's open: a task fills the main area; a note is in the panel beside it, or the whole screen on a phone.
+  // A task or note open, filling the main area, with the page it came from kept behind it.
   const [opened, setOpened] = useState<Opened>();
   const openItem = opened?.kind === "item" ? opened.id : undefined;
   const setOpenItem = (id: string | undefined) => setOpened(id === undefined ? undefined : { kind: "item", id });
   const openNote = opened?.kind === "note" ? opened.id : undefined;
   const setOpenNote = useCallback((id: string) => setOpened({ kind: "note", id }), []);
-  const isMobile = useIsMobile();
 
   // The project you picked was deleted (here or on another device): back to the first, with the panel closed.
   useEffect(() => {
@@ -106,14 +103,14 @@ export function App({ account }: { account: Account }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // A command for the page behind an open task (C, N, 1, V…) closes the task first, so it acts where you can see it.
-  const taskOpen = opened?.kind === "item";
+  // A command for the page behind an open task or note (C, N, 1, V…) closes it first, so it acts where you can see it.
+  const pageOpen = opened !== undefined;
   useEffect(
     () =>
       beforeCommands((command) => {
-        if (taskOpen && PAGE_COMMANDS.has(command)) flushSync(() => setOpened(undefined));
+        if (pageOpen && PAGE_COMMANDS.has(command)) flushSync(() => setOpened(undefined));
       }),
-    [taskOpen],
+    [pageOpen],
   );
 
   const select = (next: View) => {
@@ -121,8 +118,14 @@ export function App({ account }: { account: Account }) {
     setOpened(undefined);
   };
   const close = () => setOpened(undefined);
-  const openProject = (id: string | null) => select(id === null ? { kind: "no-project" } : { kind: "project", id });
-  const detail = opened?.kind === "note" ? <NoteDetail key={opened.id} noteId={opened.id} onOpenTask={setOpenItem} onClose={close} /> : undefined;
+  // Back to a project (or the Inbox), and to one of its sections of notes if given.
+  const openProject = (id: string | null, sectionId?: string) => {
+    flushSync(() => select(id === null ? { kind: "no-project" } : { kind: "project", id }));
+    if (sectionId === undefined) return;
+    showNotes();
+    // Once the Notes tab is showing.
+    requestAnimationFrame(() => document.querySelector(`[data-section="${CSS.escape(sectionId)}"]`)?.scrollIntoView({ block: "start" }));
+  };
 
   return (
     <TooltipProvider>
@@ -149,13 +152,17 @@ export function App({ account }: { account: Account }) {
         />
         <BackButton panelOpen={opened !== undefined} closePanel={close} />
         <SidebarInset className="min-w-0 flex-row">
-          {opened?.kind === "item" && (
+          {opened && (
             <div className="flex min-w-0 flex-1 flex-col">
-              <ItemDetail key={opened.id} itemId={opened.id} onOpen={setOpenItem} onOpenNote={setOpenNote} onOpenProject={openProject} onClose={close} />
+              {opened.kind === "item" ? (
+                <ItemDetail key={opened.id} itemId={opened.id} onOpen={setOpenItem} onOpenNote={setOpenNote} onOpenProject={openProject} onClose={close} />
+              ) : (
+                <NoteDetail key={opened.id} noteId={opened.id} onOpenTask={setOpenItem} onOpenProject={openProject} onClose={close} />
+              )}
             </div>
           )}
-          {/* Kept behind an open task, so its tabs, list and timeline are as you left them. */}
-          <div className={cn("flex min-w-0 flex-1 flex-col", taskOpen && "hidden")}>
+          {/* Kept behind an open task or note, so its tabs, list and timeline are as you left them. */}
+          <div className={cn("flex min-w-0 flex-1 flex-col", pageOpen && "hidden")}>
             {view.kind === "trash" ? (
               <TrashView />
             ) : view.kind === "timeline" ? (
@@ -176,21 +183,11 @@ export function App({ account }: { account: Account }) {
               <NoProjectView openId={openItem} onOpen={setOpenItem} openNoteId={openNote} onOpenNote={setOpenNote} />
             )}
           </div>
-          {!isMobile && detail && <aside className="flex w-[400px] shrink-0 flex-col border-l">{detail}</aside>}
         </SidebarInset>
-        {isMobile && (
-          <Sheet open={opened?.kind === "note"} onOpenChange={(open) => !open && close()}>
-            <SheetContent side="right" showCloseButton={false} className="w-full! max-w-none! gap-0 p-0">
-              <SheetTitle className="sr-only">Note</SheetTitle>
-              <SheetDescription className="sr-only">The note's words</SheetDescription>
-              {detail}
-            </SheetContent>
-          </Sheet>
-        )}
       </SidebarProvider>
     </TooltipProvider>
   );
 }
 
-// Commands that act on the project page, not on an open task.
+// Commands that act on the project page, not on an open task or note.
 const PAGE_COMMANDS: ReadonlySet<Command> = new Set<Command>(["new-item", "new-note", "new-section", "toggle-timeline", "show-tasks", "show-notes"]);

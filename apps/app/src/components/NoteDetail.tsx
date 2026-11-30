@@ -1,25 +1,34 @@
 import { linkIn, type LocalStore } from "@regroup/core";
-import { ExternalLink, Trash2, X } from "lucide-react";
+import { ExternalLink, Trash2 } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { Comments } from "@/components/Comments";
+import { FullPage, Gone } from "@/components/FullPage";
 import { NoteFiles } from "@/components/NoteFiles";
 import { NoteTasks } from "@/components/NoteTasks";
 import { Reactions } from "@/components/Reactions";
 import { SectionPicker } from "@/components/SectionPicker";
 import { SharedDoc } from "@/components/SharedDoc";
-import { DragSpace } from "@/components/TopBar";
 import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
 import { linkNote } from "@/lib/link-notes";
+import { noteName } from "@/lib/note-names";
 import { openLink } from "@/lib/open-link";
 import { useStoreQuery } from "@/lib/use-store-query";
 
-type Props = { noteId: string; onOpenTask: (id: string) => void; onClose: () => void };
+type Props = {
+  noteId: string;
+  onOpenTask: (id: string) => void;
+  /** Goes back to a project, or the Inbox (null), and to one of its sections if given. */
+  onOpenProject: (id: string | null, sectionId?: string) => void;
+  onClose: () => void;
+};
 
-// One note in full: its title, its words, which project (and section)
-// it's in, its photos and files, and its tasks.
-export function NoteDetail({ noteId, onOpenTask, onClose }: Props) {
+// One note in full, filling the main area: where it is in the top bar,
+// its title, its words, photos and files, tasks and comments down the
+// middle, and which project (and section) it's in and its link at the
+// side.
+export function NoteDetail({ noteId, onOpenTask, onOpenProject, onClose }: Props) {
   const note = useStoreQuery((store) => store.note(noteId), [noteId]);
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   const doc = useDoc(noteId);
@@ -28,102 +37,93 @@ export function NoteDetail({ noteId, onOpenTask, onClose }: Props) {
     return projectId ? store.noteSections(projectId) : [];
   }, [noteId]);
   const project = projects.find((p) => p.id === note?.projectId);
+  const section = sections?.find((s) => s.id === note?.sectionId);
+
+  const crumbs = [
+    { label: project?.title || "Inbox", onClick: () => onOpenProject(project?.id ?? null) },
+    ...(project && section ? [{ label: section.name || "Untitled section", onClick: () => onOpenProject(project.id, section.id) }] : []),
+    { label: note ? noteName(note) || "Untitled" : "Deleted note" },
+  ];
+  if (!note) return <Gone crumbs={crumbs}>This note has been deleted.</Gone>;
 
   return (
-    <div
-      className="flex h-full flex-col"
-      onKeyDown={(e) => {
-        // Escape in the title undoes the typing, and in the words leaves
-        // them; anywhere else it closes the panel.
-        if (e.key !== "Escape" || e.target instanceof HTMLInputElement) return;
-        if (e.target instanceof HTMLElement && e.target.isContentEditable) e.target.blur();
-        else onClose();
-      }}
-    >
-      <header data-tauri-drag-region data-title-bar className="flex h-[44px] shrink-0 items-center gap-1 border-b px-3 text-muted-foreground">
-        <span className="truncate">{project?.title || "Inbox"}</span>
-        <DragSpace />
-        {note && (
-          <button
-            type="button"
-            data-tap
-            aria-label="Delete note"
-            title="Delete note"
-            onClick={() => {
-              onClose();
-              void change((store) => store.remove("note", note.id));
-            }}
-            className="grid size-7 place-items-center rounded hover:bg-muted hover:text-destructive"
-          >
-            <Trash2 className="size-4" />
-          </button>
-        )}
-        <button type="button" data-tap aria-label="Close" onClick={onClose} className="grid size-7 place-items-center rounded hover:bg-muted hover:text-foreground">
-          <X className="size-4" />
+    <FullPage
+      crumbs={crumbs}
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          data-tap
+          aria-label="Delete note"
+          title="Delete note"
+          onClick={() => {
+            onClose();
+            void change((store) => store.remove("note", note.id));
+          }}
+          className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive"
+        >
+          <Trash2 className="size-4" />
         </button>
-      </header>
-
-      {note ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
-          <InlineText
-            key={note.id}
-            aria-label="Title"
-            value={note.title}
-            placeholder={note.linkTitle || "Untitled"}
-            // A note just made has nothing yet: start with its title.
-            autoFocus={!note.title && !note.linkUrl}
-            onSave={(title) => {
-              // A link typed or pasted as a new note's title becomes its link.
-              const url = note.linkUrl === null ? linkIn(title) : undefined;
-              if (url !== undefined) void linkNote(note.id, url);
-              else void change((store) => store.edit("note", note.id, { title }));
-            }}
-            className="-mx-1.5 w-[calc(100%+0.75rem)] text-lg font-medium"
-          />
-          <dl className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-2">
-            <dt className="text-muted-foreground">Project</dt>
-            <dd>
-              <ProjectPicker value={note.projectId} projects={projects} onChange={(id) => void change((store) => store.moveNote(note.id, id))} />
-            </dd>
-            {note.linkUrl && (
-              <>
-                <dt className="text-muted-foreground">Link</dt>
-                <dd className="min-w-0">
-                  <button
-                    type="button"
-                    data-tap
-                    title={note.linkUrl}
-                    onClick={() => openLink(note.linkUrl)}
-                    className="flex h-7 max-w-full items-center gap-1.5 rounded px-1.5 hover:bg-muted"
-                  >
-                    <span className="truncate">{note.linkTitle || note.linkUrl}</span>
-                    <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
-                  </button>
-                </dd>
-              </>
-            )}
-            {sections && sections.length > 0 && (
-              <>
-                <dt className="text-muted-foreground">Section</dt>
-                <dd>
-                  <SectionPicker value={note.sectionId} sections={sections} onChange={(id) => void change((store) => toSection(store, note.id, note.projectId, id))} />
-                </dd>
-              </>
-            )}
-          </dl>
-          <div className="min-h-40">{doc && <SharedDoc key={note.id} doc={doc} label="Note" placeholder="Write something…" className="min-h-40" />}</div>
-          <Reactions ownerType="note" ownerId={note.id} />
-          <NoteFiles note={note} />
-          <NoteTasks note={note} onOpenTask={onOpenTask} />
-          <Comments ownerType="note" ownerId={note.id} />
-        </div>
-      ) : (
-        <p className="p-4 text-muted-foreground">This note has been deleted.</p>
-      )}
-    </div>
+      }
+      title={
+        <InlineText
+          key={note.id}
+          aria-label="Title"
+          value={note.title}
+          placeholder={note.linkTitle || "Untitled"}
+          // A note just made has nothing yet: start with its title.
+          autoFocus={!note.title && !note.linkUrl}
+          onSave={(title) => {
+            // A link typed or pasted as a new note's title becomes its link.
+            const url = note.linkUrl === null ? linkIn(title) : undefined;
+            if (url !== undefined) void linkNote(note.id, url);
+            else void change((store) => store.edit("note", note.id, { title }));
+          }}
+          className="-mx-1.5 w-[calc(100%+0.75rem)] text-2xl font-semibold pointer-coarse:min-h-12"
+        />
+      }
+      properties={
+        <>
+          <dt className="text-muted-foreground">Project</dt>
+          <dd>
+            <ProjectPicker value={note.projectId} projects={projects} onChange={(id) => void change((store) => store.moveNote(note.id, id))} />
+          </dd>
+          {sections && sections.length > 0 && (
+            <>
+              <dt className="text-muted-foreground">Section</dt>
+              <dd>
+                <SectionPicker value={note.sectionId} sections={sections} onChange={(id) => void change((store) => toSection(store, note.id, note.projectId, id))} />
+              </dd>
+            </>
+          )}
+          {note.linkUrl && (
+            <>
+              <dt className="text-muted-foreground">Link</dt>
+              <dd className="min-w-0">
+                <button
+                  type="button"
+                  data-tap
+                  title={note.linkUrl}
+                  onClick={() => openLink(note.linkUrl)}
+                  className="flex h-7 max-w-full items-center gap-1.5 rounded px-1.5 hover:bg-muted"
+                >
+                  <span className="truncate">{note.linkTitle || note.linkUrl}</span>
+                  <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+                </button>
+              </dd>
+            </>
+          )}
+        </>
+      }
+    >
+      <div className="-mt-2 min-h-40">{doc && <SharedDoc key={note.id} doc={doc} label="Note" placeholder="Write something…" className="min-h-40" />}</div>
+      <Reactions ownerType="note" ownerId={note.id} />
+      <NoteFiles note={note} />
+      <NoteTasks note={note} onOpenTask={onOpenTask} />
+      <Comments ownerType="note" ownerId={note.id} />
+    </FullPage>
   );
 }
-
 
 // Into a section (or Unsorted), at the end of its notes.
 async function toSection(store: LocalStore, noteId: string, projectId: string | null, sectionId: string | null): Promise<void> {

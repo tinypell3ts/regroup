@@ -160,7 +160,7 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
 function DropSection({ id, label, children }: { id: string | null; label: string; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id: `${SECTION_ID}${id ?? UNSORTED}` });
   return (
-    <section ref={setNodeRef} aria-label={label} className={cn("-m-2 flex flex-col gap-2 rounded-lg p-2", isOver && "bg-muted/30")}>
+    <section ref={setNodeRef} aria-label={label} data-section={id ?? ""} className={cn("-m-2 flex scroll-mt-14 flex-col gap-2 rounded-lg p-2", isOver && "bg-muted/30")}>
       {children}
     </section>
   );
