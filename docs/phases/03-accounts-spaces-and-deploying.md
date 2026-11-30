@@ -12,13 +12,13 @@ It comes now because the app is worth using (phase 02), but only on one person's
 
 ## Scope
 
-**In**, in the order it's built:
+**In**, in the order it's built (steps 4 and 5 swapped on 2026-11-30, so that switching spaces can be tried with two real ones; the database per space that signing in needs comes with step 5, [ADR-0006](../adrs/0006-keep-one-database-per-space-on-each-device.md)):
 
 1. **Accounts on the Worker:** our own, in D1, with email and password ([ADR-0005](../adrs/0005-stretch-passwords-on-the-device-and-run-our-own-accounts.md), decided 2026-11-30: the free plan's 10ms of CPU per request is too little to hash a password on the Worker, so the device stretches it first). Signing up, signing in and signing out. Sessions last 90 days and are renewed whenever they're used. The app sends its session token as a bearer token (and as the WebSocket subprotocol it already uses), not a cookie, since the app isn't served from the Worker's address.
 2. **Keeping the token safe on the device:** in the operating system's keychain (macOS Keychain, Android Keystore, Windows Credential Manager when Windows comes), never in SQLite or the web view's storage.
 3. **Spaces, members and invites** in D1: signing up makes your first space; a member makes an invite code (or link) that someone else signs in and redeems to join; a user can be in several spaces. The Worker checks on every connection that the user is a member of the space, and each Durable Object knows which space it is rather than reading a development setting.
-4. **Several spaces on one device:** one SQLite database per space, so each has its own data, clock and place in the server's log (an ADR). The sidebar shows which space you're in and switches between them.
-5. **Signing in in the app:** a sign-in and sign-up screen before anything else on a device that has never signed in; afterwards the app opens straight into your data, online or not, and never asks again unless the session has expired or you sign out. Signing out removes the token and that account's local databases from the device.
+4. **Signing in in the app:** a sign-in and sign-up screen before anything else on a device that has never signed in; afterwards the app opens straight into your data, online or not, and never asks again unless the session has expired or you sign out. Signing out removes the token and that account's local databases from the device. Each space has its own SQLite database on the device, so each has its own data, clock and place in the server's log ([ADR-0006](../adrs/0006-keep-one-database-per-space-on-each-device.md)).
+5. **Several spaces on one device:** the sidebar shows which space you're in and switches between them, and the device syncs every space it's in.
 6. **Deploying:** the Worker, its D1 database, Durable Objects and secrets on your Cloudflare account's free plan, at a `workers.dev` address. The app gets that address for a release build (and the content security policy allows it), while development builds keep using `wrangler dev`.
 7. **`sync-e2e` and the smoke test** sign in as test users in a space of their own, against `wrangler dev` or the deployed Worker, so they no longer leave test data where people work.
 8. **Carried from phase 02:** trying every keyboard shortcut on macOS itself.
