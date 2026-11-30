@@ -1,4 +1,4 @@
-import { AccountClient, DeviceStore, type Invite, type Space, type User } from "@regroup/core";
+import { AccountClient, DeviceStore, type Invite, type LinkPreview, type Space, type User } from "@regroup/core";
 import { HTTP_BASE } from "./server";
 import { keychain } from "./session-token";
 import { deleteAllDatabases, tauriSql } from "./sql";
@@ -102,6 +102,11 @@ export async function joinSpace(code: string): Promise<void> {
   await store.setSpaces(await accounts.spaces(token));
   await store.chooseSpace(space.id);
   location.reload();
+}
+
+/** A link's title and picture, which the Worker reads for a member of the space. */
+export async function previewLink(spaceId: string, url: string): Promise<LinkPreview> {
+  return accounts.linkPreview(await signedInToken(), spaceId, url);
 }
 
 async function signedInToken(): Promise<string> {

@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { change } from "@/lib/change";
-import { onCommand } from "@/lib/commands";
+import { isTyping, onCommand } from "@/lib/commands";
+import { linkFrom, makeLinkNote } from "@/lib/link-notes";
+import { isMacOS } from "@/lib/platform";
 
 export type Tab = "tasks" | "notes";
 
@@ -46,7 +48,72 @@ export function useTab(projectId: string | null, onOpenNote: (id: string) => voi
       }),
     [projectId, onOpenNote],
   );
+  usePastedLinks((url) => {
+    pick("notes");
+    void makeLinkNote(projectId, url);
+  });
   return [tab, pick];
+}
+
+// A link pasted (⌘V, Ctrl+V) or dragged in, anywhere but a text field,
+// makes a note. With nothing to type in focused, the web view may not
+// paste at all, so ⌘V first focuses a hidden field that takes the paste.
+function usePastedLinks(onLink: (url: string) => void): void {
+  const latest = useRef(onLink);
+  latest.current = onLink;
+  useEffect(() => {
+    const catcher = document.createElement("textarea");
+    catcher.setAttribute("aria-hidden", "true");
+    catcher.tabIndex = -1;
+    catcher.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0";
+    document.body.append(catcher);
+    let returnTo: HTMLElement | null = null;
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "v" || !(isMacOS ? e.metaKey : e.ctrlKey) || e.altKey || isTyping(e.target)) return;
+      returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      catcher.focus();
+      // Nothing to paste: focus goes back anyway.
+      setTimeout(() => {
+        if (document.activeElement !== catcher) return;
+        catcher.blur();
+        returnTo?.focus();
+      }, 100);
+    };
+    const onPaste = (e: ClipboardEvent) => {
+      if (e.target !== catcher && isTyping(e.target)) return;
+      const url = e.clipboardData ? linkFrom(e.clipboardData) : undefined;
+      if (e.target === catcher) {
+        e.preventDefault();
+        catcher.blur();
+        returnTo?.focus();
+      }
+      if (url === undefined) return;
+      e.preventDefault();
+      latest.current(url);
+    };
+    // A link dragged in from a browser.
+    const onDragOver = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes("text/uri-list")) e.preventDefault();
+    };
+    const onDrop = (e: DragEvent) => {
+      const url = e.dataTransfer ? linkFrom(e.dataTransfer) : undefined;
+      if (url === undefined) return;
+      e.preventDefault();
+      latest.current(url);
+    };
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("paste", onPaste);
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("drop", onDrop);
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("paste", onPaste);
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("drop", onDrop);
+      catcher.remove();
+    };
+  }, []);
 }
 
 type Props = { tab: Tab; onTab: (tab: Tab) => void; tasks: ReactNode; notes: ReactNode };

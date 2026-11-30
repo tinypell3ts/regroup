@@ -1,4 +1,4 @@
-import type { LocalStore } from "@regroup/core";
+import { linkIn, type LocalStore } from "@regroup/core";
 import { Trash2, X } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
@@ -7,6 +7,7 @@ import { DragSpace } from "@/components/TopBar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
+import { linkNote } from "@/lib/link-notes";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 type Props = { noteId: string; onClose: () => void };
@@ -66,7 +67,12 @@ export function NoteDetail({ noteId, onClose }: Props) {
             placeholder={note.linkTitle || "Untitled"}
             // A note just made has nothing yet: start with its title.
             autoFocus={!note.title && !note.linkUrl}
-            onSave={(title) => void change((store) => store.edit("note", note.id, { title }))}
+            onSave={(title) => {
+              // A link typed or pasted as a new note's title becomes its link.
+              const url = note.linkUrl === null ? linkIn(title) : undefined;
+              if (url !== undefined) void linkNote(note.id, url);
+              else void change((store) => store.edit("note", note.id, { title }));
+            }}
             className="-mx-1.5 w-[calc(100%+0.75rem)] text-lg font-medium"
           />
           <dl className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-2">

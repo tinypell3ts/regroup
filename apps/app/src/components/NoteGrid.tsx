@@ -212,7 +212,9 @@ function SortableCard({ note, onNudge, children }: { note: Note; onNudge: (by: -
 }
 
 function NoteCard({ note, preview, open, onOpen }: { note: Note; preview: string | undefined; open: boolean; onOpen: () => void }) {
-  const title = note.title || note.linkTitle;
+  // A link that hasn't said its title yet (or won't) goes by its address.
+  const title = note.title || note.linkTitle || (note.linkUrl ? addressOf(note.linkUrl) : null);
+  const [pictureFailed, setPictureFailed] = useState(false);
   return (
     <button
       type="button"
@@ -223,11 +225,27 @@ function NoteCard({ note, preview, open, onOpen }: { note: Note; preview: string
         open && "border-ring",
       )}
     >
+      {note.linkImage && !pictureFailed && (
+        // Straight from the site, telling it nothing of where it's shown.
+        <img
+          src={note.linkImage}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setPictureFailed(true)}
+          className="-mx-3 -mt-3 mb-1 h-20 w-[calc(100%+1.5rem)] max-w-none shrink-0 object-cover"
+        />
+      )}
       <span className={cn("line-clamp-2 shrink-0 font-medium", !title && "text-muted-foreground")}>{title || "Untitled"}</span>
       {preview && <span className="line-clamp-5 min-h-0 whitespace-pre-line text-muted-foreground">{preview}</span>}
       {note.linkUrl && <span className="mt-auto shrink-0 truncate text-xs text-muted-foreground">{hostOf(note.linkUrl)}</span>}
     </button>
   );
+}
+
+// A link without its scheme, for a card's title: "example.com/venues/barn".
+function addressOf(url: string): string {
+  return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 }
 
 // "example.com" for a link to a page on it; the link itself if it won't read.
