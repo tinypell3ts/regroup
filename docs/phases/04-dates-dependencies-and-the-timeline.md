@@ -42,7 +42,7 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 - [x] The project timeline shows the project's items as bars and milestones, with arrows for their dependencies; dragging a bar or its ends changes its dates, saved once on dropping, and syncs.
 - [x] An item without dates can be dragged from Unscheduled onto the timeline.
 - [x] An item that starts before something it depends on is due is shown in red, and Shift dependants moves it and everything after it so nothing conflicts, as one set of changes that syncs.
-- [ ] The space timeline shows the space's projects as bars, with their dependencies and conflicts the same way.
+- [x] The space timeline shows the space's projects as bars, with their dependencies and conflicts the same way.
 - [ ] On a phone, the timeline scrolls and zooms, and a bar can be moved by pressing and holding.
 - [x] Every keyboard shortcut works on macOS itself (checked by the human, 2026-11-30).
 - [x] The Cloudflare dashboard shows usage well inside the free limits (checked by the human, 2026-11-30; to look again at the end of the phase).

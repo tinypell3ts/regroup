@@ -102,7 +102,7 @@ export function App({ account }: { account: Account }) {
               <SpaceTimeline onOpen={(id) => select({ kind: "project", id })} />
             ) : view.kind === "project" ? (
               // Empty for the moment between making a project and the list showing it.
-              project && <ProjectView project={project} openId={openItem} onOpen={setOpenItem} />
+              project && <ProjectView project={project} openId={openItem} onOpen={setOpenItem} onOpenProject={(id) => select({ kind: "project", id })} />
             ) : (
               <NoProjectView openId={openItem} onOpen={setOpenItem} />
             )}

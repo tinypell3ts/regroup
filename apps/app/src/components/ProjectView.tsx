@@ -2,6 +2,7 @@ import type { Project } from "@regroup/core";
 import { ChartGantt, Ellipsis, List, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
+import { ProjectLinks } from "@/components/ProjectLinks";
 import { ProjectTimeline } from "@/components/ProjectTimeline";
 import { InlineText } from "@/components/InlineText";
 import { ItemList } from "@/components/ItemList";
@@ -11,11 +12,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
 
-type Props = { project: Project; openId: string | undefined; onOpen: (id: string) => void };
+type Props = { project: Project; openId: string | undefined; onOpen: (id: string) => void; onOpenProject: (id: string) => void };
 
 // One project: its title and status in the header, its dates under it,
 // its items below.
-export function ProjectView({ project, openId, onOpen }: Props) {
+export function ProjectView({ project, openId, onOpen, onOpenProject }: Props) {
   const [mode, setMode] = useState<"list" | "timeline">(savedMode);
   const toggle = () =>
     setMode((m) => {
@@ -79,6 +80,7 @@ export function ProjectView({ project, openId, onOpen }: Props) {
             Finish by
             <DatePicker label="Project finish-by date" placeholder="None" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} />
           </span>
+          <ProjectLinks project={project} onOpen={onOpenProject} />
         </div>
         {mode === "list" && <ItemList projectId={project.id} openId={openId} onOpen={onOpen} />}
       </div>
