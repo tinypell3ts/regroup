@@ -9,7 +9,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Part | Status |
 |---|---|
 | Tauri app shell (`apps/app`) | Built and run on macOS, an Android 17 emulator and an Android 16 phone; not yet on Windows |
-| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns; items' start and due dates and milestones, and projects' start and target dates (schema version 2); `item_dependency`, items waiting on items (schema version 3); `project_dependency`, projects waiting on projects (schema version 4); `note`, `note_section`, and tasks linked to notes (`note_item`) and to sections (`section_item`), with notes in the Bin like tasks (schema version 5). Not yet: attachments, comments |
+| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns; items' start and due dates and milestones, and projects' start and target dates (schema version 2); `item_dependency`, items waiting on items (schema version 3); `project_dependency`, projects waiting on projects (schema version 4); `note`, `note_section`, and tasks linked to notes (`note_item`) and to sections (`section_item`), with notes in the Bin like tasks (schema version 5); `attachment`, a note's files by their hashes (schema version 6, in the store but not yet on screen). Not yet: comments |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
@@ -133,7 +133,7 @@ note           id, project_id (null: the Inbox), section_id (null: unsorted), ti
 note_item      id, note_id, item_id                 -- a note linked to a task
 section_item   id, section_id, item_id              -- a whole section linked to a task
 
-attachment     id, note_id, file_hash, filename, mime, size
+attachment     id, note_id, file_hash, name, mime, size, preview_hash, sort_key   -- a file on a note, by its content's SHA-256
 
 comment        id, owner_type (note|item), owner_id, body
 

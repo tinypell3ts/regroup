@@ -19,7 +19,7 @@ export {
   parseServerMessage,
 } from "./protocol";
 export { uuidv7 } from "./id";
-export { ITEM_STATUSES, Item, Note, NoteSection, isFinished, projectTaskOf, shownItemStatus, shownProjectStatus, taskOf, Label, LocalStore, Trashed, PRIORITIES, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectStatus, type SyncedTable, type Linkable } from "./store";
+export { Attachment, ITEM_STATUSES, Item, Note, NoteSection, type NewAttachment, isFinished, projectTaskOf, shownItemStatus, shownProjectStatus, taskOf, Label, LocalStore, Trashed, PRIORITIES, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectStatus, type SyncedTable, type Linkable } from "./store";
 export {
   MAX_RETRY_MS,
   PING_EVERY_MS,
@@ -35,6 +35,7 @@ export {
 } from "./sync";
 export { fromBase64, toBase64 } from "./bytes";
 export { LinkPreview, LinkPreviewRequest, MAX_PAGE_CHARS, MAX_URL, Shared, fromShared, linkIn, mayFetch, readPreview, type SharedNote } from "./link";
+export { MAX_FILE_BYTES, isFileHash } from "./files";
 export { previewOf, wordsFrom } from "./preview";
 export { compareBySortKey, isSortKey, keyBetween, moveTo, placeAt, type Placement, type Sortable } from "./sortkey";
 export {

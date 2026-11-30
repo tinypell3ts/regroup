@@ -5,6 +5,7 @@ import { Change, SCHEMA_VERSION, type FieldValue } from "./change";
 import { StoredDate } from "./dates";
 import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
+import { MAX_FILE_BYTES, isFileHash } from "./files";
 import { previewOf } from "./preview";
 import { moveTo, placeAt } from "./sortkey";
 import { wouldLoop, type Dependency, type Task } from "./schedule";
@@ -50,6 +51,7 @@ export const SYNCED_FIELDS = {
   // A note linked to a task, as a link table.
   note_item: ["note_id", "item_id", "deleted_at"],
   section_item: ["section_id", "item_id", "deleted_at"],
+  attachment: ["note_id", "file_hash", "name", "mime", "size", "preview_hash", "sort_key", "deleted_at"],
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
@@ -126,6 +128,11 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
     `CREATE TABLE section_item (id TEXT PRIMARY KEY, section_id TEXT, item_id TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
     `CREATE INDEX section_item_by_section ON section_item (section_id, item_id)`,
     `CREATE INDEX section_item_by_item ON section_item (item_id)`,
+  ],
+  // Schema version 6: photos and files on notes.
+  [
+    `CREATE TABLE attachment (id TEXT PRIMARY KEY, note_id TEXT, file_hash TEXT, name TEXT, mime TEXT, size INTEGER, preview_hash TEXT, sort_key TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX attachment_by_note ON attachment (note_id)`,
   ],
 ];
 
@@ -228,6 +235,26 @@ export const NoteSection = z
   .object({ id: z.string(), project_id: text, name: text, sort_key: text })
   .transform((r) => ({ id: r.id, projectId: r.project_id, name: r.name, sortKey: r.sort_key }));
 export type NoteSection = z.output<typeof NoteSection>;
+
+export const Attachment = z
+  .object({ id: z.string(), note_id: text, file_hash: text, name: text, mime: text, size: z.number().nullable(), preview_hash: text, sort_key: text })
+  .transform((r) => ({
+    id: r.id,
+    noteId: r.note_id,
+    /** The file, by the SHA-256 hash of its content. */
+    fileHash: r.file_hash,
+    name: r.name,
+    mime: r.mime,
+    size: r.size,
+    /** A small picture of a photo, by its hash; null for other files. */
+    previewHash: r.preview_hash,
+    sortKey: r.sort_key,
+  }));
+export type Attachment = z.output<typeof Attachment>;
+const ATTACHMENT_COLUMNS = "id, note_id, file_hash, name, mime, size, preview_hash, sort_key";
+
+/** A file being attached to a note. */
+export type NewAttachment = { hash: string; name: string; mime: string; size: number; previewHash?: string };
 
 export const Label = z.object({ id: z.string(), name: text, color: text });
 export type Label = z.infer<typeof Label>;
@@ -597,6 +624,36 @@ export class LocalStore {
   /** Unlinks a note from a task, however many devices linked them. */
   async unlinkNote(noteId: string, itemId: string): Promise<void> {
     await this.unlink("note_item", { note_id: noteId, item_id: itemId });
+  }
+
+  /** A note's files, in their order. */
+  async attachments(noteId: string): Promise<Attachment[]> {
+    const rows = await this.sql.select(`SELECT ${ATTACHMENT_COLUMNS} FROM attachment WHERE note_id = ? AND deleted_at IS NULL ${BY_SORT_KEY}`, [noteId]);
+    return rows.map((row) => Attachment.parse(row));
+  }
+
+  /** Attaches a file to a note, after its others. */
+  async attach(noteId: string, file: NewAttachment): Promise<string> {
+    if (!isFileHash(file.hash) || (file.previewHash !== undefined && !isFileHash(file.previewHash))) throw new Error("not a file's hash");
+    if (!Number.isInteger(file.size) || file.size < 0 || file.size > MAX_FILE_BYTES) throw new Error("too big a file");
+    const there = await this.attachments(noteId);
+    const placement = placeAt(there, there.length);
+    const id = await this.create("attachment", {
+      note_id: noteId,
+      file_hash: file.hash,
+      name: file.name,
+      mime: file.mime,
+      size: file.size,
+      preview_hash: file.previewHash ?? null,
+      sort_key: placement.key,
+    });
+    for (const row of placement.rekey) await this.edit("attachment", row.id, { sort_key: row.key });
+    return id;
+  }
+
+  /** Takes a file off its note. The note's other files, and the file elsewhere, stay. */
+  async detach(attachmentId: string): Promise<void> {
+    await this.edit("attachment", attachmentId, { deleted_at: new Date(this.now()).toISOString() });
   }
 
   /** Links a task to a whole section of notes, so it shows whatever is in it. */

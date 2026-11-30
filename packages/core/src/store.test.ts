@@ -1034,3 +1034,59 @@ describe("finding notes, sections and their tasks", () => {
     expect((await store.sectionTasks(venue)).map((t) => t.title)).toEqual(["Book the venue"]);
   });
 });
+
+describe("files on notes", () => {
+  const hash = (c: string) => c.repeat(64);
+  const photo = { hash: hash("a"), name: "barn.jpg", mime: "image/jpeg", size: 2_000_000, previewHash: hash("b") };
+  const contract = { hash: hash("c"), name: "contract.pdf", mime: "application/pdf", size: 300_000 };
+
+  test("a note's files come in the order they were added, on both devices", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const note = await a.store.addNote(null, { title: "Venue" });
+    await a.store.attach(note, photo);
+    await a.store.attach(note, contract);
+    await deliver(a.store, b.store);
+    for (const store of [a.store, b.store]) {
+      expect((await store.attachments(note)).map((f) => [f.name, f.fileHash, f.previewHash, f.size])).toEqual([
+        ["barn.jpg", hash("a"), hash("b"), 2_000_000],
+        ["contract.pdf", hash("c"), null, 300_000],
+      ]);
+    }
+  });
+
+  const refused: [string, typeof contract & { previewHash?: string }, string][] = [
+    ["a name that isn't a hash", { ...contract, hash: "../../secret" }, "not a file's hash"],
+    ["an upper-case hash", { ...contract, hash: "A".repeat(64) }, "not a file's hash"],
+    ["a preview that isn't a hash", { ...contract, previewHash: "nope" }, "not a file's hash"],
+    ["a file over 25 MB", { ...contract, size: 25 * 1024 * 1024 + 1 }, "too big a file"],
+    ["a size that isn't whole", { ...contract, size: 1.5 }, "too big a file"],
+  ];
+  test.each(refused)("refuses %s", async (_name, file, message) => {
+    const { store } = await device();
+    const note = await store.addNote(null);
+    await expect(store.attach(note, file)).rejects.toThrow(message);
+    expect(await store.attachments(note)).toEqual([]);
+  });
+
+  test("taking a file off a note leaves its others, and the same file on another note", async () => {
+    const { store } = await device();
+    const venue = await store.addNote(null, { title: "Venue" });
+    const lawyer = await store.addNote(null, { title: "Lawyer" });
+    const onVenue = await store.attach(venue, contract);
+    await store.attach(venue, photo);
+    await store.attach(lawyer, contract);
+    await store.detach(onVenue);
+    expect((await store.attachments(venue)).map((f) => f.name)).toEqual(["barn.jpg"]);
+    expect((await store.attachments(lawyer)).map((f) => f.name)).toEqual(["contract.pdf"]);
+  });
+
+  test("a deleted note's files come back with it from the Bin", async () => {
+    const { store } = await device();
+    const note = await store.addNote(null, { title: "Venue" });
+    await store.attach(note, photo);
+    await store.remove("note", note);
+    await store.restore("note", note);
+    expect((await store.attachments(note)).map((f) => f.name)).toEqual(["barn.jpg"]);
+  });
+});
