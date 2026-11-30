@@ -1,4 +1,4 @@
-import { ZOOMS, barOf, dayX, isFinished, localToday, mondays, months, startOf, visibleRange, type Item, type Task, type Zoom } from "@regroup/core";
+import { ZOOMS, barOf, dayX, isFinished, localToday, mondays, months, startOf, taskOf, visibleRange, type Item, type Zoom } from "@regroup/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ItemStatusIcon } from "@/components/ItemStatus";
 import { Button } from "@/components/ui/button";
@@ -10,10 +10,6 @@ type Props = { projectId: string; openId: string | undefined; onOpen: (id: strin
 const ROW = "h-10 pointer-coarse:h-12";
 const ZOOM_KEY = "regroup.timelineZoom";
 const ZOOM_NAMES: Record<Zoom, string> = { weeks: "Weeks", months: "Months", quarters: "Quarters" };
-
-export function taskOf(item: Item): Task {
-  return { id: item.id, startDate: item.startDate, dueDate: item.dueDate, isMilestone: item.isMilestone, finished: isFinished(item.status) };
-}
 
 // A project's items on a timeline: a bar from each one's start to its due
 // date (a diamond for a milestone), today marked, the months and weeks

@@ -102,6 +102,11 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
 export const ITEM_STATUSES = ["backlog", "todo", "in_progress", "done", "cancelled"] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
 
+/** An item as the scheduling and timeline rules see it. */
+export function taskOf(item: Item): Task {
+  return { id: item.id, startDate: item.startDate, dueDate: item.dueDate, isMilestone: item.isMilestone, finished: isFinished(item.status) };
+}
+
 /** Whether an item with this status is finished with: done, or cancelled. */
 export function isFinished(status: string | null): boolean {
   return status === "done" || status === "cancelled";
@@ -511,10 +516,7 @@ export class LocalStore {
 
   /** Every item as the scheduling rules see it, by id. */
   async itemTasks(): Promise<Map<string, Task>> {
-    const items = await this.items();
-    return new Map(
-      items.map((item) => [item.id, { id: item.id, startDate: item.startDate, dueDate: item.dueDate, isMilestone: item.isMilestone, finished: isFinished(item.status) }]),
-    );
+    return new Map((await this.items()).map((item) => [item.id, taskOf(item)]));
   }
 
   async addLabel(itemId: string, labelId: string): Promise<void> {
