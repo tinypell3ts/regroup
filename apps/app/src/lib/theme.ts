@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { THEME_VARS, paletteOf, varsOf } from "./theme-colours";
+import { THEME_VARS, hexOf, paletteOf, varsOf } from "./theme-colours";
+import { followTheme } from "./window-look";
 
 // This device's look: Black (dark), White (light), or a gradient of two
 // hues, light or dark, washing the window. It's kept in local
@@ -52,6 +53,20 @@ export function bootOf(theme: Theme): Boot {
   return { dark: theme.dark, gradient: true, vars: varsOf(paletteOf(theme.from, theme.to, theme.dark)) };
 }
 
+// The page's own colour under each theme, for the window behind it: the
+// canvas in index.css for Black and White, the gradient's start otherwise.
+export function backgroundOf(theme: Theme): string {
+  if (theme.kind === "black") return "#08090a";
+  if (theme.kind === "white") return "#fcfcfd";
+  return hexOf(paletteOf(theme.from, theme.to, theme.dark).stops[0]);
+}
+
+/** Has the window around the app follow a theme. */
+export function followSavedTheme(): void {
+  const theme = savedTheme();
+  followTheme(bootOf(theme).dark, backgroundOf(theme));
+}
+
 /** This device's theme. */
 export function savedTheme(): Theme {
   try {
@@ -76,6 +91,7 @@ export function showTheme(theme: Theme): void {
   } catch {
     // Storage can be unavailable; the theme shows, but isn't kept.
   }
+  followTheme(boot.dark, backgroundOf(theme));
   window.dispatchEvent(new Event(THEME_EVENT));
 }
 

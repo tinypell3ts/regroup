@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { bootOf, parseTheme, type Theme } from "./theme";
+import { backgroundOf, bootOf, parseTheme, type Theme } from "./theme";
 
 describe("parseTheme", () => {
   const cases: [string, string | null, Theme][] = [
@@ -14,6 +14,12 @@ describe("parseTheme", () => {
   test.each(cases)("%s", (_name, raw, expected) => {
     expect(parseTheme(raw)).toEqual(expected);
   });
+});
+
+test("the window behind the page is the page's own colour", () => {
+  expect(backgroundOf({ kind: "black" })).toBe("#08090a");
+  expect(backgroundOf({ kind: "white" })).toBe("#fcfcfd");
+  expect(backgroundOf({ kind: "gradient", from: 55, to: 15, dark: false })).toMatch(/^#[0-9a-f]{6}$/);
 });
 
 describe("bootOf", () => {

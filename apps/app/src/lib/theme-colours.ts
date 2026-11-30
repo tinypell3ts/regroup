@@ -89,6 +89,14 @@ function linearRgb({ l, c, h }: Oklch): [number, number, number] {
   ];
 }
 
+/** A colour as hex, "#rrggbb", for what takes no other kind (a window's background). */
+export function hexOf(colour: Oklch): string {
+  const encode = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+  return `#${linearRgb(colour)
+    .map((v) => Math.round(encode(v) * 255).toString(16).padStart(2, "0"))
+    .join("")}`;
+}
+
 /** How bright a colour is to the eye (WCAG's relative luminance), 0 to 1. */
 export function luminance(colour: Oklch): number {
   const [r, g, b] = linearRgb(colour);

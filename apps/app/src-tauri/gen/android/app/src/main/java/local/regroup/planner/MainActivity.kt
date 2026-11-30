@@ -12,8 +12,8 @@ class MainActivity : TauriActivity() {
   private var webView: WebView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
-    // The app is dark whatever the system theme, so the status and
-    // navigation bars always get light icons.
+    // Light icons to start with, for the dark theme; the page sets them
+    // for its own theme as it loads (WindowLook).
     enableEdgeToEdge(
       statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
       navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -35,6 +35,7 @@ class MainActivity : TauriActivity() {
     this.webView = webView
     webView.addJavascriptInterface(shared, "RegroupShare")
     webView.addJavascriptInterface(FileOpener(this), "RegroupFiles")
+    webView.addJavascriptInterface(WindowLook(this), "RegroupWindow")
   }
 
   // Files are copied off the main thread, then the page is told to look;

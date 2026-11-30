@@ -7,6 +7,8 @@
     var root = document.documentElement;
     root.classList.toggle("dark", boot.dark === true);
     root.classList.toggle("gradient", boot.gradient === true);
+    // Android's status and navigation bar icons, from the first frame.
+    if (window.RegroupWindow) window.RegroupWindow.setDark(boot.dark === true);
     var vars = boot.vars || {};
     for (var name in vars) {
       if (/^--[a-z0-9-]+$/.test(name) && typeof vars[name] === "string") root.style.setProperty(name, vars[name]);
