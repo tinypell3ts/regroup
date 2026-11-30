@@ -202,7 +202,8 @@ const home = samSpaces[0]?.id ?? "";
 
 const partnerEmail = `smoke-${Bun.randomUUIDv7()}@example.com`;
 const partnerUp = await signUpAs(partnerEmail, "correct horse battery", { spaceName: "Alex's" });
-const alex = SignedIn.safeParse(await partnerUp.json()).data?.token ?? "";
+const alexSignedIn = SignedIn.safeParse(await partnerUp.json()).data;
+const alex = alexSignedIn?.token ?? "";
 const alexBefore = Spaces.safeParse(await (await get("/spaces", alex)).json()).data?.spaces ?? [];
 check("names a first space at sign-up", alexBefore.length === 1 && alexBefore[0]?.name === "Alex's");
 
@@ -237,6 +238,15 @@ check("the space's object knows which space it is", homeAck?.accepted[0] === inH
 check("and passes changes to the space's other members", (await alexDevice?.next(is("changes")))?.changes[0]?.change.id === inHome.id);
 samDevice?.send({ type: "push", changes: [change({ spaceId: home, userId: tester.userId })] });
 check("refuses a change claiming another user", (await samDevice?.next(is("ack")))?.refused[0]?.reason === "wrong_user");
+// A comment is only its writer's to change.
+const commentId = Bun.randomUUIDv7();
+const onComment = (userId: string, value: string) => change({ spaceId: home, userId, table: "comment", rowId: commentId, field: "body", value });
+samDevice?.send({ type: "push", changes: [onComment(samId, "Shall we book the barn?")] });
+check("takes a new comment", (await samDevice?.next(is("ack")))?.accepted.length === 1);
+alexDevice?.send({ type: "push", changes: [onComment(alexSignedIn?.user.id ?? "", "Edited by someone else")] });
+check("refuses a change to someone else's comment", (await alexDevice?.next(is("ack")))?.refused[0]?.reason === "not_yours");
+samDevice?.send({ type: "push", changes: [onComment(samId, "Shall we book the barn, or the lake?")] });
+check("takes its writer's own edit", (await samDevice?.next(is("ack")))?.accepted.length === 1);
 // A document edit that would make the document too big to keep is refused.
 const big = new Y.Doc();
 big.getText("body").insert(0, "x".repeat(MAX_DOC_BYTES + 1000));

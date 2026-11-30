@@ -5,6 +5,7 @@ import {
   BATCH_SIZE,
   LoggedChange,
   MAX_DOC_BYTES,
+  OWNED_TABLES,
   RECHECK_ALL_MS,
   recheckDue,
   SUBPROTOCOL,
@@ -63,6 +64,9 @@ export class Space extends DurableObject<Env> {
       hlc TEXT NOT NULL,
       PRIMARY KEY (tbl, row_id, field)
     )`);
+    // Who made each row that only its maker may change (comments and
+    // reactions), from its first change.
+    sql.exec(`CREATE TABLE IF NOT EXISTS row_owner (tbl TEXT NOT NULL, row_id TEXT NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (tbl, row_id))`);
     // Each document's whole Yjs state, every update merged in.
     sql.exec(`CREATE TABLE IF NOT EXISTS doc_state (doc_id TEXT PRIMARY KEY, state BLOB NOT NULL)`);
     // Devices send "ping" to keep the connection open; answering it
@@ -169,7 +173,11 @@ export class Space extends DurableObject<Env> {
             change.field,
           )
           .toArray()[0]?.hlc;
-        const verdict = judge(change, { spaceId: this.spaceId ?? "", userId, now: Date.now(), alreadyLogged, currentHlc: current });
+        const owned = OWNED_TABLES.has(change.table);
+        const owner = owned
+          ? sql.exec<{ user_id: string }>("SELECT user_id FROM row_owner WHERE tbl = ? AND row_id = ?", change.table, change.rowId).toArray()[0]?.user_id
+          : undefined;
+        const verdict = judge(change, { spaceId: this.spaceId ?? "", userId, now: Date.now(), alreadyLogged, currentHlc: current, owner });
 
         if (verdict.kind === "refuse") {
           refused.push({ id: change.id, reason: verdict.reason });
@@ -177,6 +185,8 @@ export class Space extends DurableObject<Env> {
         }
         accepted.push(change.id);
         if (verdict.kind === "duplicate") continue;
+        // Its first change makes whoever sent it the row's owner.
+        if (owned && owner === undefined) sql.exec("INSERT INTO row_owner (tbl, row_id, user_id) VALUES (?, ?, ?)", change.table, change.rowId, userId);
 
         if (verdict.wins) {
           sql.exec(

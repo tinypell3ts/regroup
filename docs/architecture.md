@@ -228,7 +228,7 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 
 **What the server does with each pushed change** is decided by `judge` (`packages/core/src/judge.ts`):
 
-- **Refused**, and left in the device's outbox: a change for another space, a change claiming another user than the connection's, a schema version too old or too new, or a clock reading more than an hour ahead or unreadable.
+- **Refused**, and left in the device's outbox: a change for another space, a change claiming another user than the connection's, a change to someone else's comment or reaction (the space remembers who made each, from its first change, in `row_owner`; [ADR-0021](adrs/0021-let-only-a-comments-writer-change-it.md)), a schema version too old or too new, or a clock reading more than an hour ahead or unreadable.
 - **Acknowledged again**, and nothing else: a change already in the log.
 - **Logged and passed on**: anything else. It replaces the field's current value only if its clock reading is later. A change that loses is still logged, since every device applies the same rule and ignores it too.
 

@@ -36,6 +36,13 @@ const cases: [string, Partial<Change>, Partial<JudgeContext>, Verdict][] = [
   ["a clock just inside the limit", { hlc: stamp(now + MAX_DRIFT_MS) }, {}, { kind: "accept", wins: true }],
   ["a clock past the limit", { hlc: stamp(now + MAX_DRIFT_MS + 1) }, {}, { kind: "refuse", reason: "clock_ahead" }],
   ["an unreadable clock", { hlc: "soon" }, {}, { kind: "refuse", reason: "invalid_clock" }],
+  ["a new comment", { table: "comment", field: "body" }, {}, { kind: "accept", wins: true }],
+  ["an edit to your own comment", { table: "comment", field: "body" }, { owner: "user_1" }, { kind: "accept", wins: true }],
+  ["an edit to someone else's comment", { table: "comment", field: "body" }, { owner: "user_2" }, { kind: "refuse", reason: "not_yours" }],
+  ["deleting someone else's comment", { table: "comment", field: "deleted_at", value: "2026-11-30T00:00:00.000Z" }, { owner: "user_2" }, { kind: "refuse", reason: "not_yours" }],
+  ["taking back someone else's reaction", { table: "reaction", field: "deleted_at", value: "2026-11-30T00:00:00.000Z" }, { owner: "user_2" }, { kind: "refuse", reason: "not_yours" }],
+  ["an edit to someone else's task", {}, { owner: "user_2" }, { kind: "accept", wins: true }],
+  ["your comment sent again", { table: "comment", field: "body" }, { owner: "user_2", alreadyLogged: true }, { kind: "duplicate" }],
 ];
 
 describe("judge", () => {
