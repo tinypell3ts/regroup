@@ -1,0 +1,26 @@
+// Commands that the keyboard and the command menu send to whichever part
+// of the screen handles them: the sidebar makes projects, the item list
+// adds items, the command menu opens itself.
+export type Command = "new-item" | "new-project" | "open-command-menu";
+
+const handlers = new Map<Command, Set<() => void>>();
+
+/** Handles `command` until the returned function is called. */
+export function onCommand(command: Command, handler: () => void): () => void {
+  const set = handlers.get(command) ?? new Set();
+  set.add(handler);
+  handlers.set(command, set);
+  return () => set.delete(handler);
+}
+
+export function runCommand(command: Command): void {
+  handlers.get(command)?.forEach((handler) => handler());
+}
+
+/** Whether a key press is someone typing, so a plain-letter shortcut mustn't act on it. */
+export function isTyping(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target.closest("[role=menu], [role=listbox], [role=dialog]") !== null)
+  );
+}

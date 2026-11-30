@@ -2,7 +2,7 @@ import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSens
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { moveTo, placeAt, type Project } from "@tiny-planner/core";
-import { Inbox, Plus, Trash2 } from "lucide-react";
+import { Inbox, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { SyncStatus } from "@/components/SyncStatus";
@@ -22,6 +22,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { applyPlacement, change } from "@/lib/change";
+import { onCommand, runCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { sameView, type View } from "@/lib/view";
 
@@ -36,7 +37,7 @@ type Props = {
 let refocus: string | undefined;
 
 export function AppSidebar({ projects, view, onSelect }: Props) {
-  const { setOpenMobile } = useSidebar();
+  const { setOpenMobile, isMobile } = useSidebar();
   // A short drag with the mouse, or a press and hold on a touch screen, so clicks and scrolling still work.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -45,6 +46,15 @@ export function AppSidebar({ projects, view, onSelect }: Props) {
 
   // + opens a field for the new project's name; Enter creates it.
   const [naming, setNaming] = useState(false);
+  // New project in the command menu: the same field, with the sidebar open on a phone so it shows.
+  useEffect(
+    () =>
+      onCommand("new-project", () => {
+        if (isMobile) setOpenMobile(true);
+        setNaming(true);
+      }),
+    [isMobile, setOpenMobile],
+  );
 
   const trashed = useStoreQuery(async (store) => (await store.trash()).length, []) ?? 0;
 
@@ -78,9 +88,23 @@ export function AppSidebar({ projects, view, onSelect }: Props) {
     <Sidebar>
       {/* On macOS this is the window's title bar, under the traffic lights. */}
       <SidebarHeader data-tauri-drag-region className="h-[44px] justify-center">
-        <span data-tauri-drag-region className="px-2 font-medium mac:hidden">
-          Tiny Planner
-        </span>
+        <div data-tauri-drag-region className="flex items-center">
+          <span data-tauri-drag-region className="px-2 font-medium mac:hidden">
+            Tiny Planner
+          </span>
+          <button
+            type="button"
+            title={isMobile ? "Search" : "Search (⌘K)"}
+            aria-label="Search and commands"
+            onClick={() => {
+              setOpenMobile(false);
+              runCommand("open-command-menu");
+            }}
+            className="ml-auto grid size-7 place-items-center rounded text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
+          >
+            <Search className="size-4" />
+          </button>
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

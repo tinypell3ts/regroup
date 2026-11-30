@@ -1,0 +1,96 @@
+import type { Project } from "@tiny-planner/core";
+import { Inbox, Plus, SquarePen, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ProjectStatusIcon } from "@/components/ProjectStatus";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { onCommand, runCommand, type Command as AppCommand } from "@/lib/commands";
+import { isMacOS } from "@/lib/platform";
+import type { View } from "@/lib/view";
+
+type Props = {
+  projects: readonly Project[];
+  onSelect: (view: View) => void;
+};
+
+// ⌘K (Ctrl+K elsewhere), from anywhere: go to a project, No project or
+// the Trash, or make an item or a project.
+export function CommandMenu({ projects, onSelect }: Props) {
+  const [open, setOpen] = useState(false);
+  // What to do once the menu has closed. It runs in place of focus going
+  // back to where it was, so a field it opens keeps its focus.
+  const then = useRef<() => void>(undefined);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "k" || !(isMacOS ? e.metaKey : e.ctrlKey) || e.altKey || e.shiftKey) return;
+      e.preventDefault();
+      setOpen((wasOpen) => !wasOpen);
+    };
+    window.addEventListener("keydown", onKey);
+    const stop = onCommand("open-command-menu", () => setOpen(true));
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      stop();
+    };
+  }, []);
+
+  const choose = (action: () => void) => {
+    then.current = action;
+    setOpen(false);
+  };
+  const go = (view: View) => choose(() => onSelect(view));
+  const run = (command: AppCommand) => choose(() => runCommand(command));
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        showCloseButton={false}
+        className="top-1/4 translate-y-0 overflow-hidden rounded-xl! p-0"
+        onCloseAutoFocus={(e) => {
+          const action = then.current;
+          then.current = undefined;
+          if (!action) return;
+          e.preventDefault();
+          action();
+        }}
+      >
+        <DialogTitle className="sr-only">Command menu</DialogTitle>
+        <DialogDescription className="sr-only">Go to a project, or make something new</DialogDescription>
+        <Command>
+          <CommandInput placeholder="Type a command or a project's name" />
+          <CommandList>
+            <CommandEmpty>Nothing matches.</CommandEmpty>
+            <CommandGroup heading="Actions">
+              <CommandItem onSelect={() => run("new-item")}>
+                <SquarePen />
+                New item
+                <CommandShortcut>C</CommandShortcut>
+              </CommandItem>
+              <CommandItem onSelect={() => run("new-project")}>
+                <Plus />
+                New project
+              </CommandItem>
+            </CommandGroup>
+            <CommandGroup heading="Go to">
+              {projects.map((project) => (
+                <CommandItem key={project.id} value={`${project.title ?? ""} ${project.id}`} onSelect={() => go({ kind: "project", id: project.id })}>
+                  <ProjectStatusIcon status={project.status} />
+                  {project.title || "Untitled project"}
+                </CommandItem>
+              ))}
+              <CommandItem onSelect={() => go({ kind: "no-project" })}>
+                <Inbox />
+                No project
+              </CommandItem>
+              <CommandItem onSelect={() => go({ kind: "trash" })}>
+                <Trash2 />
+                Trash
+              </CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </DialogContent>
+    </Dialog>
+  );
+}

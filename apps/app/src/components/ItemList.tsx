@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { ItemRow, type ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, isItemStatus, itemStatuses } from "@/components/ItemStatus";
 import { applyPlacement, change } from "@/lib/change";
+import { onCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 // Linear's order: what's moving first, what's finished last.
@@ -43,6 +44,17 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
   const itemLabels = useStoreQuery((store) => store.itemLabels(), []) ?? new Map<string, string[]>();
   const subtaskCounts = useStoreQuery((store) => store.subtaskCounts(), []) ?? new Map<string, { done: number; total: number }>();
   const [adding, setAdding] = useState<ItemStatus>();
+  // C, or New item in the command menu, adds to Todo, focusing the field
+  // even if it's open already (a new key mounts it afresh).
+  const [asked, setAsked] = useState(0);
+  useEffect(
+    () =>
+      onCommand("new-item", () => {
+        setAdding("todo");
+        setAsked((n) => n + 1);
+      }),
+    [],
+  );
   // A short drag with the mouse, or a press and hold on a touch screen, so clicks, typing and scrolling still work.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -102,7 +114,7 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <div className="flex flex-col">
+      <div data-item-list className="flex flex-col">
         {shown.map((status) => (
           <Group key={status} status={status} count={inGroup(status).length} onAdd={() => setAdding(status)}>
             <SortableContext items={inGroup(status).map((i) => i.id)} strategy={verticalListSortingStrategy}>
@@ -119,7 +131,9 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
                 </SortableRow>
               ))}
             </SortableContext>
-            {adding === status && <AddItem status={status} onAdd={(title) => void add(status, title)} onClose={() => setAdding(undefined)} />}
+            {adding === status && (
+              <AddItem key={asked} status={status} onAdd={(title) => void add(status, title)} onClose={() => setAdding(undefined)} />
+            )}
           </Group>
         ))}
       </div>

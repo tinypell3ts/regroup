@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AppSidebar } from "@/components/AppSidebar";
+import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
 import { NoProjectView } from "@/components/NoProjectView";
 import { ProjectView } from "@/components/ProjectView";
@@ -8,6 +9,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { isTyping, runCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
 import type { View } from "@/lib/view";
 
@@ -35,6 +37,29 @@ export function App() {
     setOpenItem(undefined);
   }, [pickedGone]);
 
+  // The keyboard, when you're not typing: C adds an item, ↑ and ↓ move
+  // through the list (Enter opens the item), Escape closes the panel.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+      if (e.key === "c" || e.key === "C") {
+        e.preventDefault();
+        runCommand("new-item");
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const titles = [...document.querySelectorAll<HTMLElement>("[data-item-list] [data-item-title]")];
+        if (titles.length === 0) return;
+        e.preventDefault();
+        const at = titles.findIndex((t) => t === document.activeElement);
+        const next = at < 0 ? (e.key === "ArrowDown" ? 0 : titles.length - 1) : Math.min(titles.length - 1, Math.max(0, at + (e.key === "ArrowDown" ? 1 : -1)));
+        titles[next]?.focus();
+      } else if (e.key === "Escape") {
+        setOpenItem(undefined);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const select = (next: View) => {
     setPicked(next);
     setOpenItem(undefined);
@@ -45,6 +70,7 @@ export function App() {
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar projects={projects} view={view} onSelect={select} />
+        <CommandMenu projects={projects} onSelect={select} />
         <SidebarInset className="min-w-0 flex-row">
           <div className="flex min-w-0 flex-1 flex-col">
             {view.kind === "trash" ? (
