@@ -12,10 +12,12 @@ British English throughout: colour, bin, organise.
 | **Step** | subtask (an item with a parent) | "Steps" in the task's panel |
 | **Project** | project | |
 | **Space** | space | A group of projects shared by its members, such as "Us" or "Me" |
-| **Inbox** | no project (`project_id` null) | Where tasks without a project go |
+| **Inbox** | no project (`project_id` null) | Where tasks and notes without a project go |
 | **Bin** | Trash (soft-deleted rows) | Deleted things, which can be restored |
 | **Label** | label | |
-| **Notes** | the document | |
+| **Note** | note: a card of words, a link and (later) files; everything kept that isn't a task ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)) |
+| **Tasks**, **Notes** | a project's two tabs |
+| **Save to Regroup** | the phone's share menu, making a note | |
 
 ## Statuses
 

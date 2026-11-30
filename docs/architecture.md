@@ -18,9 +18,9 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Accounts, spaces and invites | Built on the Worker: accounts (`apps/worker/src/accounts.ts`, rules in `packages/core/src/auth.ts`), spaces, members and invite codes (`apps/worker/src/spaces.ts`), run locally with `wrangler dev`. In the app: signing up, in and out (`components/SignIn.tsx`, `components/AccountMenu.tsx`, `lib/account.ts`), the token in the keychain (`apps/app/src-tauri/src/secrets.rs`), the account and its spaces in the device database, a database per space, switching spaces with every space syncing, and making and redeeming invite codes (`components/SpaceInvites.tsx`); tried with two accounts on macOS and an Android emulator. Not yet: deployed |
 | Projects and items: list view | Projects in a sidebar (`components/AppSidebar.tsx`): create, rename, reorder by dragging or ⌥↑/⌥↓, set their status. A project's items (`components/ItemList.tsx`) are grouped by status in Linear's order, each row showing priority and status (each a menu), the title edited in place, and labels; + on a group adds items to it inline; items are reordered by dragging within a group, dragged into another group to change status, or moved with ⌥↑/⌥↓. Clicking or tapping an item opens its detail panel (`components/ItemDetail.tsx`): beside the list, or full screen on a phone, with its title, status, priority, labels and subtasks. Labels are added, taken off and created from the panel (`components/LabelPicker.tsx`). Not yet: renaming, recolouring or deleting a label |
 | Timeline and dependencies | Built: tasks waiting on tasks and projects on projects, the scheduling rules in core, a project's timeline and the space's, with dragging, arrows, conflicts and moving later ones back ([ADR-0008](adrs/0008-build-our-own-timeline.md)) |
-| Documents (TipTap + Yjs) | Built for one shared development document (`apps/app/src/lib/doc.ts`, `components/SharedDoc.tsx`), synced live and after offline edits on macOS and Android; not yet one per project or item |
-| Files | Not built |
-| Comments and activity | Not built |
+| Notes (TipTap + Yjs) | Built for one shared development document (`apps/app/src/lib/doc.ts`, `components/SharedDoc.tsx`), synced live and after offline edits on macOS and Android; not yet one per project or item |
+| Files (on notes) | Not built |
+| Comments and reactions (on notes and tasks), activity | Not built |
 | Search | Not built |
 | Trash | Deleting and restoring projects and items, and the Trash view (`components/TrashView.tsx`). Not yet: emptying it for good after 30 days |
 
@@ -126,13 +126,13 @@ item_dependency     id, blocker_item_id, blocked_item_id   -- finish → start
 label          id, space_id, name, color
 item_label     id, item_id, label_id
 
-document       id, owner_type (project|item), owner_id, title, sort_key
-document_state document_id, ydoc (bytes)            -- the Yjs document
+note           id, project_id (null: the Inbox), title, link_url,
+               link_title, link_image, sort_key   -- its words: a Yjs document named by its id
+note_item      id, note_id, item_id                 -- a note linked to a task
 
-attachment     id, owner_type (project|item), owner_id,
-               file_hash, filename, mime, size
+attachment     id, note_id, file_hash, filename, mime, size
 
-comment        id, owner_type (project|item), owner_id, body
+comment        id, owner_type (note|item), owner_id, body
 
 -- Local only (each device)
 field_version  tbl, row_id, field, hlc: the clock reading of each field's current value
@@ -258,17 +258,25 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 - The Durable Object **compacts** its change log periodically, keeping the current rows and recent changes. How much recent history it keeps (and so how far back activity goes) is still to decide.
 - Every change carries its **schema version**. The Durable Object refuses changes from a version too old to read, and the device asks you to update. Each device runs its own SQLite migrations when it updates.
 
-## Documents
+## Notes
 
-- Each project and item can have any number of documents, written in **TipTap**.
-- Document content is a **Yjs** document, synced through the same Durable Object, so two people editing at once merge live, and edits made offline merge on reconnect.
+A project holds two kinds of thing: tasks, and **notes**, everything kept that isn't something to do ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)).
+
+- **A note is a card** with a title and any mix of words (from a line to a long document, in **TipTap**), a link (shown with its page's title and picture, which the Worker fetches, since the web view can't read other sites) and, later, photos and files.
+- **A note belongs to a project, or to the Inbox** until it's given one, and is shared with everyone in the space.
+- **Notes and tasks connect** through `note_item` links: a task shows the notes linked to it, a note the tasks, and a note can be turned into a task, linked to it.
+- **Saving from anywhere:** on a phone, Regroup is in the share menu, so a link or text from another app becomes a note in a couple of taps.
+
+### A note's words
+
+- A note's words are a **Yjs** document, synced through the same Durable Object, so two people editing at once merge live, and edits made offline merge on reconnect.
 - The Yjs state is kept whole: in `doc_state` in the device's SQLite (as base64 text) and in the Durable Object's (as a blob).
 - **Syncing a document** needs no outbox. On every connection the device sends `doc_sync` with what it has (a Yjs state vector); the server replies with what the device is missing and its own state vector, and the device sends back a `doc_update` with whatever the server is missing, which carries edits made offline. While connected, each edit goes as a `doc_update`, which the server merges into its copy and passes to the other devices; edits that came from the server aren't sent back.
 - The server merges and diffs updates with Yjs's update functions, without building the document. It refuses an update that would make a document's whole state larger than 1.9 MB, which is what fits in one row of a Durable Object's storage.
 
 ## Files
 
-- Projects and items can have files attached. Each file is stored by the **SHA-256 hash of its content**, locally and in **R2**, so it never conflicts and is uploaded only once.
+- Files are attached to notes ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)), and so to the tasks a note is linked to. Each file is stored by the **SHA-256 hash of its content**, locally and in **R2**, so it never conflicts and is uploaded only once.
 - The Worker gives the app a short-lived signed URL, and the app uploads to or downloads from R2 directly.
 - **Every device syncs the metadata and thumbnails** (images and PDFs). The full file downloads when it's opened, or when it's **pinned** for offline use.
 - There's a **maximum size per file** (the exact figure is set when files are built).
