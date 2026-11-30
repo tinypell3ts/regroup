@@ -1,6 +1,6 @@
 # 0018. Theme each device from two colours
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-30
 
 ## Context

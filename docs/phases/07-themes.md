@@ -1,6 +1,6 @@
 # Phase 07. Themes
 
-- **Status:** Proposed
+- **Status:** Agreed
 - **Started:** —
 - **Finished:** —
 
