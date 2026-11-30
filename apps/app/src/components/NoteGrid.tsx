@@ -1,4 +1,15 @@
-import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import {
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  pointerWithin,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+} from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { Note } from "@regroup/core";
@@ -15,6 +26,18 @@ type Props = { projectId: string | null; openId: string | undefined; onOpen: (id
 
 // After a keyboard move redraws the grid, focus goes back to the card moved.
 let refocus: string | undefined;
+
+// Each section, and Unsorted, takes cards dropped on it outside its cards.
+const SECTION_ID = "section:";
+const UNSORTED = "unsorted";
+
+// The card under the pointer or finger, else the section it's in, else the nearest card.
+const collisions: CollisionDetection = (args) => {
+  const under = pointerWithin(args);
+  const cards = under.filter((c) => !String(c.id).startsWith(SECTION_ID));
+  if (cards.length > 0) return cards;
+  return under.length > 0 ? under : closestCenter(args);
+};
 
 // A project's notes (or the Inbox's) as cards: each its title, the start
 // of its words and where its link goes. A project's notes are sorted into
@@ -60,9 +83,20 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
 
   function onDragEnd({ active, over }: DragEndEvent) {
     const note = notes.find((n) => n.id === active.id);
-    const target = notes.find((n) => n.id === over?.id);
-    if (!note || !target || note.id === target.id) return;
-    place(note, target.sectionId, beside(target).filter((n) => n.id !== note.id).findIndex((n) => n.id === target.id) + (isAfter(notes, note, target) ? 1 : 0));
+    if (!note || !over || note.id === over.id) return;
+    const overId = String(over.id);
+    if (overId.startsWith(SECTION_ID)) {
+      // Dropped in a section, not on a card: at its end.
+      const id = overId.slice(SECTION_ID.length);
+      const sectionId = id === UNSORTED ? null : id;
+      place(note, sectionId, notes.filter((n) => n.sectionId === sectionId && n.id !== note.id).length);
+      return;
+    }
+    const target = notes.find((n) => n.id === overId);
+    if (!target) return;
+    const index = beside(target).filter((n) => n.id !== note.id).findIndex((n) => n.id === target.id);
+    // From another section a card goes before the one it's dropped on; within one, where it was dragged to.
+    place(note, target.sectionId, index + (note.sectionId === target.sectionId && isAfter(notes, note, target) ? 1 : 0));
   }
 
   function nudge(note: Note, by: -1 | 1) {
@@ -90,31 +124,41 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
       {notes.length === 0 && sections.length === 0 ? (
         <p className="py-8 text-center text-muted-foreground">No notes yet. Keep ideas, links and research here.</p>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext sensors={sensors} collisionDetection={collisions} onDragEnd={onDragEnd}>
           <div className="flex flex-col gap-6">
             {sections.length === 0 ? (
               <Cards notes={unsorted} card={card} />
             ) : (
-              <section aria-label="Unsorted" className="flex flex-col gap-2">
+              <DropSection id={null} label="Unsorted">
                 <h3 className="flex items-center gap-2 font-medium">
                   Unsorted <span className="font-normal text-muted-foreground">{unsorted.length}</span>
                 </h3>
                 <Cards notes={unsorted} card={card} empty="New notes land here." />
-              </section>
+              </DropSection>
             )}
             {sections.map((section, index) => {
               const inIt = notes.filter((n) => n.sectionId === section.id);
               return (
-                <section key={section.id} aria-label={section.name || "Untitled section"} className="flex flex-col gap-2">
+                <DropSection key={section.id} id={section.id} label={section.name || "Untitled section"}>
                   <SectionHeading section={section} index={index} of={sections.length} count={inIt.length} autoFocus={section.id === added} />
-                  <Cards notes={inIt} card={card} empty="No notes in this section yet." />
-                </section>
+                  <Cards notes={inIt} card={card} empty="Drag notes here." />
+                </DropSection>
               );
             })}
           </div>
         </DndContext>
       )}
     </div>
+  );
+}
+
+// A section, or Unsorted (null), that takes cards dropped on it.
+function DropSection({ id, label, children }: { id: string | null; label: string; children: ReactNode }) {
+  const { setNodeRef, isOver } = useDroppable({ id: `${SECTION_ID}${id ?? UNSORTED}` });
+  return (
+    <section ref={setNodeRef} aria-label={label} className={cn("-m-2 flex flex-col gap-2 rounded-lg p-2", isOver && "bg-muted/30")}>
+      {children}
+    </section>
   );
 }
 

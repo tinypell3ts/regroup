@@ -1,19 +1,26 @@
+import type { LocalStore } from "@regroup/core";
 import { Trash2, X } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { SharedDoc } from "@/components/SharedDoc";
 import { DragSpace } from "@/components/TopBar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 type Props = { noteId: string; onClose: () => void };
 
-// One note in full: its title, its words, and which project it's in.
+// One note in full: its title, its words, and which project (and
+// section) it's in.
 export function NoteDetail({ noteId, onClose }: Props) {
   const note = useStoreQuery((store) => store.note(noteId), [noteId]);
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   const doc = useDoc(noteId);
+  const sections = useStoreQuery(async (store) => {
+    const projectId = (await store.note(noteId))?.projectId;
+    return projectId ? store.noteSections(projectId) : [];
+  }, [noteId]);
   const project = projects.find((p) => p.id === note?.projectId);
 
   return (
@@ -67,6 +74,26 @@ export function NoteDetail({ noteId, onClose }: Props) {
             <dd>
               <ProjectPicker value={note.projectId} projects={projects} onChange={(id) => void change((store) => store.moveNote(note.id, id))} />
             </dd>
+            {sections && sections.length > 0 && (
+              <>
+                <dt className="text-muted-foreground">Section</dt>
+                <dd>
+                  <Select value={note.sectionId ?? UNSORTED} onValueChange={(id) => void change((store) => toSection(store, note.id, note.projectId, id === UNSORTED ? null : id))}>
+                    <SelectTrigger data-tap size="sm" aria-label="Section" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent position="popper">
+                      <SelectItem value={UNSORTED}>Unsorted</SelectItem>
+                      {sections.map((section) => (
+                        <SelectItem key={section.id} value={section.id}>
+                          {section.name || "Untitled section"}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </dd>
+              </>
+            )}
           </dl>
           <div className="min-h-40">{doc && <SharedDoc key={note.id} doc={doc} label="Note" placeholder="Write something…" className="min-h-40" />}</div>
         </div>
@@ -75,4 +102,12 @@ export function NoteDetail({ noteId, onClose }: Props) {
       )}
     </div>
   );
+}
+
+const UNSORTED = "unsorted";
+
+// Into a section (or Unsorted), at the end of its notes.
+async function toSection(store: LocalStore, noteId: string, projectId: string | null, sectionId: string | null): Promise<void> {
+  const there = (await store.notes(projectId)).filter((n) => n.sectionId === sectionId && n.id !== noteId);
+  await store.placeNote(noteId, sectionId, there.length);
 }
