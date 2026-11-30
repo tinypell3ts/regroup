@@ -1,0 +1,78 @@
+import { Trash2, X } from "lucide-react";
+import { InlineText } from "@/components/InlineText";
+import { ProjectPicker } from "@/components/ProjectPicker";
+import { SharedDoc } from "@/components/SharedDoc";
+import { DragSpace } from "@/components/TopBar";
+import { change } from "@/lib/change";
+import { useDoc } from "@/lib/doc";
+import { useStoreQuery } from "@/lib/use-store-query";
+
+type Props = { noteId: string; onClose: () => void };
+
+// One note in full: its title, its words, and which project it's in.
+export function NoteDetail({ noteId, onClose }: Props) {
+  const note = useStoreQuery((store) => store.note(noteId), [noteId]);
+  const projects = useStoreQuery((store) => store.projects(), []) ?? [];
+  const doc = useDoc(noteId);
+  const project = projects.find((p) => p.id === note?.projectId);
+
+  return (
+    <div
+      className="flex h-full flex-col"
+      onKeyDown={(e) => {
+        // Escape in the title undoes the typing, and in the words leaves
+        // them; anywhere else it closes the panel.
+        if (e.key !== "Escape" || e.target instanceof HTMLInputElement) return;
+        if (e.target instanceof HTMLElement && e.target.isContentEditable) e.target.blur();
+        else onClose();
+      }}
+    >
+      <header data-tauri-drag-region className="flex h-[44px] shrink-0 items-center gap-1 border-b px-3 text-muted-foreground">
+        <span className="truncate">{project?.title || "Inbox"}</span>
+        <DragSpace />
+        {note && (
+          <button
+            type="button"
+            data-tap
+            aria-label="Delete note"
+            title="Delete note"
+            onClick={() => {
+              onClose();
+              void change((store) => store.remove("note", note.id));
+            }}
+            className="grid size-7 place-items-center rounded hover:bg-muted hover:text-destructive"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        )}
+        <button type="button" data-tap aria-label="Close" onClick={onClose} className="grid size-7 place-items-center rounded hover:bg-muted hover:text-foreground">
+          <X className="size-4" />
+        </button>
+      </header>
+
+      {note ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+          <InlineText
+            key={note.id}
+            aria-label="Title"
+            value={note.title}
+            placeholder={note.linkTitle || "Untitled"}
+            // A note just made has nothing yet: start with its title.
+            autoFocus={!note.title && !note.linkUrl}
+            onSave={(title) => void change((store) => store.edit("note", note.id, { title }))}
+            className="-mx-1.5 w-[calc(100%+0.75rem)] text-lg font-medium"
+          />
+          <dl className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-2">
+            <dt className="text-muted-foreground">Project</dt>
+            <dd>
+              <ProjectPicker value={note.projectId} projects={projects} onChange={(id) => void change((store) => store.moveNote(note.id, id))} />
+            </dd>
+          </dl>
+          <div className="min-h-40">{doc && <SharedDoc key={note.id} doc={doc} label="Note" placeholder="Write something…" className="min-h-40" />}</div>
+        </div>
+      ) : (
+        <p className="p-4 text-muted-foreground">This note has been deleted.</p>
+      )}
+    </div>
+  );
+}

@@ -6,17 +6,27 @@ import { ProjectLinks } from "@/components/ProjectLinks";
 import { ProjectTimeline } from "@/components/ProjectTimeline";
 import { InlineText } from "@/components/InlineText";
 import { ItemList } from "@/components/ItemList";
+import { NoteGrid } from "@/components/NoteGrid";
 import { ProjectStatusSelect } from "@/components/ProjectStatus";
+import { TasksAndNotes, useTab } from "@/components/TasksAndNotes";
 import { DragSpace, TopBar } from "@/components/TopBar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
 
-type Props = { project: Project; openId: string | undefined; onOpen: (id: string) => void; onOpenProject: (id: string) => void };
+type Props = {
+  project: Project;
+  openId: string | undefined;
+  onOpen: (id: string) => void;
+  openNoteId: string | undefined;
+  onOpenNote: (id: string) => void;
+  onOpenProject: (id: string) => void;
+};
 
 // One project: its title and status in the header, its dates under it,
-// its items below.
-export function ProjectView({ project, openId, onOpen, onOpenProject }: Props) {
+// its tasks and notes below, in two tabs.
+export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, onOpenProject }: Props) {
+  const [tab, setTab] = useTab(project.id, onOpenNote);
   const [mode, setMode] = useState<"list" | "timeline">(savedMode);
   const toggle = () =>
     setMode((m) => {
@@ -43,16 +53,18 @@ export function ProjectView({ project, openId, onOpen, onOpenProject }: Props) {
         />
         <DragSpace />
         <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} />
-        <button
-          type="button"
-          data-tap
-          aria-label={mode === "list" ? "Show the timeline" : "Show the list"}
-          title={mode === "list" ? "Timeline (V)" : "List (V)"}
-          onClick={toggle}
-          className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          {mode === "list" ? <ChartGantt className="size-4" /> : <List className="size-4" />}
-        </button>
+        {tab === "tasks" && (
+          <button
+            type="button"
+            data-tap
+            aria-label={mode === "list" ? "Show the timeline" : "Show the list"}
+            title={mode === "list" ? "Timeline (V)" : "List (V)"}
+            onClick={toggle}
+            className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            {mode === "list" ? <ChartGantt className="size-4" /> : <List className="size-4" />}
+          </button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger
             data-tap
@@ -82,9 +94,21 @@ export function ProjectView({ project, openId, onOpen, onOpenProject }: Props) {
           </span>
           <ProjectLinks project={project} onOpen={onOpenProject} />
         </div>
-        {mode === "list" && <ItemList projectId={project.id} openId={openId} onOpen={onOpen} />}
       </div>
-      {mode === "timeline" && <ProjectTimeline projectId={project.id} openId={openId} onOpen={onOpen} />}
+      <TasksAndNotes
+        tab={tab}
+        onTab={setTab}
+        tasks={
+          mode === "list" ? (
+            <div className="mx-auto w-full max-w-3xl px-4">
+              <ItemList projectId={project.id} openId={openId} onOpen={onOpen} />
+            </div>
+          ) : (
+            <ProjectTimeline projectId={project.id} openId={openId} onOpen={onOpen} />
+          )
+        }
+        notes={<NoteGrid projectId={project.id} openId={openNoteId} onOpen={onOpenNote} />}
+      />
     </div>
   );
 }

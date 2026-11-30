@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ArrowRightLeft, ChartGantt, Inbox, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRightLeft, ChartGantt, Inbox, ListTodo, NotebookPen, StickyNote, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
@@ -75,6 +75,11 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
                 New task
                 <CommandShortcut>C</CommandShortcut>
               </CommandItem>
+              <CommandItem onSelect={() => run("new-note")}>
+                <NotebookPen />
+                New note
+                <CommandShortcut>N</CommandShortcut>
+              </CommandItem>
               <CommandItem onSelect={() => run("new-project")}>
                 <Plus />
                 New project
@@ -98,6 +103,16 @@ export function CommandMenu({ projects, onSelect, account }: Props) {
               </CommandItem>
             </CommandGroup>
             <CommandGroup heading="View">
+              <CommandItem onSelect={() => run("show-tasks")}>
+                <ListTodo />
+                Show tasks
+                <CommandShortcut>1</CommandShortcut>
+              </CommandItem>
+              <CommandItem onSelect={() => run("show-notes")}>
+                <StickyNote />
+                Show notes
+                <CommandShortcut>2</CommandShortcut>
+              </CommandItem>
               <CommandItem onSelect={() => choose(zoomIn)}>
                 <ZoomIn />
                 Zoom in

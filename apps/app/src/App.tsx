@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BackButton } from "@/components/BackButton";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
 import { NoProjectView } from "@/components/NoProjectView";
+import { NoteDetail } from "@/components/NoteDetail";
 import { ProjectView } from "@/components/ProjectView";
 import { SpaceTimeline } from "@/components/SpaceTimeline";
 import { TrashView } from "@/components/TrashView";
@@ -35,6 +36,8 @@ export function App({ account }: { account: Account }) {
   const [opened, setOpened] = useState<Opened>();
   const openItem = opened?.kind === "item" ? opened.id : undefined;
   const setOpenItem = (id: string | undefined) => setOpened(id === undefined ? undefined : { kind: "item", id });
+  const openNote = opened?.kind === "note" ? opened.id : undefined;
+  const setOpenNote = useCallback((id: string) => setOpened({ kind: "note", id }), []);
   const isMobile = useIsMobile();
 
   // The project you picked was deleted (here or on another device): back to the first, with the panel closed.
@@ -57,15 +60,22 @@ export function App({ account }: { account: Account }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  // The keyboard, when you're not typing: C adds an item, V switches a
-  // project between its list and its timeline, ↑ and ↓ move through the
-  // list (Enter opens the item), Escape closes the panel.
+  // The keyboard, when you're not typing: C adds a task and N a note, 1
+  // and 2 show a project's tasks and notes, V switches its tasks between
+  // list and timeline, ↑ and ↓ move through the list (Enter opens the
+  // task), Escape closes the panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
       if (e.key === "c" || e.key === "C") {
         e.preventDefault();
         runCommand("new-item");
+      } else if (e.key === "n" || e.key === "N") {
+        e.preventDefault();
+        runCommand("new-note");
+      } else if (e.key === "1" || e.key === "2") {
+        e.preventDefault();
+        runCommand(e.key === "1" ? "show-tasks" : "show-notes");
       } else if (e.key === "v" || e.key === "V") {
         e.preventDefault();
         runCommand("toggle-timeline");
@@ -89,7 +99,12 @@ export function App({ account }: { account: Account }) {
     setOpened(undefined);
   };
   const close = () => setOpened(undefined);
-  const detail = opened?.kind === "item" && <ItemDetail itemId={opened.id} onOpen={setOpenItem} onClose={close} />;
+  const detail =
+    opened?.kind === "item" ? (
+      <ItemDetail itemId={opened.id} onOpen={setOpenItem} onClose={close} />
+    ) : opened?.kind === "note" ? (
+      <NoteDetail key={opened.id} noteId={opened.id} onClose={close} />
+    ) : undefined;
 
   return (
     <TooltipProvider>
@@ -105,9 +120,18 @@ export function App({ account }: { account: Account }) {
               <SpaceTimeline onOpen={(id) => select({ kind: "project", id })} />
             ) : view.kind === "project" ? (
               // Empty for the moment between making a project and the list showing it.
-              project && <ProjectView project={project} openId={openItem} onOpen={setOpenItem} onOpenProject={(id) => select({ kind: "project", id })} />
+              project && (
+                <ProjectView
+                  project={project}
+                  openId={openItem}
+                  onOpen={setOpenItem}
+                  openNoteId={openNote}
+                  onOpenNote={setOpenNote}
+                  onOpenProject={(id) => select({ kind: "project", id })}
+                />
+              )
             ) : (
-              <NoProjectView openId={openItem} onOpen={setOpenItem} />
+              <NoProjectView openId={openItem} onOpen={setOpenItem} openNoteId={openNote} onOpenNote={setOpenNote} />
             )}
           </div>
           {!isMobile && detail && <aside className="flex w-[400px] shrink-0 flex-col border-l">{detail}</aside>}
@@ -115,8 +139,8 @@ export function App({ account }: { account: Account }) {
         {isMobile && (
           <Sheet open={opened !== undefined} onOpenChange={(open) => !open && close()}>
             <SheetContent side="right" showCloseButton={false} className="w-full! max-w-none! gap-0 p-0">
-              <SheetTitle className="sr-only">Task</SheetTitle>
-              <SheetDescription className="sr-only">The task's details and steps</SheetDescription>
+              <SheetTitle className="sr-only">{opened?.kind === "note" ? "Note" : "Task"}</SheetTitle>
+              <SheetDescription className="sr-only">{opened?.kind === "note" ? "The note's words" : "The task's details and steps"}</SheetDescription>
               {detail}
             </SheetContent>
           </Sheet>

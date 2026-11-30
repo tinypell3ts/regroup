@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as Y from "yjs";
-import { currentSpaceId, openStore } from "./store";
+import { currentSpaceId, openStore, storeChanged } from "./store";
 import { startSync } from "./sync";
 
 // A note's words and a task's description are each a Yjs document named
@@ -22,8 +22,12 @@ export function openDoc(docId: string): Promise<Y.Doc> {
       const doc = new Y.Doc();
       const saved = await store.loadDoc(docId);
       if (saved) Y.applyUpdate(doc, saved);
+      // Saved, a note's card is drawn again with the start of its words.
       doc.on("update", (update: Uint8Array) => {
-        store.mergeDoc(docId, update).catch((e: unknown) => console.error("saving the document:", e));
+        store
+          .mergeDoc(docId, update)
+          .then(storeChanged)
+          .catch((e: unknown) => console.error("saving the document:", e));
       });
       // Without sync (working offline, say) the document still works on this device.
       startSync()

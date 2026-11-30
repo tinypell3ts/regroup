@@ -1,8 +1,18 @@
 // Commands that the keyboard and the command menu send to whichever part
 // of the screen handles them: the sidebar makes projects, the item list
-// adds items, the command menu opens itself, the account menu invites,
-// joins and asks before signing out.
-export type Command = "new-item" | "new-project" | "open-command-menu" | "sign-out" | "invite" | "join-space" | "toggle-timeline";
+// adds items, a project's tabs switch and make notes, the command menu
+// opens itself, the account menu invites, joins and asks before signing out.
+export type Command =
+  | "new-item"
+  | "new-note"
+  | "new-project"
+  | "open-command-menu"
+  | "sign-out"
+  | "invite"
+  | "join-space"
+  | "toggle-timeline"
+  | "show-tasks"
+  | "show-notes";
 
 const handlers = new Map<Command, Set<() => void>>();
 
