@@ -5,8 +5,9 @@
 // on Android and Windows, and Vite's while developing.
 const APP_ORIGINS = new Set(["tauri://localhost", "http://tauri.localhost", "http://localhost:1420"]);
 
-// Far more than any request the app sends.
-const MAX_BODY = 2048;
+// Far more than any request the app sends: the longest is a link, of up
+// to 2048 characters, to read.
+const MAX_BODY = 4096;
 
 export type Replies = {
   /** The answer to a CORS preflight, if this request is one. */

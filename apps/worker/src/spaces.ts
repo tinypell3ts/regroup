@@ -11,12 +11,15 @@ import {
   type Spaces,
 } from "@regroup/core";
 import { readJson, replies } from "./http";
+import { linkPreview } from "./links";
 import { findSession } from "./sessions";
 
-// Listing your spaces, making invite codes and redeeming them, in D1.
-// Every request needs a session; only a member can invite to a space.
+// Listing your spaces, making invite codes and redeeming them, in D1,
+// and reading links for notes. Every request needs a session; only a
+// member can invite to a space or read links in it.
 
 const INVITES_PATH = /^\/spaces\/([^/]+)\/invites$/;
+const LINK_PREVIEW_PATH = /^\/spaces\/([^/]+)\/link-preview$/;
 
 export async function handleSpaces(request: Request, env: Env, path: string): Promise<Response> {
   const { preflight, reply, fail } = replies(request);
@@ -37,6 +40,12 @@ export async function handleSpaces(request: Request, env: Env, path: string): Pr
       .all<Space>();
     const spaces: Spaces = { spaces: results };
     return reply(200, spaces);
+  }
+
+  const linkSpaceId = LINK_PREVIEW_PATH.exec(path)?.[1];
+  if (linkSpaceId !== undefined) {
+    if (!(await isMember(env, linkSpaceId, userId))) return fail(404, "That space isn't one of yours");
+    return linkPreview(request, env, userId, replies(request));
   }
 
   const spaceId = INVITES_PATH.exec(path)?.[1];

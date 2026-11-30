@@ -7,6 +7,7 @@ import {
   SCHEMA_VERSION,
   SUBPROTOCOL,
   Invite,
+  LinkPreview,
   MAX_DOC_BYTES,
   RECHECK_EDITS_MS,
   SessionInfo,
@@ -243,6 +244,16 @@ samDevice?.send({ type: "doc_update", docId: "smoke-big", update: toBase64(Y.enc
 check("refuses a document too big to keep", (await samDevice?.next(is("error")))?.message === "the document is too large");
 samDevice?.close();
 alexDevice?.close();
+
+// Reading links for notes: members only, public pages only.
+const preview = (spaceId_: string, url: string, withToken?: string) => post(`/spaces/${spaceId_}/link-preview`, { url }, withToken ? auth(withToken) : {});
+check("won't read a link without a session", (await preview(home, "https://example.com/")).status === 401);
+check("won't read a link in someone else's space", (await preview(alexBefore[0]?.id ?? "", "https://example.com/", sam)).status === 404);
+check("won't read this machine or a private network", (await preview(home, "http://127.0.0.1:8787/", sam)).status === 400 && (await preview(home, "http://192.168.1.1/", sam)).status === 400);
+const read = LinkPreview.safeParse(await (await preview(home, "https://example.com/", sam)).json()).data;
+check(`reads a page's title ("${read?.title}")`, read?.title === "Example Domain");
+const unreadable = LinkPreview.safeParse(await (await preview(home, "https://example.invalid/", sam)).json()).data;
+check("answers with nothing for a page that can't be reached", unreadable?.title === null && unreadable.image === null);
 
 const locked = `smoke-${Bun.randomUUIDv7()}@example.com`;
 await signUpAs(locked, "correct horse battery");
