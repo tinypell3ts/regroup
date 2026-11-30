@@ -1,10 +1,12 @@
-import { AccountClient, FileSync, MAX_FILE_BYTES, isPhoto, type FileServer, type LocalFiles } from "@regroup/core";
+import { AccountClient, FileSync, MAX_FILE_BYTES, isPhoto, type Attachment, type FileServer, type LocalFiles } from "@regroup/core";
 import { invoke } from "@tauri-apps/api/core";
+import { openPath } from "@tauri-apps/plugin-opener";
+import { useEffect, useState } from "react";
 import { HTTP_BASE } from "./server";
 import { keychain } from "./session-token";
 import { change } from "./change";
 import { makePreview } from "./previews";
-import { currentSpaceId, openStore, storeChanged } from "./store";
+import { currentSpaceId, onStoreChanged, openStore, storeChanged } from "./store";
 
 // Each space's files on this device: kept by hash in the app's own folder
 // (src-tauri/src/files.rs), queued to send, and fetched the first time
@@ -89,6 +91,66 @@ export function fetchPreviews(spaceId = currentSpaceId()): void {
     })
     .catch((e: unknown) => console.error("fetching previews:", e))
     .finally(() => fetching.delete(spaceId));
+}
+
+declare global {
+  interface Window {
+    /** On Android, opens a file through the app's file provider. */
+    RegroupFiles?: { open(path: string, mime: string): boolean };
+  }
+}
+
+/**
+ * Opens a note's file in the device's own app for it, fetching it first
+ * if this device hasn't got it. "not yet" if the server hasn't got it
+ * either; "no app" if nothing on the device opens it.
+ */
+export async function openFile(file: Attachment): Promise<"opened" | "not yet" | "no app"> {
+  const spaceId = currentSpaceId();
+  if (!spaceId || !file.fileHash) return "not yet";
+  if ((await (await filesOf(spaceId)).get(file.fileHash)) === undefined) return "not yet";
+  const path = await invoke<string>("file_open_copy", { space: spaceId, hash: file.fileHash, name: file.name ?? "file" });
+  if (window.RegroupFiles) return window.RegroupFiles.open(path, file.mime ?? "") ? "opened" : "no app";
+  await openPath(path);
+  return "opened";
+}
+
+/**
+ * A file's bytes as an address an <img> can show, from this device or
+ * fetched; undefined until it's here, or if the server hasn't got it yet.
+ */
+export function useFileUrl(hash: string | null | undefined): string | undefined {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!hash) return;
+    let made: string | undefined;
+    let live = true;
+    let trying = false;
+    const load = () => {
+      if (made || trying) return;
+      trying = true;
+      filesOf()
+        .then((files) => files.get(hash))
+        .then((bytes) => {
+          if (!live || !bytes) return;
+          made = URL.createObjectURL(new Blob([bytes]));
+          setUrl(made);
+        })
+        // Offline, say: it's tried again when something changes.
+        .catch(() => undefined)
+        .finally(() => (trying = false));
+    };
+    load();
+    // Not here yet: try again when previews arrive, or anything changes.
+    const stop = onStoreChanged(load);
+    return () => {
+      live = false;
+      stop();
+      setUrl(undefined);
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [hash]);
+  return url;
 }
 
 /** Deletes every file on the device: on signing out, or another account signing in. */

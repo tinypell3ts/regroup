@@ -13,14 +13,17 @@ use crate::db::valid_name;
 // Bytes cross the bridge as they are, not as JSON, as files are large.
 pub struct Files {
     dir: PathBuf,
+    // Named copies, for opening in the device's own apps, which go by a
+    // file's name to know what it is.
+    open_dir: PathBuf,
 }
 
 /// Far more than any file a note may hold, which is 25 MB.
 const MAX_BYTES: usize = 26 * 1024 * 1024;
 
 impl Files {
-    pub fn new(dir: PathBuf) -> Self {
-        Files { dir }
+    pub fn new(dir: PathBuf, open_dir: PathBuf) -> Self {
+        Files { dir, open_dir }
     }
 
     fn path(&self, space: &str, hash: &str) -> Result<PathBuf, String> {
@@ -51,13 +54,36 @@ impl Files {
         fs::rename(&partial, &path).map_err(|e| e.to_string())
     }
 
-    fn delete_all(&self) -> Result<(), String> {
-        match fs::remove_dir_all(&self.dir) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(e.to_string()),
+    // A copy under the file's own name, in a folder of its hash, made once.
+    fn open_copy(&self, space: &str, hash: &str, name: &str) -> Result<PathBuf, String> {
+        let kept = self.path(space, hash)?;
+        let folder = self.open_dir.join(hash);
+        let copy = folder.join(safe_name(name));
+        if !copy.is_file() {
+            fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+            fs::copy(&kept, &copy).map_err(|e| e.to_string())?;
         }
+        Ok(copy)
     }
+
+    fn delete_all(&self) -> Result<(), String> {
+        for dir in [&self.dir, &self.open_dir] {
+            match fs::remove_dir_all(dir) {
+                Ok(()) => {}
+                Err(e) if e.kind() == ErrorKind::NotFound => {}
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A file's name as the last part of whatever it was called, with nothing
+/// that could make it a path or hide it, and not too long.
+fn safe_name(name: &str) -> String {
+    let last = name.rsplit(['/', '\\']).next().unwrap_or("");
+    let cleaned: String = last.chars().filter(|c| !c.is_control()).collect::<String>().trim().trim_start_matches('.').chars().take(120).collect();
+    if cleaned.is_empty() { "file".into() } else { cleaned }
 }
 
 /// A file's name is its SHA-256 hash: 64 lowercase hex characters.
@@ -85,6 +111,13 @@ pub fn file_write(files: State<Files>, request: Request) -> Result<(), String> {
     files.write(&header("regroup-space")?, &header("regroup-hash")?, bytes)
 }
 
+/// Where a named copy of the file is, to open in the device's own app.
+#[tauri::command]
+pub fn file_open_copy(files: State<Files>, space: String, hash: String, name: String) -> Result<String, String> {
+    let copy = files.open_copy(&space, &hash, &name)?;
+    copy.to_str().map(str::to_owned).ok_or_else(|| "not a path".into())
+}
+
 #[tauri::command]
 pub fn files_delete_all(files: State<Files>) -> Result<(), String> {
     files.delete_all()
@@ -97,7 +130,7 @@ mod tests {
     fn temp() -> Files {
         let dir = std::env::temp_dir().join(format!("regroup-files-test-{}-{:?}", std::process::id(), std::thread::current().id()));
         let _ = fs::remove_dir_all(&dir);
-        Files::new(dir)
+        Files::new(dir.join("files"), dir.join("open"))
     }
 
     const SPACE: &str = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -135,6 +168,21 @@ mod tests {
     fn too_big_a_file_is_refused() {
         let files = temp();
         assert!(files.write(SPACE, &"d".repeat(64), &vec![0; MAX_BYTES + 1]).is_err());
+    }
+
+    #[test]
+    fn a_named_copy_is_made_once_under_a_safe_name() {
+        let files = temp();
+        let hash = "f".repeat(64);
+        files.write(SPACE, &hash, b"%PDF").unwrap();
+        let copy = files.open_copy(SPACE, &hash, "Grant guidance.pdf").unwrap();
+        assert!(copy.ends_with(format!("{hash}/Grant guidance.pdf")));
+        assert_eq!(fs::read(&copy).unwrap(), b"%PDF");
+        assert!(copy.starts_with(&files.open_dir));
+        for (name, expected) in [("../../etc/passwd", "passwd"), ("C:\\x\\letter.pdf", "letter.pdf"), (".hidden", "hidden"), ("", "file"), ("a\nb.txt", "ab.txt")] {
+            assert_eq!(safe_name(name), expected, "{name:?}");
+        }
+        assert!(files.open_copy(SPACE, &"0".repeat(64), "missing.pdf").is_err());
     }
 
     #[test]

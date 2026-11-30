@@ -34,6 +34,7 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     this.webView = webView
     webView.addJavascriptInterface(shared, "RegroupShare")
+    webView.addJavascriptInterface(FileOpener(this), "RegroupFiles")
   }
 
   private fun take(intent: Intent?): Boolean {

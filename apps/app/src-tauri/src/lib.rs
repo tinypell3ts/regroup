@@ -10,7 +10,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             app.manage(db::Databases::new(app.path().app_data_dir()?.join("databases")));
-            app.manage(files::Files::new(app.path().app_data_dir()?.join("files")));
+            app.manage(files::Files::new(app.path().app_data_dir()?.join("files"), app.path().app_cache_dir()?.join("open")));
             app.manage(secrets::Secrets::new(secrets::platform_store()?, &app.config().identifier));
             Ok(())
         })
@@ -21,6 +21,7 @@ pub fn run() {
             files::file_has,
             files::file_read,
             files::file_write,
+            files::file_open_copy,
             files::files_delete_all,
             secrets::session_token_get,
             secrets::session_token_set,
