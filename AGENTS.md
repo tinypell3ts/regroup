@@ -110,7 +110,7 @@ Current:
 │   │   ├── tsconfig.test.json  # typechecks the app's *.test.ts with Bun's types, which the app itself doesn't get
 │   │   ├── .env.example # VITE_SYNC_URL, optional: release builds use the deployed Worker, tauri:dev uses wrangler dev (copy to .env; never commit .env)
 │   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.regroup.planner), tauri.dev.conf.json (the development build: Regroup Dev, local.regroup.planner.dev), capabilities/, icons/, src/lib.rs (sets up the shell), src/db.rs (db_batch, db_select and db_delete_all on the device's SQLite databases, by name), src/secrets.rs (the session token in the keychain)
-│   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
+│   │       └── gen/android/  # the Android Studio project tauri android init generated; edited: MainActivity.kt, app/build.gradle.kts (release signing), AndroidManifest.xml and res/xml/data_extraction_rules.xml (no backups)
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
 │       ├── src/         # index.ts (the Worker), accounts.ts (signing up, in and out, and checking a session, in D1), sessions.ts (sessions in D1: starting, finding and renewing, ending), http.ts (CORS, JSON replies, reading a body), spaces.ts (listing your spaces, making and redeeming invite codes), tidy.ts (the daily tidy-up of D1), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)
 │       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets; sync-e2e.ts: simulated devices run the sync scenarios against it; test-account.ts: signs up the throwaway account each runs in, in a space of its own
@@ -142,7 +142,8 @@ bun run --cwd apps/app tauri:dev       # "Regroup Dev" on macOS, reloading as yo
 adb reverse tcp:8787 tcp:8787           # let a running emulator or USB-connected phone reach the local Worker at its own 127.0.0.1:8787
 bun run --cwd apps/app tauri android dev  # the app on a running emulator or a connected phone
 bun run --cwd apps/app build:mac --debug  # a signed macOS .app in src-tauri/target/debug/bundle/macos/
-bun run --cwd apps/app tauri android build --debug --apk --target aarch64  # an APK in src-tauri/gen/android/app/build/outputs/apk/
+bun run --cwd apps/app tauri android build --debug --apk --target aarch64  # a debug APK (debuggable: emulators only) in src-tauri/gen/android/app/build/outputs/apk/
+bun run --cwd apps/app tauri android build --apk --target aarch64  # the release APK for real phones, signed with the key in gen/android/keystore.properties and release.jks (gitignored; back both up)
 adb install -r <apk>                     # install that APK on the running emulator or phone
 ```
 
