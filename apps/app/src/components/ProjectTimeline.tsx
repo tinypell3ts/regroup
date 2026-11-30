@@ -1,6 +1,7 @@
-import { ZOOMS, barOf, dayX, isFinished, localToday, mondays, months, startOf, taskOf, visibleRange, type Item, type Zoom } from "@regroup/core";
+import { ZOOMS, dayX, localToday, mondays, months, startOf, taskOf, visibleRange, type Item, type Zoom } from "@regroup/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ItemStatusIcon } from "@/components/ItemStatus";
+import { TimelineBar } from "@/components/TimelineBar";
 import { Button } from "@/components/ui/button";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
@@ -108,14 +109,11 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
               style={{ left: dayX(today, from, dayWidth) + dayWidth / 2 }}
               title="Today"
             />
-            {rows.map((item) => {
-              const bar = barOf(taskOf(item), from, dayWidth);
-              return (
-                <div key={item.id} className={cn("relative", ROW)}>
-                  {bar && <TimelineBar item={item} bar={bar} open={item.id === openId} onOpen={() => onOpen(item.id)} />}
-                </div>
-              );
-            })}
+            {rows.map((item) => (
+              <div key={item.id} className={cn("relative", ROW)}>
+                <TimelineBar item={item} from={from} dayWidth={dayWidth} open={item.id === openId} onOpen={() => onOpen(item.id)} />
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -138,50 +136,6 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
       )}
     </div>
   );
-}
-
-type BarProps = { item: Item; bar: { x: number; width: number; milestone: boolean }; open: boolean; onOpen: () => void };
-
-// One item's bar: coloured by how far along it is, its title inside if it
-// fits and beside it if not. A milestone is a diamond on its day.
-function TimelineBar({ item, bar, open, onOpen }: BarProps) {
-  const label = item.title || "Untitled";
-  if (bar.milestone) {
-    return (
-      <button
-        type="button"
-        aria-label={`${label}, milestone`}
-        onClick={onOpen}
-        className="absolute top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap"
-        style={{ left: bar.x + bar.width / 2 - 7 }}
-      >
-        <span className={cn("size-3.5 rotate-45 rounded-[2px] bg-primary", open && "ring-2 ring-ring", isFinished(item.status) && "opacity-50")} />
-        <span className="text-xs">{label}</span>
-      </button>
-    );
-  }
-  const roomy = bar.width >= 96;
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onOpen}
-      className={cn(
-        "absolute top-1/2 flex h-6 -translate-y-1/2 items-center rounded-md px-2 text-xs whitespace-nowrap",
-        barColour(item.status),
-        open && "ring-2 ring-ring",
-      )}
-      style={{ left: bar.x, width: bar.width }}
-    >
-      {roomy ? <span className="truncate">{label}</span> : <span className="absolute left-full ml-2 text-foreground">{label}</span>}
-    </button>
-  );
-}
-
-function barColour(status: string | null): string {
-  if (status === "in_progress") return "bg-primary/80 text-primary-foreground";
-  if (isFinished(status)) return "bg-muted text-muted-foreground line-through";
-  return "bg-muted-foreground/40 text-foreground";
 }
 
 // Sorting rows: by the day each starts, then title.
