@@ -89,7 +89,7 @@ export {
   type InviteTimes,
 } from "./spaces";
 export { DEVICE_MIGRATIONS, DeviceStore } from "./device";
-export { MAX_NAME, MAX_PHOTO_BYTES, PHOTO_PIXELS, PersonName, Profile, nameOf, photoKey } from "./people";
+export { MAX_NAME, MAX_PHOTO_BYTES, PHOTO_PIXELS, PersonName, Profile, nameOf, photoKey, photoSquare } from "./people";
 export { AccountClient, AccountError, type Fetch } from "./account-client";
 export { StoredDate, addDays, daysBetween, isDate, isOverdue, localToday } from "./dates";
 export {

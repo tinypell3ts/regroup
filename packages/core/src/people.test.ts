@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { MAX_NAME, Profile, nameOf, photoKey } from "./people";
+import { MAX_NAME, Profile, nameOf, photoKey, photoSquare } from "./people";
 
 describe("names", () => {
   test.each<[string, unknown, string | null | undefined]>([
@@ -23,5 +23,13 @@ describe("names", () => {
 
   test("photos are kept apart from any space's files", () => {
     expect(photoKey("ab".repeat(32))).toBe(`people/${"ab".repeat(32)}`);
+  });
+
+  test.each<[string, [number, number], ReturnType<typeof photoSquare>]>([
+    ["a landscape photo's middle", [4000, 3000], { from: { x: 500, y: 0, width: 3000, height: 3000 }, to: { width: 256, height: 256 } }],
+    ["a portrait photo's middle", [1080, 1920], { from: { x: 0, y: 420, width: 1080, height: 1080 }, to: { width: 256, height: 256 } }],
+    ["a small photo at its own size", [100, 120], { from: { x: 0, y: 10, width: 100, height: 100 }, to: { width: 100, height: 100 } }],
+  ])("cuts %s to a square", (_, [width, height], square) => {
+    expect(photoSquare(width, height)).toEqual(square);
   });
 });

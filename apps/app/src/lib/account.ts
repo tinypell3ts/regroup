@@ -2,6 +2,7 @@ import { AccountClient, DeviceStore, type Invite, type LinkPreview, type Member,
 import { useEffect, useState } from "react";
 import { HTTP_BASE } from "./server";
 import { keychain } from "./session-token";
+import { currentSpaceId, currentUserId } from "./store";
 import { deleteAllDatabases, tauriSql } from "./sql";
 import { deleteAllFiles } from "./files";
 import { stopSync } from "./sync";
@@ -113,34 +114,52 @@ export async function previewLink(spaceId: string, url: string): Promise<LinkPre
   return accounts.linkPreview(await signedInToken(), spaceId, url);
 }
 
+const membersHeard = new Set<() => void>();
+
+/** Asks for a space's members again (after changing your name or photo, say), and tells whoever shows them. */
+export async function refreshMembers(spaceId: string | undefined): Promise<void> {
+  if (!spaceId) return;
+  const fresh = await accounts.members(await signedInToken(), spaceId);
+  await (await openDevice()).setMembers(spaceId, fresh);
+  membersHeard.forEach((heard) => heard());
+}
+
 /**
- * Who's in a space: as this device last heard, then fetched fresh, so a
- * comment can say who wrote it, offline too.
+ * Who's in a space, with their names and photos: as this device last
+ * heard, then fetched fresh, so a comment can say who wrote it, offline
+ * too.
  */
 export function useMembers(spaceId: string | undefined): readonly Member[] {
   const [members, setMembers] = useState<readonly Member[]>([]);
   useEffect(() => {
     if (!spaceId) return;
     let live = true;
-    void (async () => {
-      const store = await openDevice();
-      if (live) setMembers(await store.members(spaceId));
-      try {
-        const fresh = await accounts.members(await signedInToken(), spaceId);
-        await store.setMembers(spaceId, fresh);
-        if (live) setMembers(fresh);
-      } catch {
+    const read = async () => {
+      const kept = await (await openDevice()).members(spaceId);
+      if (live) setMembers(kept);
+    };
+    membersHeard.add(read);
+    void read().then(() =>
+      refreshMembers(spaceId).catch(() => {
         // Offline: the ones last heard will do.
-      }
-    })();
+      }),
+    );
     return () => {
       live = false;
+      membersHeard.delete(read);
     };
   }, [spaceId]);
   return members;
 }
 
-async function signedInToken(): Promise<string> {
+/** The signed-in person, as the space's members list has them. */
+export function useMe(): Member | undefined {
+  const members = useMembers(currentSpaceId());
+  const me = currentUserId();
+  return members.find((member) => member.id === me);
+}
+
+export async function signedInToken(): Promise<string> {
   const token = await keychain.get();
   if (!token) throw new Error("not signed in");
   return token;

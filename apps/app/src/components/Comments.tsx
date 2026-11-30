@@ -1,4 +1,4 @@
-import type { Comment, Commentable, Member } from "@regroup/core";
+import { nameOf, type Comment, type Commentable, type Member } from "@regroup/core";
 import { ArrowUp, Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Avatar } from "@/components/Avatar";
@@ -50,7 +50,7 @@ export function Comments({ ownerType, ownerId }: Props) {
               key={comment.id}
               comment={comment}
               writer={writerOf(comment, members, me)}
-              email={members.find((m) => m.id === comment.writtenBy)?.email}
+              person={members.find((m) => m.id === comment.writtenBy)}
               mine={comment.writtenBy === me}
             />
           ))}
@@ -91,9 +91,9 @@ export function Comments({ ownerType, ownerId }: Props) {
   );
 }
 
-type RowProps = { comment: Comment; writer: string; email: string | undefined; mine: boolean };
+type RowProps = { comment: Comment; writer: string; person: Member | undefined; mine: boolean };
 
-function CommentRow({ comment, writer, email, mine }: RowProps) {
+function CommentRow({ comment, writer, person, mine }: RowProps) {
   const [editing, setEditing] = useState<string>();
   const edited = comment.changedAt !== null && comment.writtenAt !== null && comment.changedAt > comment.writtenAt;
   const save = () => {
@@ -105,7 +105,7 @@ function CommentRow({ comment, writer, email, mine }: RowProps) {
   return (
     <li className="flex flex-col gap-2 rounded-lg border bg-card p-3">
       <div className="flex items-center gap-2 text-muted-foreground">
-        <Avatar id={comment.writtenBy ?? comment.id} email={email} />
+        <Avatar person={person} id={comment.writtenBy ?? comment.id} />
         <span className="font-medium text-foreground">{writer}</span>
         <span className="text-xs">
           {comment.writtenAt ? ago(comment.writtenAt) : ""}
@@ -179,9 +179,9 @@ function CommentRow({ comment, writer, email, mine }: RowProps) {
 // Enter sends, except with Shift, or on a phone, where it's a new line.
 const sendsOnEnter = (e: KeyboardEvent) => e.key === "Enter" && !e.shiftKey && !isTouchOnly && !e.nativeEvent.isComposing;
 
-// "You", or the writer by the start of their email: "lily" for lily@example.com.
+// "You", or the writer by their name, else the start of their email: "lily" for lily@example.com.
 function writerOf(comment: Comment, members: readonly Member[], me: string | undefined): string {
   if (comment.writtenBy === me) return "You";
-  const email = members.find((m) => m.id === comment.writtenBy)?.email;
-  return email ? (email.split("@")[0] ?? email) : "Someone";
+  const writer = members.find((m) => m.id === comment.writtenBy);
+  return writer ? nameOf(writer) : "Someone";
 }

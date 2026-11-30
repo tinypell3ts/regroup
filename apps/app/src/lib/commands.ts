@@ -8,6 +8,7 @@ export type Command =
   | "new-section"
   | "make-task"
   | "theme"
+  | "profile"
   | "new-project"
   | "open-command-menu"
   | "sign-out"

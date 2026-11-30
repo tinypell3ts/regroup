@@ -1,5 +1,5 @@
 import type { Space } from "@regroup/core";
-import { Check, ChevronsUpDown, Cloud, CloudOff, LogIn, LogOut, Palette, UserPlus } from "lucide-react";
+import { Check, ChevronsUpDown, Cloud, CloudOff, LogIn, LogOut, Palette, UserPlus, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -12,8 +12,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { Avatar } from "@/components/Avatar";
 import { SpaceInvites } from "@/components/SpaceInvites";
-import { signOut, switchSpace } from "@/lib/account";
+import { signOut, switchSpace, useMe } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
 import { onCommand, runCommand } from "@/lib/commands";
 import { useSync } from "@/lib/sync";
@@ -29,6 +30,7 @@ export function AccountMenu({ account }: { account: Account }) {
   const [signingOut, setSigningOut] = useState(false);
   const waiting = useStoreQuery(async (store) => (await store.outbox()).length, []) ?? 0;
   const { sync, status } = useSync();
+  const me = useMe();
   useBackButton(asking, () => setAsking(false));
   useEffect(() => onCommand("sign-out", () => setAsking(true)), []);
 
@@ -46,6 +48,7 @@ export function AccountMenu({ account }: { account: Account }) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton data-tap size="lg" className="gap-2">
+              <Avatar person={me} id={me?.id ?? account.email} className="size-8 text-xs" />
               <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
                 <span className="truncate font-medium">{account.space.name}</span>
                 <span className="truncate text-muted-foreground">{account.email}</span>
@@ -76,6 +79,10 @@ export function AccountMenu({ account }: { account: Account }) {
               {status === "offline" ? "Go back online" : "Work offline"}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => runCommand("profile")}>
+              <UserRound />
+              Your profile…
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => runCommand("theme")}>
               <Palette />
               Theme…

@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ArrowRightLeft, ChartGantt, Inbox, LayoutList, ListTodo, Moon, NotebookPen, Palette, StickyNote, Sun, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRightLeft, ChartGantt, Inbox, LayoutList, ListTodo, Moon, NotebookPen, Palette, StickyNote, Sun, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, UserRound, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { ItemStatusIcon } from "@/components/ItemStatus";
@@ -141,6 +141,10 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
               <CommandItem onSelect={() => run("theme")}>
                 <Palette />
                 Theme…
+              </CommandItem>
+              <CommandItem onSelect={() => run("profile")}>
+                <UserRound />
+                Your profile…
               </CommandItem>
               {/* Each theme by name, once something's typed: "peach". */}
               {search.trim() !== "" && (

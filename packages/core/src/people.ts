@@ -22,6 +22,16 @@ export type Profile = z.infer<typeof Profile>;
 export const PHOTO_PIXELS = 256;
 export const MAX_PHOTO_BYTES = 200_000;
 
+/**
+ * The middle square of a photo, and the size to draw it: at most
+ * PHOTO_PIXELS across, never larger than the photo itself.
+ */
+export function photoSquare(width: number, height: number): { from: { x: number; y: number; width: number; height: number }; to: { width: number; height: number } } {
+  const side = Math.min(width, height);
+  const size = Math.max(1, Math.min(PHOTO_PIXELS, side));
+  return { from: { x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), width: side, height: side }, to: { width: size, height: size } };
+}
+
 /** Where R2 keeps a person's photo, by the hash of its content. */
 export function photoKey(hash: string): string {
   return `people/${hash}`;

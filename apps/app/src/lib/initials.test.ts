@@ -3,6 +3,8 @@ import { initialsOf } from "./initials";
 
 test.each([
   ["lily@example.com", "L"],
+  ["Lily Kitt", "LK"],
+  ["  Andy  ", "A"],
   ["andy.kitt@example.com", "AK"],
   ["sam_jones-smith@example.com", "SJ"],
   ["2024.lily@example.com", "L"],

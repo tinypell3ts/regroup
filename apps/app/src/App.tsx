@@ -7,6 +7,7 @@ import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
 import { NoProjectView } from "@/components/NoProjectView";
 import { NoteDetail } from "@/components/NoteDetail";
+import { ProfileDialog } from "@/components/ProfileDialog";
 import { ProjectView } from "@/components/ProjectView";
 import { SaveToRegroup } from "@/components/SaveToRegroup";
 import { SpaceTimeline } from "@/components/SpaceTimeline";
@@ -174,6 +175,7 @@ export function App({ account }: { account: Account }) {
           noteOpen={opened?.kind === "note"}
         />
         <ThemePicker />
+        <ProfileDialog />
         <SaveToRegroup
           projects={projects}
           onSaved={(projectId) => {
