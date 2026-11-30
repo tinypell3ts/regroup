@@ -30,6 +30,17 @@ British English throughout: colour, bin, organise.
 | **Make a task** | `makeTask`: a task from a note, linked to it | Make a task from this note |
 | **Save to notes** | the phone's share menu, making a note (`SaveToRegroup`) from a link, words, or photos and PDFs; "2 photos", "3 files" | Then the project, the section and the title |
 
+## You and the people you share with
+
+| On screen | In the code |
+|---|---|
+| **Me** | where the app opens (`MeView`): "Good morning, Andy", "Good afternoon", "Good evening"; "Nothing due. Tasks with a due date show here, soonest first." |
+| **Overdue**, **Today**, **This week**, **Later** | due tasks grouped by `dueGroupOf`: before today, today, the next seven days, after that |
+| **Your profile** | your account's `name` and `photo_hash`: "Everyone in your spaces sees your name and photo."; Your name; Add a photo, Change photo, Take a photo, Remove photo; Done |
+| A person's name, else the start of their email; their photo, else their initials | `nameOf`, `Avatar` |
+| "That photo can't be read on this device. Try another.", "That photo is too big. Try another." | a photo the web view can't draw, or still over 200 KB as a small square |
+| "Names can be up to 60 characters", "That photo is too big", "That photo didn't arrive whole. Try again.", "There's no such photo" | the Worker refusing a profile change or a photo |
+
 ## Getting around
 
 | On screen | In the code |
