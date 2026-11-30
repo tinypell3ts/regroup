@@ -1,4 +1,5 @@
 import { SyncClient, type SyncOptions, type SyncStatus } from "@regroup/core";
+import { useEffect, useState } from "react";
 import { SYNC_BASE } from "./server";
 import { keychain } from "./session-token";
 import { currentSpaceId, openStore, storeChanged } from "./store";
@@ -68,4 +69,20 @@ export function syncOtherSpaces(spaceIds: readonly string[]): void {
 /** Stops syncing every space: the session has ended, or you're signing out. */
 export function stopSync(): void {
   for (const client of clients.values()) void client.then((sync) => sync.stop()).catch(() => undefined);
+}
+
+/** The shown space's sync client, once it's started, and its status, kept current. */
+export function useSync(): { sync: SyncClient | undefined; status: SyncStatus } {
+  const [sync, setSync] = useState<SyncClient>();
+  const [status, setStatus] = useState<SyncStatus>("offline");
+  useEffect(() => {
+    startSync()
+      .then((client) => {
+        setSync(client);
+        setStatus(client.status);
+      })
+      .catch((e: unknown) => console.error("sync:", e));
+    return onSyncStatus(setStatus);
+  }, []);
+  return { sync, status };
 }

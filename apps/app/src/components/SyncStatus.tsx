@@ -1,7 +1,6 @@
-import type { SyncClient, SyncStatus as Status } from "@regroup/core";
-import { useEffect, useState } from "react";
+import type { SyncStatus as Status } from "@regroup/core";
 import { Button } from "@/components/ui/button";
-import { onSyncStatus, startSync } from "@/lib/sync";
+import { useSync } from "@/lib/sync";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
@@ -10,19 +9,8 @@ const label: Record<Status, string> = { offline: "Offline: saved on this device"
 // Whether this device is in step with the others, how many changes are
 // waiting to send, and a switch to go offline on purpose.
 export function SyncStatus() {
-  const [sync, setSync] = useState<SyncClient>();
-  const [status, setStatus] = useState<Status>("offline");
+  const { sync, status } = useSync();
   const waiting = useStoreQuery(async (store) => (await store.outbox()).length, []);
-
-  useEffect(() => {
-    startSync()
-      .then((client) => {
-        setSync(client);
-        setStatus(client.status);
-      })
-      .catch((e: unknown) => console.error("sync:", e));
-    return onSyncStatus(setStatus);
-  }, []);
 
   return (
     <div className="flex items-center justify-between gap-2 px-2 text-muted-foreground">
