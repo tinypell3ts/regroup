@@ -106,7 +106,7 @@ export function App({ account }: { account: Account }) {
   const close = () => setOpened(undefined);
   const detail =
     opened?.kind === "item" ? (
-      <ItemDetail itemId={opened.id} onOpen={setOpenItem} onClose={close} />
+      <ItemDetail itemId={opened.id} onOpen={setOpenItem} onOpenNote={setOpenNote} onClose={close} />
     ) : opened?.kind === "note" ? (
       <NoteDetail key={opened.id} noteId={opened.id} onClose={close} />
     ) : undefined;

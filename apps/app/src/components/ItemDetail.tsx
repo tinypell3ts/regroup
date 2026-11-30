@@ -10,6 +10,7 @@ import { LabelPicker } from "@/components/LabelPicker";
 import { PriorityMenu } from "@/components/Priority";
 import { ProjectPicker } from "@/components/ProjectPicker";
 import { SharedDoc } from "@/components/SharedDoc";
+import { TaskNotes } from "@/components/TaskNotes";
 import { DragSpace } from "@/components/TopBar";
 import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
@@ -20,13 +21,15 @@ type Props = {
   itemId: string;
   /** Opens another item (a subtask, or a subtask's parent) in the panel. */
   onOpen: (id: string) => void;
+  /** Opens one of its notes in the panel. */
+  onOpenNote: (id: string) => void;
   onClose: () => void;
 };
 
 // One item in full: where it is, its title and description, status,
-// priority and labels, and its subtasks (one level: a subtask has none of
-// its own).
-export function ItemDetail({ itemId, onOpen, onClose }: Props) {
+// priority and labels, its notes, what it waits on, and its subtasks (one
+// level: a subtask has none of its own).
+export function ItemDetail({ itemId, onOpen, onOpenNote, onClose }: Props) {
   const item = useStoreQuery((store) => store.item(itemId), [itemId]);
   const parent = useStoreQuery(async (store) => {
     const parentId = (await store.item(itemId))?.parentItemId;
@@ -143,6 +146,8 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
               <LabelPicker itemId={item.id} labels={labels} labelIds={labelIds} />
             </dd>
           </dl>
+
+          <TaskNotes item={item} onOpenNote={onOpenNote} />
 
           <Dependencies item={item} onOpen={onOpen} />
 
