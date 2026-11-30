@@ -19,10 +19,19 @@ import {
 
 type Refused = Extract<ServerMessage, { type: "ack" }>["refused"][number];
 
+/** How the Worker tells the object which space it is. */
+export const SPACE_ID_HEADER = "X-Regroup-Space";
+
 export class Space extends DurableObject<Env> {
+  // Which space this object is, learnt from the Worker on the first
+  // connection and kept, so it's known again after hibernating.
+  private spaceId: string | undefined;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const sql = ctx.storage.sql;
+    sql.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`);
+    this.spaceId = sql.exec<{ value: string }>("SELECT value FROM meta WHERE key = 'space_id'").toArray()[0]?.value;
     sql.exec(`CREATE TABLE IF NOT EXISTS change_log (
       seq INTEGER PRIMARY KEY AUTOINCREMENT,
       id TEXT NOT NULL UNIQUE,
@@ -44,7 +53,16 @@ export class Space extends DurableObject<Env> {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
-  override async fetch(): Promise<Response> {
+  override async fetch(request: Request): Promise<Response> {
+    const spaceId = request.headers.get(SPACE_ID_HEADER);
+    if (spaceId === null) return new Response("Which space?", { status: 400 });
+    if (this.spaceId === undefined) {
+      this.ctx.storage.sql.exec("INSERT INTO meta (key, value) VALUES ('space_id', ?)", spaceId);
+      this.spaceId = spaceId;
+    }
+    // Objects are found by the space's id, so this can't happen unless
+    // something is badly wrong.
+    if (spaceId !== this.spaceId) return new Response("Wrong space", { status: 500 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server);
     return new Response(null, { status: 101, webSocket: client, headers: { "Sec-WebSocket-Protocol": SUBPROTOCOL } });
@@ -86,8 +104,7 @@ export class Space extends DurableObject<Env> {
             change.field,
           )
           .toArray()[0]?.hlc;
-        // Until spaces exist, the object serves the one space.
-        const verdict = judge(change, { spaceId: this.env.DEV_SPACE_ID, now: Date.now(), alreadyLogged, currentHlc: current });
+        const verdict = judge(change, { spaceId: this.spaceId ?? "", now: Date.now(), alreadyLogged, currentHlc: current });
 
         if (verdict.kind === "refuse") {
           refused.push({ id: change.id, reason: verdict.reason });

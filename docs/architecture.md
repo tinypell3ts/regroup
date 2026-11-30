@@ -14,7 +14,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
 | Sync client (`packages/core/src/sync.ts`, started by `apps/app/src/lib/sync.ts`) | Built; syncing macOS and an Android emulator live through `wrangler dev`, with the development token |
-| Worker and per-space Durable Object (`apps/worker`) | Built for one development space and token; runs locally with `wrangler dev`, not deployed |
+| Worker and per-space Durable Object (`apps/worker`) | Built: a connection needs a session and membership of the space, and each object knows which space it is; the development token still reaches the development space. Runs locally with `wrangler dev`, not deployed |
 | Accounts, spaces and invites | Accounts built on the Worker (`apps/worker/src/accounts.ts`, in D1, rules in `packages/core/src/auth.ts`): signing up, in and out, and checking a session, run locally with `wrangler dev`. The device keeps its session token in the keychain (`apps/app/src-tauri/src/secrets.rs`) on macOS and Android, and sync reads it from there, though for now it's still the development token. Spaces, members and invites are built on the Worker (`apps/worker/src/spaces.ts`): signing up makes a space, members make invite codes, and redeeming one joins. Not yet: signing in from the app, or one database per space on a device |
 | Projects and items: list view | Projects in a sidebar (`components/AppSidebar.tsx`): create, rename, reorder by dragging or ⌥↑/⌥↓, set their status. A project's items (`components/ItemList.tsx`) are grouped by status in Linear's order, each row showing priority and status (each a menu), the title edited in place, and labels; + on a group adds items to it inline; items are reordered by dragging within a group, dragged into another group to change status, or moved with ⌥↑/⌥↓. Clicking or tapping an item opens its detail panel (`components/ItemDetail.tsx`): beside the list, or full screen on a phone, with its title, status, priority, labels and subtasks. Labels are added, taken off and created from the panel (`components/LabelPicker.tsx`). Not yet: renaming, recolouring or deleting a label |
 | Timeline and dependencies | Not built |
@@ -191,7 +191,7 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 2. The device sends the change. The Durable Object merges it into the master copy, gives it the next sequence number in its change log, and acknowledges it; the device removes it from the `outbox`.
 3. The Durable Object sends it to every other connected device, which merges it into its own SQLite.
 
-**The connection** is `wss://…/spaces/<space id>/sync`. A browser's WebSocket can't set an Authorization header, so the device sends two subprotocols: `regroup.v1`, then its token. The Worker checks the token (in constant time) and the space, and hands the connection to that space's Durable Object, which answers with `regroup.v1`. Until accounts exist, there's one development token (`DEV_TOKEN`, a secret) and one space (`DEV_SPACE_ID`).
+**The connection** is `wss://…/spaces/<space id>/sync`. A browser's WebSocket can't set an Authorization header, so the device sends two subprotocols: `regroup.v1`, then its token. The Worker looks the token up as a session (renewing it if it's due) and checks that its user is a member of the space: no live session is refused with 401, and someone who isn't a member with 403. Then it hands the connection to that space's Durable Object, with the space's id in a header it sets itself, and the object answers with `regroup.v1`. The object keeps that id the first time and judges every change against it, so a change for another space is refused. Until the app signs in, the development token (`DEV_TOKEN`, a secret, set only in development) also reaches the one development space (`DEV_SPACE_ID`), and no other.
 
 **The messages** are JSON, checked with Zod on both sides (`packages/core/src/protocol.ts`), at most 500 changes each:
 
@@ -211,7 +211,7 @@ Each device keeps a **WebSocket** to the Durable Object of each space it's in (w
 - **Acknowledged again**, and nothing else: a change already in the log.
 - **Logged and passed on**: anything else. It replaces the field's current value only if its clock reading is later. A change that loses is still logged, since every device applies the same rule and ignores it too.
 
-**The Durable Object's SQLite** has three tables: `change_log` (sequence number, change id, the change as JSON), `field_version` (each field's current value and the clock reading that set it) and `doc_state` (each document's Yjs state, every update merged in).
+**The Durable Object's SQLite** has four tables: `meta` (which space it is), `change_log` (sequence number, change id, the change as JSON), `field_version` (each field's current value and the clock reading that set it) and `doc_state` (each document's Yjs state, every update merged in).
 
 ### Offline and reconnecting
 

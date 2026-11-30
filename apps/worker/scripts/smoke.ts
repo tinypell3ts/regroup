@@ -39,8 +39,8 @@ class Device {
   }
 
   /** A connected device, or undefined if the server refused the connection. */
-  static open(withToken: string): Promise<Device | undefined> {
-    const ws = new WebSocket(`${base}/spaces/${spaceId}/sync`, [SUBPROTOCOL, withToken]);
+  static open(withToken: string, space = spaceId): Promise<Device | undefined> {
+    const ws = new WebSocket(`${base}/spaces/${space}/sync`, [SUBPROTOCOL, withToken]);
     return new Promise((resolve) => {
       ws.addEventListener("open", () => resolve(new Device(ws)));
       ws.addEventListener("error", () => resolve(undefined));
@@ -199,6 +199,24 @@ check("and is then in both spaces", alexAfter.length === 2 && alexAfter.some((sp
 check("refuses a code that's been used", (await post("/invites/redeem", { code: invite?.code ?? "" }, auth(sam))).status === 410);
 const another = Invite.safeParse(await (await post(`/spaces/${home}/invites`, {}, auth(alex))).json()).data;
 check("refuses to add someone already in the space", (await post("/invites/redeem", { code: another?.code ?? "" }, auth(sam))).status === 409);
+
+// Syncing: a session and membership of the space, nothing less.
+const samDevice = await Device.open(sam, home);
+const alexDevice = await Device.open(alex, home);
+check("a member's session connects to the space", samDevice !== undefined && alexDevice !== undefined);
+check("a session can't connect to a space its user isn't in", (await Device.open(sam, alexBefore[0]?.id)) === undefined);
+check("the development token can't connect to a real space", (await Device.open(token, home)) === undefined);
+const signedOut = await post("/auth/sign-in", await credentials(email, "correct horse battery"));
+const gone = SignedIn.safeParse(await signedOut.json()).data?.token ?? "";
+await post("/auth/sign-out", {}, auth(gone));
+check("a signed-out session can't connect", (await Device.open(gone, home)) === undefined);
+const inHome = change({ spaceId: home });
+samDevice?.send({ type: "push", changes: [inHome, change()] });
+const homeAck = await samDevice?.next(is("ack"));
+check("the space's object knows which space it is", homeAck?.accepted[0] === inHome.id && homeAck.refused[0]?.reason === "wrong_space");
+check("and passes changes to the space's other members", (await alexDevice?.next(is("changes")))?.changes[0]?.change.id === inHome.id);
+samDevice?.close();
+alexDevice?.close();
 
 const locked = `smoke-${Bun.randomUUIDv7()}@example.com`;
 await post("/auth/sign-up", await credentials(locked, "correct horse battery"));
