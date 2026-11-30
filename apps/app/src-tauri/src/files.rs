@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::PathBuf;
@@ -104,11 +105,18 @@ pub fn file_read(files: State<Files>, space: String, hash: String) -> Result<Res
 /// The file's bytes are the request's body; its space and hash are headers.
 #[tauri::command]
 pub fn file_write(files: State<Files>, request: Request) -> Result<(), String> {
-    let InvokeBody::Raw(bytes) = request.body() else {
-        return Err("send the file's bytes".into());
-    };
     let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok()).map(str::to_owned).ok_or(format!("no {name}"));
-    files.write(&header("regroup-space")?, &header("regroup-hash")?, bytes)
+    files.write(&header("regroup-space")?, &header("regroup-hash")?, &bytes_of(request.body())?)
+}
+
+/// The bytes of a request's body: as they are where the bridge carries
+/// raw bytes (the Mac's), or from a list of numbers where it carries
+/// JSON (Android's).
+fn bytes_of(body: &InvokeBody) -> Result<Cow<'_, [u8]>, String> {
+    match body {
+        InvokeBody::Raw(raw) => Ok(Cow::Borrowed(raw)),
+        InvokeBody::Json(list) => serde_json::from_value::<Vec<u8>>(list.clone()).map(Cow::Owned).map_err(|_| "send the file's bytes".into()),
+    }
 }
 
 /// Where a named copy of the file is, to open in the device's own app.
@@ -183,6 +191,15 @@ mod tests {
             assert_eq!(safe_name(name), expected, "{name:?}");
         }
         assert!(files.open_copy(SPACE, &"0".repeat(64), "missing.pdf").is_err());
+    }
+
+    #[test]
+    fn bytes_arrive_raw_or_as_a_list_of_numbers() {
+        assert_eq!(bytes_of(&InvokeBody::Raw(vec![1, 2, 3])).unwrap().as_ref(), &[1, 2, 3]);
+        assert_eq!(bytes_of(&InvokeBody::Json(serde_json::json!([4, 5, 255]))).unwrap().as_ref(), &[4, 5, 255]);
+        for wrong in [serde_json::json!({"a": 1}), serde_json::json!([256]), serde_json::json!("text")] {
+            assert!(bytes_of(&InvokeBody::Json(wrong)).is_err());
+        }
     }
 
     #[test]
