@@ -19,13 +19,17 @@ export function ItemStatusIcon({ status, className }: { status: string | null; c
   return <Icon aria-hidden className={cn("size-4 shrink-0", colour, className)} />;
 }
 
-// The status icon, which opens a menu of statuses.
-export function ItemStatusMenu({ status, onChange }: { status: string | null; onChange: (status: ItemStatus) => void }) {
+// The status icon (with its name, if asked), which opens a menu of statuses.
+export function ItemStatusMenu({ status, onChange, withLabel }: { status: string | null; onChange: (status: ItemStatus) => void; withLabel?: boolean }) {
   const current = isItemStatus(status) ? itemStatuses[status].label : "No status";
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Status: ${current}`} className="grid size-6 shrink-0 place-items-center rounded hover:bg-muted">
+      <DropdownMenuTrigger
+        aria-label={`Status: ${current}`}
+        className={cn("flex h-6 shrink-0 items-center gap-2 rounded hover:bg-muted", withLabel ? "px-1.5" : "w-6 justify-center")}
+      >
         <ItemStatusIcon status={status} />
+        {withLabel && current}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {ITEM_STATUSES.map((s) => (

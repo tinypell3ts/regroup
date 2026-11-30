@@ -19,12 +19,16 @@ export function PriorityIcon({ priority, className }: { priority: number | null;
   return <p.Icon aria-hidden className={cn("size-4 shrink-0", p.className, className)} />;
 }
 
-// The priority icon, which opens a menu of priorities.
-export function PriorityMenu({ priority, onChange }: { priority: number | null; onChange: (priority: number) => void }) {
+// The priority icon (with its name, if asked), which opens a menu of priorities.
+export function PriorityMenu({ priority, onChange, withLabel }: { priority: number | null; onChange: (priority: number) => void; withLabel?: boolean }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={`Priority: ${priorityOf(priority)?.label}`} className="grid size-6 shrink-0 place-items-center rounded hover:bg-muted">
+      <DropdownMenuTrigger
+        aria-label={`Priority: ${priorityOf(priority)?.label}`}
+        className={cn("flex h-6 shrink-0 items-center gap-2 rounded hover:bg-muted", withLabel ? "px-1.5" : "w-6 justify-center")}
+      >
         <PriorityIcon priority={priority} />
+        {withLabel && priorityOf(priority)?.label}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {priorities.map((p) => (

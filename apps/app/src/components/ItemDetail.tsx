@@ -1,0 +1,157 @@
+import { placeAt, type Item } from "@tiny-planner/core";
+import { ChevronRight, X } from "lucide-react";
+import { useState } from "react";
+import { InlineText } from "@/components/InlineText";
+import type { ItemFields } from "@/components/ItemRow";
+import { ItemStatusIcon, ItemStatusMenu } from "@/components/ItemStatus";
+import { LabelChips } from "@/components/LabelChips";
+import { PriorityMenu } from "@/components/Priority";
+import { DragSpace } from "@/components/TopBar";
+import { change } from "@/lib/change";
+import { useStoreQuery } from "@/lib/use-store-query";
+
+type Props = {
+  itemId: string;
+  /** Opens another item (a subtask, or a subtask's parent) in the panel. */
+  onOpen: (id: string) => void;
+  onClose: () => void;
+};
+
+// One item in full: where it is, its title, status, priority and labels,
+// and its subtasks (one level: a subtask has none of its own).
+export function ItemDetail({ itemId, onOpen, onClose }: Props) {
+  const item = useStoreQuery((store) => store.item(itemId), [itemId]);
+  const parent = useStoreQuery(async (store) => {
+    const parentId = (await store.item(itemId))?.parentItemId;
+    return parentId ? store.item(parentId) : undefined;
+  }, [itemId]);
+  const projects = useStoreQuery((store) => store.projects(), []) ?? [];
+  const subtasks = useStoreQuery((store) => store.subtasks(itemId), [itemId]) ?? [];
+  const labels = useStoreQuery((store) => store.labels(), []) ?? [];
+  const labelIds = useStoreQuery(async (store) => (await store.itemLabels()).get(itemId) ?? [], [itemId]) ?? [];
+
+  const save = (id: string, fields: ItemFields) => void change((store) => store.edit("item", id, fields));
+  const project = projects.find((p) => p.id === item?.projectId);
+
+  return (
+    <div
+      className="flex h-full flex-col"
+      onKeyDown={(e) => {
+        // Escape in a field undoes the typing; anywhere else it closes the panel.
+        if (e.key === "Escape" && !(e.target instanceof HTMLInputElement)) onClose();
+      }}
+    >
+      <header data-tauri-drag-region className="flex h-[44px] shrink-0 items-center gap-1 border-b px-3 text-muted-foreground">
+        <span className="truncate">{project?.title || "No project"}</span>
+        {parent && (
+          <>
+            <ChevronRight aria-hidden className="size-3.5 shrink-0" />
+            <button type="button" onClick={() => onOpen(parent.id)} className="truncate rounded px-1 hover:bg-muted hover:text-foreground">
+              {parent.title || "Untitled"}
+            </button>
+          </>
+        )}
+        <DragSpace />
+        <button type="button" aria-label="Close" onClick={onClose} className="grid size-7 place-items-center rounded hover:bg-muted hover:text-foreground">
+          <X className="size-4" />
+        </button>
+      </header>
+
+      {item ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+          <InlineText
+            key={item.id}
+            aria-label="Title"
+            value={item.title}
+            placeholder="Untitled"
+            onSave={(title) => save(item.id, { title })}
+            className="-mx-1.5 w-[calc(100%+0.75rem)] text-lg font-medium"
+          />
+
+          <dl className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-2">
+            <dt className="text-muted-foreground">Status</dt>
+            <dd>
+              <ItemStatusMenu withLabel status={item.status} onChange={(status) => save(item.id, { status })} />
+            </dd>
+            <dt className="text-muted-foreground">Priority</dt>
+            <dd>
+              <PriorityMenu withLabel priority={item.priority} onChange={(priority) => save(item.id, { priority })} />
+            </dd>
+            <dt className="text-muted-foreground">Labels</dt>
+            <dd className="px-1.5">
+              {labelIds.length > 0 ? (
+                <LabelChips labels={labels.filter((l) => labelIds.includes(l.id))} />
+              ) : (
+                <span className="text-muted-foreground">None</span>
+              )}
+            </dd>
+          </dl>
+
+          {!item.parentItemId && <Subtasks parent={item} subtasks={subtasks} onOpen={onOpen} onSave={save} />}
+        </div>
+      ) : (
+        <p className="p-4 text-muted-foreground">This item has been deleted.</p>
+      )}
+    </div>
+  );
+}
+
+type SubtasksProps = {
+  parent: Item;
+  subtasks: readonly Item[];
+  onOpen: (id: string) => void;
+  onSave: (id: string, fields: ItemFields) => void;
+};
+
+function Subtasks({ parent, subtasks, onOpen, onSave }: SubtasksProps) {
+  const [title, setTitle] = useState("");
+  const done = subtasks.filter((s) => s.status === "done" || s.status === "cancelled").length;
+
+  async function add() {
+    const text = title.trim();
+    if (!text) return;
+    setTitle("");
+    await change(async (store) => {
+      const placement = placeAt(subtasks, subtasks.length);
+      await store.createSubtask(parent.id, { title: text, status: "todo", sort_key: placement.key });
+      for (const row of placement.rekey) await store.edit("item", row.id, { sort_key: row.key });
+    });
+  }
+
+  return (
+    <section aria-label="Subtasks" className="flex flex-col gap-1">
+      <h3 className="flex items-center gap-2 font-medium">
+        Subtasks
+        {subtasks.length > 0 && (
+          <span className="font-normal text-muted-foreground">
+            {done}/{subtasks.length}
+          </span>
+        )}
+      </h3>
+      <ul className="flex flex-col">
+        {subtasks.map((subtask) => (
+          <li key={subtask.id} className="flex h-9 items-center gap-1.5 rounded-md px-1 hover:bg-muted/40">
+            <ItemStatusMenu status={subtask.status} onChange={(status) => onSave(subtask.id, { status })} />
+            <button type="button" onClick={() => onOpen(subtask.id)} className="h-full min-w-0 flex-1 truncate rounded px-1.5 text-left">
+              {subtask.title || <span className="text-muted-foreground">Untitled</span>}
+            </button>
+          </li>
+        ))}
+        <li className="flex h-9 items-center gap-1.5 px-1">
+          <ItemStatusIcon status="todo" className="mx-1 text-muted-foreground" />
+          <input
+            aria-label="New subtask"
+            placeholder="Add a subtask"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void add();
+              if (e.key === "Escape") setTitle("");
+            }}
+            className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 outline-none focus:bg-muted"
+          />
+        </li>
+      </ul>
+    </section>
+  );
+}

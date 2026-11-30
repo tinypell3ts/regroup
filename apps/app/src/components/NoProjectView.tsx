@@ -6,7 +6,7 @@ import { TopBar } from "@/components/TopBar";
 import { openDoc } from "@/lib/doc";
 
 // Items that belong to no project (the spike's, for one), and the shared notes.
-export function NoProjectView() {
+export function NoProjectView({ openId, onOpen }: { openId: string | undefined; onOpen: (id: string) => void }) {
   const [doc, setDoc] = useState<Y.Doc>();
   useEffect(() => {
     openDoc()
@@ -22,7 +22,7 @@ export function NoProjectView() {
         </h1>
       </TopBar>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4">
-        <ItemList projectId={null} />
+        <ItemList projectId={null} openId={openId} onOpen={onOpen} />
         <section className="flex flex-col gap-2">
           <h2 className="font-medium">Notes</h2>
           {doc && <SharedDoc doc={doc} />}

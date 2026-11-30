@@ -28,11 +28,20 @@ const groupOf = (item: Item): ItemStatus => (isItemStatus(item.status) ? item.st
 // After a keyboard move re-renders the list, focus goes back to the item moved.
 let refocus: string | undefined;
 
-/** A project's items (or, for null, items in no project), grouped by status. */
-export function ItemList({ projectId }: { projectId: string | null }) {
+type Props = {
+  /** The project, or null for items in no project. */
+  projectId: string | null;
+  /** The item open in the detail panel, if any. */
+  openId: string | undefined;
+  onOpen: (id: string) => void;
+};
+
+/** A project's items, grouped by status. */
+export function ItemList({ projectId, openId, onOpen }: Props) {
   const items = useStoreQuery((store) => store.projectItems(projectId), [projectId]) ?? [];
   const labels = useStoreQuery((store) => store.labels(), []) ?? [];
   const itemLabels = useStoreQuery((store) => store.itemLabels(), []) ?? new Map<string, string[]>();
+  const subtaskCounts = useStoreQuery((store) => store.subtaskCounts(), []) ?? new Map<string, { done: number; total: number }>();
   const [adding, setAdding] = useState<ItemStatus>();
   // A short drag with the mouse, or a press and hold on a touch screen, so clicks, typing and scrolling still work.
   const sensors = useSensors(
@@ -99,7 +108,14 @@ export function ItemList({ projectId }: { projectId: string | null }) {
             <SortableContext items={inGroup(status).map((i) => i.id)} strategy={verticalListSortingStrategy}>
               {inGroup(status).map((item) => (
                 <SortableRow key={item.id} item={item} onNudge={(by) => nudge(item, by)}>
-                  <ItemRow item={item} labels={labelsOf(item.id)} onSave={(fields) => save(item.id, fields)} />
+                  <ItemRow
+                    item={item}
+                    labels={labelsOf(item.id)}
+                    subtasks={subtaskCounts.get(item.id)}
+                    open={item.id === openId}
+                    onSave={(fields) => save(item.id, fields)}
+                    onOpen={() => onOpen(item.id)}
+                  />
                 </SortableRow>
               ))}
             </SortableContext>
@@ -138,7 +154,7 @@ function Group({ status, count, onAdd, children }: GroupProps) {
 
 type RowProps = { item: Item; onNudge: (by: -1 | 1) => void; children: React.ReactNode };
 
-// An item that can be dragged, or moved with ⌥↑ and ⌥↓ (even while its title has focus).
+// An item that can be dragged, or moved with ⌥↑ and ⌥↓ while its title has focus.
 function SortableRow({ item, onNudge, children }: RowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   const row = useRef<HTMLLIElement>(null);
@@ -146,7 +162,7 @@ function SortableRow({ item, onNudge, children }: RowProps) {
   useEffect(() => {
     if (refocus !== item.id) return;
     refocus = undefined;
-    row.current?.querySelector<HTMLInputElement>("input")?.focus();
+    row.current?.querySelector<HTMLElement>("[data-item-title]")?.focus();
   }, [item.sortKey, item.id]);
 
   return (

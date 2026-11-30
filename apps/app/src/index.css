@@ -139,9 +139,12 @@
   min-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }
 
-/* The sidebar slides in over the page on phones, so it keeps clear of the
-   bars itself. Outside any layer, so it wins over the sheet's p-0. */
-[data-slot="sidebar"][data-mobile="true"] {
+/* The sidebar (fixed in place, or sliding in on phones) and the item
+   panel on phones sit outside #root's padding, so they keep clear of the
+   bars themselves. Outside any layer, so this wins over the sheets' p-0. */
+[data-slot="sidebar-container"],
+[data-slot="sidebar"][data-mobile="true"],
+[data-slot="sheet-content"] {
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
