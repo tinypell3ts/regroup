@@ -1,4 +1,4 @@
-import { Circle, FolderKanban, RotateCcw } from "lucide-react";
+import { Circle, FolderKanban, RotateCcw, StickyNote } from "lucide-react";
 import { DragSpace, TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { change } from "@/lib/change";
@@ -6,7 +6,8 @@ import { ago } from "@/lib/time";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 // Everything deleted, most recent first, each with a way back. A
-// project comes back with its items, an item with its subtasks.
+// project comes back with its tasks and notes, a task with its steps, a
+// note with its words.
 export function TrashView() {
   const trash = useStoreQuery((store) => store.trash(), []) ?? [];
 
@@ -27,12 +28,14 @@ export function TrashView() {
               <li key={thing.id} className="flex h-11 items-center gap-2.5 rounded-md px-2 hover:bg-muted/40">
                 {thing.kind === "project" ? (
                   <FolderKanban aria-label="Project" className="size-4 shrink-0 text-muted-foreground" />
+                ) : thing.kind === "note" ? (
+                  <StickyNote aria-label="Note" className="size-4 shrink-0 text-muted-foreground" />
                 ) : (
-                  <Circle aria-label="Item" className="size-4 shrink-0 text-muted-foreground" />
+                  <Circle aria-label="Task" className="size-4 shrink-0 text-muted-foreground" />
                 )}
                 <span className="min-w-0 truncate">{thing.title || "Untitled"}</span>
                 <span className="min-w-0 truncate text-muted-foreground">
-                  {thing.kind === "project" ? "with its tasks" : thing.parentTitle ? `in ${thing.parentTitle}` : thing.projectTitle ? `in ${thing.projectTitle}` : "in the Inbox"}
+                  {thing.kind === "project" ? "with its tasks and notes" : thing.parentTitle ? `in ${thing.parentTitle}` : thing.projectTitle ? `in ${thing.projectTitle}` : "in the Inbox"}
                 </span>
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(thing.deletedAt)}</span>
                 <Button variant="ghost" size="sm" onClick={() => void change((store) => store.restore(thing.kind, thing.id))}>
