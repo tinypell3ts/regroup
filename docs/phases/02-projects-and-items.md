@@ -35,16 +35,16 @@ It comes before accounts and deploying because it's what makes the app worth usi
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with table-driven tests for sort keys, the common columns and the new migration (including upgrading a store made by the spike).
-- [ ] Projects created, renamed, reordered and given a status on one device appear the same on the other within a second.
-- [ ] A project's items are grouped by status, show their priority and labels, and every edit syncs.
-- [ ] Two devices reordering the same project's items while offline both keep a consistent order after reconnecting: every device shows the same order, and no item is lost or duplicated.
-- [ ] Two devices adding different labels to the same item while offline both keep both labels.
-- [ ] Subtasks can be added to an item, and not to a subtask.
-- [ ] Deleting a project or item hides it on every device; restoring it from Trash brings it back, with a project's items.
-- [ ] Every action in scope works from the keyboard on macOS, and by touch on the Android emulator.
+- [x] `bun run check` passes, with table-driven tests for sort keys, the common columns and the new migration (including upgrading a store made by the spike). *(222 tests, including 5,000 random lists for sort keys, and stores made by the spike upgraded twice over.)*
+- [x] Projects created, renamed, reordered and given a status on one device appear the same on the other within a second. *(Each done on the Android emulator, and checked on the Mac by screenshot and its database.)*
+- [x] A project's items are grouped by status, show their priority and labels, and every edit syncs. *(Dragging within and between groups, adding, status, priority, labels and moving between projects, each checked on the Mac after doing it on the emulator.)*
+- [x] Two devices reordering the same project's items while offline both keep a consistent order after reconnecting: every device shows the same order, and no item is lost or duplicated. *(`sync-e2e`, and the sort keys' tests.)*
+- [x] Two devices adding different labels to the same item while offline both keep both labels. *(`sync-e2e`, and the store's tests, which also cover the same label added on both.)*
+- [x] Subtasks can be added to an item, and not to a subtask. *(The store refuses it, tested; a subtask's panel has no subtasks section.)*
+- [x] Deleting a project or item hides it on every device; restoring it from Trash brings it back, with a project's items. *(On the emulator with the Mac following, `sync-e2e`, and the store's tests.)*
+- [ ] Every action in scope works from the keyboard on macOS, and by touch on the Android emulator. *(By touch: every action, on the emulator, after the phone pass made every control at least 45px. From the keyboard: ⌘K, C, the arrows, Enter, Escape and ⌥↑/⌥↓ were each checked with real key events in the Android app's web view; the rest is reached with Tab. Not yet tried on macOS itself, where sending keystrokes from a script needs Accessibility permission.)*
 - [x] `sync-e2e` covers reordering, labels and deleting, and passes against `wrangler dev`. *(Both devices reordering one list offline end with the same order and every item; different labels added offline are both kept; a project deleted on one disappears on the other and comes back with its items when restored. All 15 checks pass.)*
-- [ ] Screens on macOS and the Android emulator look like Linear's: the human agrees from screenshots.
+- [ ] Screens on macOS and the Android emulator look like Linear's: the human agrees from screenshots. *(Screenshots sent; waiting on the human.)*
 
 ## Risks and open questions
 
