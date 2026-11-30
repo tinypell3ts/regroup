@@ -98,3 +98,4 @@ export {
   type Move,
   type Task,
 } from "./schedule";
+export { ZOOMS, barOf, dayAt, dayX, dragged, mondays, months, visibleRange, weekday, type Bar, type Grip, type MonthMark, type Zoom } from "./timeline";
