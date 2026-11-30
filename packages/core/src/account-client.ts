@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { PBKDF2_ROUNDS, SessionInfo, SignedIn, credentials } from "./auth";
-import { Spaces, type Space } from "./spaces";
+import { Invite, Space, Spaces } from "./spaces";
 
 // The device's side of the Worker's account endpoints. Every answer is
 // checked with Zod. The password is stretched here, so it never leaves
@@ -54,6 +54,16 @@ export class AccountClient {
 
   async spaces(token: string): Promise<Space[]> {
     return Spaces.parse(await this.call("GET", "/spaces", { token })).spaces;
+  }
+
+  /** A new invite code to a space you're in. */
+  async invite(token: string, spaceId: string): Promise<Invite> {
+    return Invite.parse(await this.call("POST", `/spaces/${encodeURIComponent(spaceId)}/invites`, { token }));
+  }
+
+  /** Joins the space an invite code is for. */
+  async redeem(token: string, code: string): Promise<Space> {
+    return Space.parse(await this.call("POST", "/invites/redeem", { token, body: { code } }));
   }
 
   private async call(method: "GET" | "POST", path: string, { body, token }: { body?: unknown; token?: string }): Promise<unknown> {

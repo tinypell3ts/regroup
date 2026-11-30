@@ -65,6 +65,28 @@ describe("AccountClient", () => {
     expect(await new AccountClient("http://w", server(status, body).fetch).session(token)).toEqual(expected);
   });
 
+  test("makes an invite code for a space", async () => {
+    const { fetch, sent } = server(201, { code: "ABCDE-FGHJK", expiresAt: 9 });
+    expect(await new AccountClient("http://w", fetch).invite(token, "space-1")).toEqual({ code: "ABCDE-FGHJK", expiresAt: 9 });
+    expect(sent[0]?.url).toBe("http://w/spaces/space-1/invites");
+    expect(sent[0]?.method).toBe("POST");
+    expect(sent[0]?.headers["Authorization"]).toBe(`Bearer ${token}`);
+  });
+
+  test("joins a space with a code", async () => {
+    const { fetch, sent } = server(200, { id: "space-1", name: "Us" });
+    expect(await new AccountClient("http://w", fetch).redeem(token, "abcde fghjk")).toEqual({ id: "space-1", name: "Us" });
+    expect(sent[0]?.url).toBe("http://w/invites/redeem");
+    expect(sent[0]?.body).toEqual({ code: "abcde fghjk" });
+  });
+
+  test.each([
+    ["used", 410, "That invite code has been used"],
+    ["already a member", 409, "You're already in that space"],
+  ])("a code that can't be redeemed (%s) says why", async (_, status, message) => {
+    await expect(new AccountClient("http://w", server(status, { error: message }).fetch).redeem(token, "x")).rejects.toEqual(new AccountError(status, message));
+  });
+
   test("signs out", async () => {
     const { fetch, sent } = server(204);
     await new AccountClient("http://w", fetch).signOut(token);
