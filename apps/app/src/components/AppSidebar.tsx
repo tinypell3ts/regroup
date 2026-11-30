@@ -4,6 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { moveTo, placeAt, type Project } from "@regroup/core";
 import { Inbox, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { AccountMenu, type Account } from "@/components/AccountMenu";
 import { ProjectMenu } from "@/components/ProjectMenu";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { SyncStatus } from "@/components/SyncStatus";
@@ -32,12 +33,13 @@ type Props = {
   /** What the main area shows. */
   view: View;
   onSelect: (view: View) => void;
+  account: Account;
 };
 
 // After a keyboard move re-renders the list, focus goes back to the project moved.
 let refocus: string | undefined;
 
-export function AppSidebar({ projects, view, onSelect }: Props) {
+export function AppSidebar({ projects, view, onSelect, account }: Props) {
   const { setOpenMobile, isMobile } = useSidebar();
   // A short drag with the mouse, or a press and hold on a touch screen, so clicks and scrolling still work.
   const sensors = useSensors(
@@ -160,6 +162,7 @@ export function AppSidebar({ projects, view, onSelect }: Props) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
+        <AccountMenu account={account} />
         <SyncStatus />
       </SidebarFooter>
     </Sidebar>

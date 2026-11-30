@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { Inbox, Plus, Scan, SquarePen, Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import { Inbox, LogOut, Plus, Scan, SquarePen, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
@@ -75,6 +75,10 @@ export function CommandMenu({ projects, onSelect }: Props) {
               <CommandItem onSelect={() => run("new-project")}>
                 <Plus />
                 New project
+              </CommandItem>
+              <CommandItem onSelect={() => run("sign-out")}>
+                <LogOut />
+                Sign out…
               </CommandItem>
             </CommandGroup>
             <CommandGroup heading="View">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { Account } from "@/components/AccountMenu";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BackButton } from "@/components/BackButton";
 import { CommandMenu } from "@/components/CommandMenu";
@@ -16,7 +17,7 @@ import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 import { useStoreQuery } from "@/lib/use-store-query";
 import type { View } from "@/lib/view";
 
-export function App() {
+export function App({ account }: { account: Account }) {
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   // Until you pick something, or once the project you picked is deleted, the first project is shown.
   const [picked, setPicked] = useState<View>();
@@ -85,7 +86,7 @@ export function App() {
   return (
     <TooltipProvider>
       <SidebarProvider>
-        <AppSidebar projects={projects} view={view} onSelect={select} />
+        <AppSidebar projects={projects} view={view} onSelect={select} account={account} />
         <CommandMenu projects={projects} onSelect={select} />
         <BackButton panelOpen={openItem !== undefined} closePanel={() => setOpenItem(undefined)} />
         <SidebarInset className="min-w-0 flex-row">

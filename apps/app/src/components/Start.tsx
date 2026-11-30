@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { App } from "@/App";
+import type { Account } from "@/components/AccountMenu";
 import { SignIn } from "@/components/SignIn";
 import { checkSession, savedSession } from "@/lib/account";
 import { openSpace } from "@/lib/store";
 import { stopSync } from "@/lib/sync";
 
-type State = { kind: "starting" } | { kind: "signed-out"; email?: string; notice?: string } | { kind: "signed-in" };
+type State = { kind: "starting" } | { kind: "signed-out"; email?: string; notice?: string } | { kind: "signed-in"; account: Account };
 
 // What the app opens to: your data if this device is signed in, with or
 // without a connection, otherwise the sign-in screen. Once online, it
@@ -21,7 +22,7 @@ export function Start() {
       if (!live) return;
       if (!session) return setState({ kind: "signed-out" });
       openSpace(session.space.id, session.user.id);
-      setState({ kind: "signed-in" });
+      setState({ kind: "signed-in", account: { email: session.user.email, spaceName: session.space.name } });
       if ((await checkSession(session)) === "ended" && live) {
         stopSync();
         setState({ kind: "signed-out", email: session.user.email, notice: "Your session has ended. Sign in again to keep syncing." });
@@ -37,5 +38,5 @@ export function Start() {
 
   if (state.kind === "starting") return null;
   if (state.kind === "signed-out") return <SignIn email={state.email} notice={state.notice} />;
-  return <App />;
+  return <App account={state.account} />;
 }

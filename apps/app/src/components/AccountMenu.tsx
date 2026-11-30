@@ -1,0 +1,80 @@
+import { ChevronsUpDown, LogOut } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
+import { signOut } from "@/lib/account";
+import { useBackButton } from "@/lib/back";
+import { onCommand } from "@/lib/commands";
+import { useStoreQuery } from "@/lib/use-store-query";
+
+export type Account = { email: string; spaceName: string };
+
+// The space you're in and who you're signed in as, with signing out. It
+// always asks first, since signing out deletes this device's copy of
+// your data, and anything not yet synced with it.
+export function AccountMenu({ account }: { account: Account }) {
+  const [asking, setAsking] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const waiting = useStoreQuery(async (store) => (await store.outbox()).length, []) ?? 0;
+  useBackButton(asking, () => setAsking(false));
+  useEffect(() => onCommand("sign-out", () => setAsking(true)), []);
+
+  const confirm = () => {
+    setSigningOut(true);
+    signOut().catch((e: unknown) => {
+      console.error("signing out:", e);
+      setSigningOut(false);
+    });
+  };
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <SidebarMenuButton data-tap size="lg" className="gap-2">
+              <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
+                <span className="truncate font-medium">{account.spaceName}</span>
+                <span className="truncate text-muted-foreground">{account.email}</span>
+              </span>
+              <ChevronsUpDown className="text-muted-foreground" />
+            </SidebarMenuButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-52">
+            <DropdownMenuLabel className="truncate text-muted-foreground">{account.email}</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => setAsking(true)}>
+              <LogOut />
+              Sign out…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+
+      <Dialog open={asking} onOpenChange={(open) => !signingOut && setAsking(open)}>
+        <DialogContent showCloseButton={false} className="max-w-sm">
+          <DialogTitle>Sign out?</DialogTitle>
+          <DialogDescription>
+            This device forgets your account and deletes its copy of your spaces. Signing in again brings them back from the server.
+            {waiting > 0 && (
+              <strong className="mt-2 block font-medium text-destructive">
+                {waiting === 1 ? "1 change hasn't" : `${waiting} changes haven't`} reached the server yet, and will be lost.
+              </strong>
+            )}
+          </DialogDescription>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button data-tap variant="outline" disabled={signingOut}>
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button data-tap variant="destructive" onClick={confirm} disabled={signingOut}>
+              {signingOut ? "Signing out…" : "Sign out"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </SidebarMenu>
+  );
+}

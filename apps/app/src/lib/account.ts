@@ -2,6 +2,7 @@ import { AccountClient, DeviceStore, type Space, type User } from "@regroup/core
 import { HTTP_BASE } from "./server";
 import { keychain } from "./session-token";
 import { deleteAllDatabases, tauriSql } from "./sql";
+import { stopSync } from "./sync";
 
 // Who is signed in on this device. Signing in happens once, online; after
 // that the app opens from what the device keeps (the account and its
@@ -66,3 +67,18 @@ export async function checkSession(session: Session): Promise<"live" | "ended" |
   }
 }
 
+
+/**
+ * Signs out: ends the session on the server if it can be reached (if not,
+ * it expires by itself), forgets the token, and deletes every database on
+ * the device, then starts the app again at the sign-in screen.
+ */
+export async function signOut(): Promise<void> {
+  stopSync();
+  const token = await keychain.get();
+  if (token) await accounts.signOut(token).catch(() => undefined);
+  await keychain.forget();
+  await deleteAllDatabases();
+  device = undefined;
+  location.reload();
+}
