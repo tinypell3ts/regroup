@@ -1,39 +1,25 @@
-import { ITEM_STATUSES, type Item, type ItemStatus } from "@tiny-planner/core";
+import type { Item, ItemStatus, Label } from "@tiny-planner/core";
 import { InlineText } from "@/components/InlineText";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { ItemStatusMenu } from "@/components/ItemStatus";
+import { LabelChips } from "@/components/LabelChips";
+import { PriorityMenu } from "@/components/Priority";
 
-const statusLabel: Record<ItemStatus, string> = {
-  backlog: "Backlog",
-  todo: "Todo",
-  in_progress: "In Progress",
-  done: "Done",
-  cancelled: "Cancelled",
-};
-
-const isStatus = (value: string): value is ItemStatus => (ITEM_STATUSES as readonly string[]).includes(value);
+export type ItemFields = { title?: string; status?: ItemStatus; priority?: number };
 
 type Props = {
   item: Item;
-  onSave: (fields: { title?: string; status?: ItemStatus }) => void;
+  labels: readonly Label[];
+  onSave: (fields: ItemFields) => void;
 };
 
-// One item: its title is edited in place, and its status picked from a menu.
-export function ItemRow({ item, onSave }: Props) {
+// One item, laid out as Linear's: priority, status, title edited in place, labels.
+export function ItemRow({ item, labels, onSave }: Props) {
   return (
-    <li className="flex items-center gap-2 px-1.5 py-1">
+    <div className="flex h-10 items-center gap-1.5 px-2 hover:bg-muted/40">
+      <PriorityMenu priority={item.priority} onChange={(priority) => onSave({ priority })} />
+      <ItemStatusMenu status={item.status} onChange={(status) => onSave({ status })} />
       <InlineText aria-label="Title" value={item.title} onSave={(title) => onSave({ title })} className="flex-1" />
-      <Select value={item.status ?? undefined} onValueChange={(value) => isStatus(value) && onSave({ status: value })}>
-        <SelectTrigger size="sm" aria-label="Status" className="w-32 border-transparent">
-          <SelectValue placeholder="No status" />
-        </SelectTrigger>
-        <SelectContent position="popper">
-          {ITEM_STATUSES.map((status) => (
-            <SelectItem key={status} value={status}>
-              {statusLabel[status]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </li>
+      <LabelChips labels={labels} />
+    </div>
   );
 }

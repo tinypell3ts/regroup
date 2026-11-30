@@ -9,6 +9,9 @@ import { useStoreQuery } from "@/lib/use-store-query";
 // A project's items (or, for null, items in no project), and a field to add one at the end.
 export function ItemList({ projectId }: { projectId: string | null }) {
   const items = useStoreQuery((store) => store.projectItems(projectId), [projectId]) ?? [];
+  const labels = useStoreQuery((store) => store.labels(), []) ?? [];
+  const itemLabels = useStoreQuery((store) => store.itemLabels(), []) ?? new Map<string, string[]>();
+  const labelsOf = (id: string) => (itemLabels.get(id) ?? []).flatMap((l) => labels.filter((label) => label.id === l));
   const [title, setTitle] = useState("");
 
   async function add(event: FormEvent) {
@@ -31,7 +34,9 @@ export function ItemList({ projectId }: { projectId: string | null }) {
       </form>
       <ul className="flex flex-col divide-y divide-border rounded-lg border">
         {items.map((item) => (
-          <ItemRow key={item.id} item={item} onSave={(fields) => void change((store) => store.edit("item", item.id, fields))} />
+          <li key={item.id}>
+            <ItemRow item={item} labels={labelsOf(item.id)} onSave={(fields) => void change((store) => store.edit("item", item.id, fields))} />
+          </li>
         ))}
         {items.length === 0 && <li className="px-3 py-2 text-muted-foreground">No items yet</li>}
       </ul>
