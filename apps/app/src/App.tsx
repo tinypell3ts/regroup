@@ -87,7 +87,7 @@ export function App({ account }: { account: Account }) {
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar projects={projects} view={view} onSelect={select} account={account} />
-        <CommandMenu projects={projects} onSelect={select} />
+        <CommandMenu projects={projects} onSelect={select} account={account} />
         <BackButton panelOpen={openItem !== undefined} closePanel={() => setOpenItem(undefined)} />
         <SidebarInset className="min-w-0 flex-row">
           <div className="flex min-w-0 flex-1 flex-col">

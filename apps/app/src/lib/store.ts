@@ -2,26 +2,31 @@ import { LocalStore } from "@regroup/core";
 import { tauriSql } from "./sql";
 
 // The space the app shows, and who's editing it: set once the app knows
-// who's signed in, before anything opens the store.
+// who's signed in, before anything opens a store.
 let current: { spaceId: string; userId: string } | undefined;
-let opening: Promise<LocalStore> | undefined;
+const opening = new Map<string, Promise<LocalStore>>();
 
 export function openSpace(spaceId: string, userId: string): void {
   current = { spaceId, userId };
 }
 
-/** The space the store is for, once one is set. */
+/** The space the app shows, once one is set. */
 export function currentSpaceId(): string | undefined {
   return current?.spaceId;
 }
 
-// Opened once for the whole app, from the space's own database: opening
-// runs migrations, which mustn't run twice at the same time (React's
-// StrictMode mounts effects twice).
-export function openStore(): Promise<LocalStore> {
-  if (!current) return Promise.reject(new Error("no space is open yet"));
-  opening ??= LocalStore.open(tauriSql(current.spaceId), current);
-  return opening;
+// Each space's store is opened once, from the space's own database:
+// opening runs migrations, which mustn't run twice at the same time
+// (React's StrictMode mounts effects twice). Without a space, it's the
+// one the app shows; the others are opened to sync in the background.
+export function openStore(spaceId = current?.spaceId): Promise<LocalStore> {
+  if (!current || !spaceId) return Promise.reject(new Error("no space is open yet"));
+  let store = opening.get(spaceId);
+  if (!store) {
+    store = LocalStore.open(tauriSql(spaceId), { spaceId, userId: current.userId });
+    opening.set(spaceId, store);
+  }
+  return store;
 }
 
 const changeListeners = new Set<() => void>();

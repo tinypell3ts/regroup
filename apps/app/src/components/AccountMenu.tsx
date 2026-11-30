@@ -1,18 +1,26 @@
-import { ChevronsUpDown, LogOut } from "lucide-react";
+import type { Space } from "@regroup/core";
+import { Check, ChevronsUpDown, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
-import { signOut } from "@/lib/account";
+import { signOut, switchSpace } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
 import { onCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
 
-export type Account = { email: string; spaceName: string };
+export type Account = { email: string; space: Space; spaces: readonly Space[] };
 
-// The space you're in and who you're signed in as, with signing out. It
-// always asks first, since signing out deletes this device's copy of
+// The space you're in and who you're signed in as, with your other spaces
+// to switch to, and signing out. Signing out always asks first, since signing out deletes this device's copy of
 // your data, and anything not yet synced with it.
 export function AccountMenu({ account }: { account: Account }) {
   const [asking, setAsking] = useState(false);
@@ -36,13 +44,21 @@ export function AccountMenu({ account }: { account: Account }) {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton data-tap size="lg" className="gap-2">
               <span className="flex min-w-0 flex-1 flex-col text-left leading-tight">
-                <span className="truncate font-medium">{account.spaceName}</span>
+                <span className="truncate font-medium">{account.space.name}</span>
                 <span className="truncate text-muted-foreground">{account.email}</span>
               </span>
               <ChevronsUpDown className="text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-52">
+            <DropdownMenuLabel className="text-muted-foreground">Spaces</DropdownMenuLabel>
+            {account.spaces.map((space) => (
+              <DropdownMenuItem key={space.id} onSelect={() => space.id !== account.space.id && void switchSpace(space.id)}>
+                <span className="flex-1 truncate">{space.name}</span>
+                {space.id === account.space.id && <Check />}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
             <DropdownMenuLabel className="truncate text-muted-foreground">{account.email}</DropdownMenuLabel>
             <DropdownMenuItem onSelect={() => setAsking(true)}>
               <LogOut />

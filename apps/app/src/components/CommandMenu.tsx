@@ -1,9 +1,11 @@
 import type { Project } from "@regroup/core";
-import { Inbox, LogOut, Plus, Scan, SquarePen, Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRightLeft, Inbox, LogOut, Plus, Scan, SquarePen, Trash2, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import type { Account } from "@/components/AccountMenu";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { switchSpace } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
 import { onCommand, runCommand, type Command as AppCommand } from "@/lib/commands";
 import { isMacOS } from "@/lib/platform";
@@ -13,13 +15,14 @@ import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 type Props = {
   projects: readonly Project[];
   onSelect: (view: View) => void;
+  account: Account;
 };
 
 const mod = isMacOS ? "⌘" : "Ctrl+";
 
 // ⌘K (Ctrl+K elsewhere), from anywhere: go to a project, No project or
 // the Trash, or make an item or a project.
-export function CommandMenu({ projects, onSelect }: Props) {
+export function CommandMenu({ projects, onSelect, account }: Props) {
   const [open, setOpen] = useState(false);
   // What to do once the menu has closed. It runs in place of focus going
   // back to where it was, so a field it opens keeps its focus.
@@ -98,6 +101,18 @@ export function CommandMenu({ projects, onSelect }: Props) {
                 <CommandShortcut>{mod}0</CommandShortcut>
               </CommandItem>
             </CommandGroup>
+            {account.spaces.length > 1 && (
+              <CommandGroup heading="Spaces">
+                {account.spaces
+                  .filter((space) => space.id !== account.space.id)
+                  .map((space) => (
+                    <CommandItem key={space.id} value={`switch to ${space.name} ${space.id}`} onSelect={() => choose(() => void switchSpace(space.id))}>
+                      <ArrowRightLeft />
+                      Switch to {space.name}
+                    </CommandItem>
+                  ))}
+              </CommandGroup>
+            )}
             <CommandGroup heading="Go to">
               {projects.map((project) => (
                 <CommandItem key={project.id} value={`${project.title ?? ""} ${project.id}`} onSelect={() => go({ kind: "project", id: project.id })}>

@@ -82,3 +82,9 @@ export async function signOut(): Promise<void> {
   device = undefined;
   location.reload();
 }
+
+/** Shows another of your spaces: remembered on this device, and the app starts again in it. */
+export async function switchSpace(spaceId: string): Promise<void> {
+  await (await openDevice()).chooseSpace(spaceId);
+  location.reload();
+}
