@@ -7,9 +7,10 @@
     "bindings": [{ "name": "SPACE", "class_name": "Space" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Space"] }],
-  // Accounts. The id is filled in when the database is created on
-  // Cloudflare; wrangler dev keeps a local copy in .wrangler/.
-  "d1_databases": [{ "binding": "DB", "database_name": "regroup", "migrations_dir": "migrations" }],
+  // Accounts and spaces. wrangler dev keeps a local copy in .wrangler/.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "regroup", "database_id": "4c12cbdf-5762-4acd-8bae-60c3f0294089", "preview_database_id": "DB", "migrations_dir": "migrations" }
+  ],
   "vars": {
     // The one space the development token reaches, until the app signs in.
     "DEV_SPACE_ID": "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f"

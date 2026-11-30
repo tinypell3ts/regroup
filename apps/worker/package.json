@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
     "smoke": "bun scripts/smoke.ts",
     "typecheck": "wrangler types --env-file .env.example && tsc -p . && tsc -p scripts",
     "sync-e2e": "bun scripts/sync-e2e.ts"
