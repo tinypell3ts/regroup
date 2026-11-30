@@ -199,3 +199,29 @@ export function shiftDependants(rootId: string, tasks: ReadonlyMap<string, Task>
   }
   return [...moves.values()];
 }
+
+/**
+ * Shifts dependants for every conflict at once: the moves that leave none
+ * (among tasks not caught in a loop), each task moving once, to where it
+ * ends up. Shifting what's after one blocker can make a new conflict
+ * further on, so it repeats until nothing more moves.
+ */
+export function resolveConflicts(tasks: ReadonlyMap<string, Task>, dependencies: readonly Dependency[]): Move[] {
+  const current = new Map(tasks);
+  const moved = new Map<string, Move>();
+  for (let round = 0; round <= current.size; round++) {
+    const blockers = [...new Set(conflicts(current, dependencies).map((c) => c.blockerId))];
+    let changed = false;
+    for (const blockerId of blockers) {
+      for (const move of shiftDependants(blockerId, current, dependencies)) {
+        const task = current.get(move.id);
+        if (!task) continue;
+        current.set(move.id, { ...task, startDate: move.startDate, dueDate: move.dueDate });
+        moved.set(move.id, move);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
+  return [...moved.values()];
+}

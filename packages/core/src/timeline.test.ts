@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Task } from "./schedule";
-import { barOf, dayAt, dayX, dragged, mondays, months, visibleRange, weekday, type Grip } from "./timeline";
+import { arrowPath, barOf, dayAt, dayX, dragged, mondays, months, visibleRange, weekday, type Grip, type Placed } from "./timeline";
 
 const task = (start: string | null, due: string | null, extra: Partial<Task> = {}): Task => ({
   id: "t",
@@ -90,4 +90,46 @@ describe("dragged", () => {
     ["not moving at all", task("2027-03-03", "2027-03-05"), "move", 0, { startDate: "2027-03-03", dueDate: "2027-03-05" }],
   ];
   test.each(cases)("%s", (_, t, grip, days, expected) => expect(dragged(t, grip, days)).toEqual(expected));
+});
+
+describe("arrowPath", () => {
+  const at = (x: number, width: number, row: number, milestone = false): Placed => ({ bar: { x, width, milestone }, row });
+  test.each([
+    [
+      "to a later bar on a lower row: out, down, in",
+      at(0, 64, 0),
+      at(96, 32, 2),
+      "M 64 20 H 72 V 100 H 96",
+    ],
+    [
+      "to a bar on a row above",
+      at(0, 64, 2),
+      at(96, 32, 0),
+      "M 64 100 H 72 V 20 H 96",
+    ],
+    [
+      "to a bar starting too soon: doubling back between the rows",
+      at(0, 64, 0),
+      at(32, 32, 1),
+      "M 64 20 H 72 V 40 H 24 V 60 H 32",
+    ],
+    [
+      "from a milestone, from the diamond's tip",
+      at(32, 16, 0, true),
+      at(96, 32, 1),
+      "M 47 20 H 55 V 60 H 96",
+    ],
+    [
+      "to a milestone, to the diamond's tip",
+      at(0, 32, 0),
+      at(96, 16, 1, true),
+      "M 32 20 H 40 V 60 H 97",
+    ],
+  ])("%s", (_, from, to, line) => {
+    const path = arrowPath(from, to, 40);
+    expect(path.line).toBe(line);
+    // The head points at where the line ends.
+    const end = line.split(" ").slice(-1)[0];
+    expect(path.head).toContain(`L ${end} `);
+  });
 });

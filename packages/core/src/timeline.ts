@@ -100,3 +100,37 @@ export function dragged(task: Task, grip: Grip, days: number): { startDate: stri
   const moved = addDays(end, days);
   return { startDate: start, dueDate: moved < start ? start : moved };
 }
+
+/** Where a bar sits: its row (from the top) as well as its span. */
+export type Placed = Readonly<{ bar: Bar; row: number }>;
+
+// How far an arrow runs straight out of a bar before it turns.
+const ELBOW = 8;
+// A milestone's diamond reaches this far either side of its day's middle.
+const DIAMOND = 7;
+
+/**
+ * The SVG path of an arrow from the end of a blocker's bar to the start of
+ * what waits on it, with square corners: out of the blocker, down (or up)
+ * to the other row, and in. When the blocked one starts too early to fit
+ * that, the arrow doubles back between the rows. `head` is its arrowhead.
+ */
+export function arrowPath(from: Placed, to: Placed, rowHeight: number): { line: string; head: string } {
+  const middle = (row: number) => row * rowHeight + rowHeight / 2;
+  const sx = from.bar.milestone ? from.bar.x + from.bar.width / 2 + DIAMOND : from.bar.x + from.bar.width;
+  const ex = to.bar.milestone ? to.bar.x + to.bar.width / 2 - DIAMOND : to.bar.x;
+  const sy = middle(from.row);
+  const ey = middle(to.row);
+  const out = sx + ELBOW;
+  const line =
+    ex - out >= ELBOW
+      ? `M ${sx} ${sy} H ${out} V ${ey} H ${ex}`
+      : // Back round: down to between the rows, across, and in from the left.
+        `M ${sx} ${sy} H ${out} V ${between(from.row, to.row, rowHeight)} H ${ex - ELBOW} V ${ey} H ${ex}`;
+  return { line, head: `M ${ex - 5} ${ey - 4} L ${ex} ${ey} L ${ex - 5} ${ey + 4}` };
+}
+
+// The line between two rows (or below a row, if they're the same).
+function between(a: number, b: number, rowHeight: number): number {
+  return a === b ? (a + 1) * rowHeight : (Math.max(a, b)) * rowHeight;
+}

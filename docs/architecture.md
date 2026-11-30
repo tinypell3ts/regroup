@@ -303,6 +303,7 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
   - **Blocked:** something it depends on isn't done or cancelled. A dependency on something deleted doesn't count.
   - **Loops:** a link that would make one is refused (`wouldLoop`); loops that arrive through sync, half made on each of two devices, are found with Tarjan's algorithm and flagged (`inLoops`).
   - **Conflicts:** a blocked task that starts before its blocker is due. Starting on the day it's due is fine; finished tasks, and tasks without the dates to tell, don't conflict.
+  - **Resolving every conflict at once** (`resolveConflicts`) shifts dependants for each conflict's blocker, again until nothing more moves, since shifting can make a conflict further on; each task moves once, to where it ends up. Conflicts within a loop are left: only removing a link fixes those.
   - **Shift dependants** moves everything downstream of a task later, keeping each one's length, as little as needed and in dependency order, so nothing downstream conflicts. Nothing moves earlier, and finished tasks and tasks in a loop stay where they are.
 
 ## Other features

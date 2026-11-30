@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { conflicts, endOf, inLoops, isBlocked, shiftDependants, startOf, wouldLoop, type Dependency, type Task } from "./schedule";
+import { conflicts, endOf, inLoops, isBlocked, resolveConflicts, shiftDependants, startOf, wouldLoop, type Dependency, type Task } from "./schedule";
 
 // A task: start and due dates as "MM-DD" in 2027, or null.
 function task(id: string, start: string | null, due: string | null, extra: Partial<Task> = {}): Task {
@@ -143,5 +143,42 @@ describe("shiftDependants", () => {
     const moved = new Map(all);
     for (const m of shiftDependants("a", all, links)) moved.set(m.id, { ...(all.get(m.id) as Task), startDate: m.startDate, dueDate: m.dueDate });
     expect(conflicts(moved, links)).toEqual([]);
+  });
+});
+
+describe("resolveConflicts", () => {
+  const after = (all: Map<string, Task>, links: Dependency[]) => {
+    const moved = new Map(all);
+    for (const m of resolveConflicts(all, links)) {
+      const t = all.get(m.id);
+      if (t) moved.set(m.id, { ...t, startDate: m.startDate, dueDate: m.dueDate });
+    }
+    return moved;
+  };
+
+  test.each([
+    ["no conflicts: nothing moves", tasks(task("a", "03-01", "03-05"), task("b", "03-06", "03-09")), deps("a>b"), []],
+    ["one conflict", tasks(task("a", "03-01", "03-10"), task("b", "03-06", "03-09")), deps("a>b"), ["b"]],
+    [
+      "two separate conflicts at once",
+      tasks(task("a", "03-01", "03-10"), task("b", "03-06", "03-09"), task("x", "03-01", "03-20"), task("y", "03-05", "03-06")),
+      deps("a>b", "x>y"),
+      ["b", "y"],
+    ],
+    [
+      "a conflict further on that shifting makes",
+      tasks(task("a", "03-01", "03-10"), task("b", "03-06", "03-09"), task("c", "03-11", "03-12")),
+      deps("a>b", "b>c"),
+      ["b", "c"],
+    ],
+  ])("%s", (_, all, links, movedIds) => {
+    expect(resolveConflicts(all, links).map((m) => m.id).sort()).toEqual(movedIds);
+    expect(conflicts(after(all, links), links)).toEqual([]);
+  });
+
+  test("leaves a loop's conflicts, which only removing a link can fix", () => {
+    const all = tasks(task("a", "03-01", "03-10"), task("b", "03-05", "03-12"));
+    const links = deps("a>b", "b>a");
+    expect(resolveConflicts(all, links)).toEqual([]);
   });
 });

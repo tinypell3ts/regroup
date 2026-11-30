@@ -87,6 +87,7 @@ export { AccountClient, AccountError, type Fetch } from "./account-client";
 export { StoredDate, addDays, daysBetween, isDate, isOverdue, localToday } from "./dates";
 export {
   conflicts,
+  resolveConflicts,
   endOf,
   inLoops,
   isBlocked,
@@ -98,4 +99,4 @@ export {
   type Move,
   type Task,
 } from "./schedule";
-export { ZOOMS, barOf, dayAt, dayX, dragged, mondays, months, visibleRange, weekday, type Bar, type Grip, type MonthMark, type Zoom } from "./timeline";
+export { ZOOMS, arrowPath, barOf, dayAt, dayX, dragged, mondays, months, visibleRange, weekday, type Bar, type Grip, type MonthMark, type Placed, type Zoom } from "./timeline";
