@@ -512,15 +512,12 @@ export class LocalStore {
 
   /** Links a note to a task; a link already there is left as it is. */
   async linkNote(noteId: string, itemId: string): Promise<void> {
-    const existing = await this.sql.select("SELECT 1 FROM note_item WHERE note_id = ? AND item_id = ? AND deleted_at IS NULL", [noteId, itemId]);
-    if (existing.length === 0) await this.create("note_item", { note_id: noteId, item_id: itemId });
+    await this.link("note_item", { note_id: noteId, item_id: itemId });
   }
 
   /** Unlinks a note from a task, however many devices linked them. */
   async unlinkNote(noteId: string, itemId: string): Promise<void> {
-    const rows = await this.sql.select("SELECT id FROM note_item WHERE note_id = ? AND item_id = ? AND deleted_at IS NULL", [noteId, itemId]);
-    const now = new Date(this.now()).toISOString();
-    for (const row of rows) await this.edit("note_item", String(row["id"]), { deleted_at: now });
+    await this.unlink("note_item", { note_id: noteId, item_id: itemId });
   }
 
   /** The tasks a note is linked to, leaving out deleted ones. */
@@ -690,10 +687,7 @@ export class LocalStore {
 
   /** Removes the link, however many devices made it. */
   async removeDependency(blockerId: string, blockedId: string, kind: Linkable = "item"): Promise<void> {
-    const { links } = LINKS[kind];
-    const rows = await this.sql.select(`SELECT id FROM ${links} WHERE blocker_id = ? AND blocked_id = ? AND deleted_at IS NULL`, [blockerId, blockedId]);
-    const now = new Date(this.now()).toISOString();
-    for (const row of rows) await this.edit(links, String(row["id"]), { deleted_at: now });
+    await this.unlink(LINKS[kind].links, { blocker_id: blockerId, blocked_id: blockedId });
   }
 
   /** Every dependency between projects. */
@@ -712,14 +706,35 @@ export class LocalStore {
   }
 
   async addLabel(itemId: string, labelId: string): Promise<void> {
-    const existing = await this.sql.select("SELECT 1 FROM item_label WHERE item_id = ? AND label_id = ? AND deleted_at IS NULL", [itemId, labelId]);
-    if (existing.length === 0) await this.create("item_label", { item_id: itemId, label_id: labelId });
+    await this.link("item_label", { item_id: itemId, label_id: labelId });
   }
 
   /** Takes a label off an item: every row linking them, in case two devices added it. */
   async removeLabel(itemId: string, labelId: string): Promise<void> {
-    const rows = await this.sql.select("SELECT id FROM item_label WHERE item_id = ? AND label_id = ? AND deleted_at IS NULL", [itemId, labelId]);
-    const now = new Date(this.now()).toISOString();
-    for (const row of rows) await this.edit("item_label", String(row["id"]), { deleted_at: now });
+    await this.unlink("item_label", { item_id: itemId, label_id: labelId });
   }
+
+  /** Links two things through a link table, unless they're linked already. */
+  private async link(table: LinkTable, ends: Record<string, string>): Promise<void> {
+    const [where, values] = matching(ends);
+    const existing = await this.sql.select(`SELECT 1 FROM ${table} WHERE ${where} AND deleted_at IS NULL`, values);
+    if (existing.length === 0) await this.create(table, ends);
+  }
+
+  /** Unlinks two things: every row linking them, in case two devices linked them. */
+  private async unlink(table: LinkTable, ends: Record<string, string>): Promise<void> {
+    const [where, values] = matching(ends);
+    const rows = await this.sql.select(`SELECT id FROM ${table} WHERE ${where} AND deleted_at IS NULL`, values);
+    const now = new Date(this.now()).toISOString();
+    for (const row of rows) await this.edit(table, String(row["id"]), { deleted_at: now });
+  }
+}
+
+/** The tables that only link two other rows. */
+type LinkTable = "item_label" | "item_dependency" | "project_dependency" | "note_item";
+
+/** A WHERE clause matching every column given; the columns are the store's own names, never input. */
+function matching(ends: Record<string, string>): [string, string[]] {
+  const pairs = Object.entries(ends);
+  return [pairs.map(([column]) => `${column} = ?`).join(" AND "), pairs.map(([, value]) => value)];
 }
