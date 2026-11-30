@@ -3,7 +3,7 @@ import { CircleCheck, CircleDashed, CircleDot, CirclePause, CircleX, type Lucide
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-const statuses: Record<ProjectStatus, { label: string; Icon: LucideIcon; className: string }> = {
+export const projectStatuses: Record<ProjectStatus, { label: string; Icon: LucideIcon; className: string }> = {
   planned: { label: "Planned", Icon: CircleDashed, className: "text-muted-foreground" },
   in_progress: { label: "In Progress", Icon: CircleDot, className: "text-[var(--warning)]" },
   paused: { label: "Paused", Icon: CirclePause, className: "text-muted-foreground" },
@@ -15,7 +15,7 @@ export const isProjectStatus = (value: string | null): value is ProjectStatus =>
   value !== null && (PROJECT_STATUSES as readonly string[]).includes(value);
 
 export function ProjectStatusIcon({ status, className }: { status: string | null; className?: string }) {
-  const { Icon, className: colour } = statuses[isProjectStatus(status) ? status : "planned"];
+  const { Icon, className: colour } = projectStatuses[isProjectStatus(status) ? status : "planned"];
   return <Icon aria-hidden className={cn("size-4 shrink-0", colour, className)} />;
 }
 
@@ -29,7 +29,7 @@ export function ProjectStatusSelect({ status, onChange }: { status: string | nul
         {PROJECT_STATUSES.map((s) => (
           <SelectItem key={s} value={s}>
             <ProjectStatusIcon status={s} />
-            {statuses[s].label}
+            {projectStatuses[s].label}
           </SelectItem>
         ))}
       </SelectContent>

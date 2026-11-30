@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from "@/lib/utils";
 
 // As stored (PRIORITIES in core): 0 is no priority, then 1 (urgent) to 4 (low).
-const priorities: readonly { value: number; label: string; Icon: LucideIcon; className: string }[] = [
+export const priorities: readonly { value: number; label: string; Icon: LucideIcon; className: string }[] = [
   { value: 0, label: "No priority", Icon: Minus, className: "text-muted-foreground" },
   { value: 1, label: "Urgent", Icon: OctagonAlert, className: "text-[var(--danger)]" },
   { value: 2, label: "High", Icon: SignalHigh, className: "text-foreground" },

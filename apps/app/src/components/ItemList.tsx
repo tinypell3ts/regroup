@@ -13,6 +13,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { moveTo, placeAt, type Item, type ItemStatus } from "@tiny-planner/core";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ItemMenu } from "@/components/ItemMenu";
 import { ItemRow, type ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, isItemStatus, itemStatuses } from "@/components/ItemStatus";
 import { applyPlacement, change } from "@/lib/change";
@@ -42,6 +43,7 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
   const items = useStoreQuery((store) => store.projectItems(projectId), [projectId]) ?? [];
   const labels = useStoreQuery((store) => store.labels(), []) ?? [];
   const itemLabels = useStoreQuery((store) => store.itemLabels(), []) ?? new Map<string, string[]>();
+  const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   const subtaskCounts = useStoreQuery((store) => store.subtaskCounts(), []) ?? new Map<string, { done: number; total: number }>();
   const [adding, setAdding] = useState<ItemStatus>();
   // C, or New item in the command menu, adds to Todo, focusing the field
@@ -120,14 +122,16 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
             <SortableContext items={inGroup(status).map((i) => i.id)} strategy={verticalListSortingStrategy}>
               {inGroup(status).map((item) => (
                 <SortableRow key={item.id} item={item} onNudge={(by) => nudge(item, by)}>
-                  <ItemRow
-                    item={item}
-                    labels={labelsOf(item.id)}
-                    subtasks={subtaskCounts.get(item.id)}
-                    open={item.id === openId}
-                    onSave={(fields) => save(item.id, fields)}
-                    onOpen={() => onOpen(item.id)}
-                  />
+                  <ItemMenu item={item} projects={projects} labels={labels} labelIds={itemLabels.get(item.id) ?? []} onOpen={() => onOpen(item.id)}>
+                    <ItemRow
+                      item={item}
+                      labels={labelsOf(item.id)}
+                      subtasks={subtaskCounts.get(item.id)}
+                      open={item.id === openId}
+                      onSave={(fields) => save(item.id, fields)}
+                      onOpen={() => onOpen(item.id)}
+                    />
+                  </ItemMenu>
                 </SortableRow>
               ))}
             </SortableContext>

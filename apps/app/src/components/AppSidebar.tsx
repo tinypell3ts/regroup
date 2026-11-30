@@ -4,6 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { moveTo, placeAt, type Project } from "@tiny-planner/core";
 import { Inbox, Plus, Search, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ProjectMenu } from "@/components/ProjectMenu";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { SyncStatus } from "@/components/SyncStatus";
 import {
@@ -209,21 +210,23 @@ function SortableProject({ project, active, onSelect, onMove }: RowProps) {
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={isDragging ? "z-10 opacity-80" : undefined}
     >
-      <SidebarMenuButton
-        ref={button}
-        isActive={active}
-        onClick={onSelect}
-        {...attributes}
-        {...listeners}
-        onKeyDown={(e) => {
-          if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
-          e.preventDefault();
-          onMove(e.key === "ArrowUp" ? -1 : 1);
-        }}
-      >
-        <ProjectStatusIcon status={project.status} />
-        <span className="truncate">{project.title || "Untitled project"}</span>
-      </SidebarMenuButton>
+      <ProjectMenu project={project}>
+        <SidebarMenuButton
+          ref={button}
+          isActive={active}
+          onClick={onSelect}
+          {...attributes}
+          {...listeners}
+          onKeyDown={(e) => {
+            if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+            e.preventDefault();
+            onMove(e.key === "ArrowUp" ? -1 : 1);
+          }}
+        >
+          <ProjectStatusIcon status={project.status} />
+          <span className="truncate">{project.title || "Untitled project"}</span>
+        </SidebarMenuButton>
+      </ProjectMenu>
     </SidebarMenuItem>
   );
 }
