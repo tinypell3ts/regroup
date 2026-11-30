@@ -42,8 +42,8 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 - [x] Notes can be sorted into a project's sections, which can be added, renamed, reordered and deleted (leaving their notes unsorted), and cards dragged between them, on the Mac and a phone.
 - [x] Pasting a link makes a note with the page's title and picture for an ordinary site, and with the address for one that won't say.
 - [ ] On an Android phone, sharing a link from another app to Regroup makes a note in the chosen project or the Inbox, which then shows on the Mac.
-- [ ] A task has a description, written and synced like a note's words.
-- [ ] A task can be linked to notes and to whole sections, showing a section's notes as they are now (including ones added later); a note shows its tasks; a note can be made into a task.
+- [x] A task has a description, written and synced like a note's words.
+- [x] A task can be linked to notes and to whole sections, showing a section's notes as they are now (including ones added later); a note shows its tasks; a note can be made into a task.
 - [ ] A deleted note goes to the Bin and comes back with its words.
 - [ ] Search finds notes by their titles.
 - [x] Fetching link previews stays well inside the free plan's limits, and only signed-in members can use it.
