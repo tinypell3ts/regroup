@@ -2,6 +2,7 @@ import { linkIn, type LocalStore } from "@regroup/core";
 import { ExternalLink, Trash2, X } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
 import { ProjectPicker } from "@/components/ProjectPicker";
+import { Comments } from "@/components/Comments";
 import { NoteFiles } from "@/components/NoteFiles";
 import { NoteTasks } from "@/components/NoteTasks";
 import { SectionPicker } from "@/components/SectionPicker";
@@ -112,6 +113,7 @@ export function NoteDetail({ noteId, onOpenTask, onClose }: Props) {
           <div className="min-h-40">{doc && <SharedDoc key={note.id} doc={doc} label="Note" placeholder="Write something…" className="min-h-40" />}</div>
           <NoteFiles note={note} />
           <NoteTasks note={note} onOpenTask={onOpenTask} />
+          <Comments ownerType="note" ownerId={note.id} />
         </div>
       ) : (
         <p className="p-4 text-muted-foreground">This note has been deleted.</p>

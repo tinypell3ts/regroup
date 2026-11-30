@@ -1,4 +1,5 @@
-import { AccountClient, DeviceStore, type Invite, type LinkPreview, type Space, type User } from "@regroup/core";
+import { AccountClient, DeviceStore, type Invite, type LinkPreview, type Member, type Space, type User } from "@regroup/core";
+import { useEffect, useState } from "react";
 import { HTTP_BASE } from "./server";
 import { keychain } from "./session-token";
 import { deleteAllDatabases, tauriSql } from "./sql";
@@ -110,6 +111,33 @@ export async function joinSpace(code: string): Promise<void> {
 /** A link's title and picture, which the Worker reads for a member of the space. */
 export async function previewLink(spaceId: string, url: string): Promise<LinkPreview> {
   return accounts.linkPreview(await signedInToken(), spaceId, url);
+}
+
+/**
+ * Who's in a space: as this device last heard, then fetched fresh, so a
+ * comment can say who wrote it, offline too.
+ */
+export function useMembers(spaceId: string | undefined): readonly Member[] {
+  const [members, setMembers] = useState<readonly Member[]>([]);
+  useEffect(() => {
+    if (!spaceId) return;
+    let live = true;
+    void (async () => {
+      const store = await openDevice();
+      if (live) setMembers(await store.members(spaceId));
+      try {
+        const fresh = await accounts.members(await signedInToken(), spaceId);
+        await store.setMembers(spaceId, fresh);
+        if (live) setMembers(fresh);
+      } catch {
+        // Offline: the ones last heard will do.
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [spaceId]);
+  return members;
 }
 
 async function signedInToken(): Promise<string> {

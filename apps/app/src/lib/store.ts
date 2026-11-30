@@ -11,6 +11,11 @@ export function openSpace(spaceId: string, userId: string): void {
   current = { spaceId, userId };
 }
 
+/** Who's signed in on this device, once known. */
+export function currentUserId(): string | undefined {
+  return current?.userId;
+}
+
 /** The space the app shows, once one is set. */
 export function currentSpaceId(): string | undefined {
   return current?.spaceId;

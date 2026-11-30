@@ -1,6 +1,7 @@
 import { isFinished, isOverdue, localToday, placeAt, type Item, type Project } from "@regroup/core";
 import { ChevronRight, Diamond, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { Comments } from "@/components/Comments";
 import { DatePicker } from "@/components/DatePicker";
 import { Dependencies } from "@/components/Dependencies";
 import { InlineText } from "@/components/InlineText";
@@ -152,6 +153,8 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onClose }: Props) {
           <Dependencies item={item} onOpen={onOpen} />
 
           {!item.parentItemId && <Subtasks parent={item} subtasks={subtasks} onOpen={onOpen} onSave={save} />}
+
+          <Comments ownerType="item" ownerId={item.id} />
         </div>
       ) : (
         <p className="p-4 text-muted-foreground">This task has been deleted.</p>
