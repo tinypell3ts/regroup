@@ -38,19 +38,19 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 
 - [ ] `bun run check` passes, with tests for notes in the store (making, moving, sections, the Bin, links from tasks to notes and sections, making a task from one) and for reading a page's title and picture.
 - [ ] A note can be made in a project or the Inbox, written in, and seen on the other device; two people writing in one note at once both keep their words, and words written offline arrive once back online, even if the note isn't opened again.
-- [ ] A project's Notes tab shows its notes as cards with their titles, the start of their words and their links' pictures; they can be reordered and moved.
-- [ ] Notes can be sorted into a project's sections, which can be added, renamed, reordered and deleted (leaving their notes unsorted), and cards dragged between them, on the Mac and a phone.
-- [ ] Pasting a link makes a note with the page's title and picture for an ordinary site, and with the address for one that won't say.
+- [x] A project's Notes tab shows its notes as cards with their titles, the start of their words and their links' pictures; they can be reordered and moved.
+- [x] Notes can be sorted into a project's sections, which can be added, renamed, reordered and deleted (leaving their notes unsorted), and cards dragged between them, on the Mac and a phone.
+- [x] Pasting a link makes a note with the page's title and picture for an ordinary site, and with the address for one that won't say.
 - [ ] On an Android phone, sharing a link from another app to Regroup makes a note in the chosen project or the Inbox, which then shows on the Mac.
 - [ ] A task has a description, written and synced like a note's words.
 - [ ] A task can be linked to notes and to whole sections, showing a section's notes as they are now (including ones added later); a note shows its tasks; a note can be made into a task.
 - [ ] A deleted note goes to the Bin and comes back with its words.
 - [ ] Search finds notes by their titles.
-- [ ] Fetching link previews stays well inside the free plan's limits, and only signed-in members can use it.
+- [x] Fetching link previews stays well inside the free plan's limits, and only signed-in members can use it.
 
 ## Risks and open questions
 
-- **Android's share menu in Tauri:** an app has to declare it takes shared links (an intent filter) and pass what it's given to the web view, which needs a little Kotlin in `MainActivity` and a way to tell the app. To prove first.
+- **Android's share menu in Tauri:** an app has to declare it takes shared links (an intent filter) and pass what it's given to the web view, which needs a little Kotlin in `MainActivity` and a way to tell the app. Proved: a JavaScript bridge added as the web view is made, and an event for an open app.
 - **Link previews:** some sites (Instagram, TikTok, Facebook) give little to a server that isn't signed in, so their cards may only show the address. Fetching pages from the Worker also needs limits, so it can't be used to fetch anything for anyone: members only, rate-limited, small pages, a short timeout.
 - **Pictures from other sites** mean the content security policy has to allow images from anywhere, and each picture shown tells its site the device saw it. Decided 2026-11-30: shown straight from their sites for now ([ADR-0014](../adrs/0014-show-link-pictures-straight-from-their-sites.md)); keeping copies in R2 can come with files.
 - **Words written offline in a note or task not opened since** have to reach the server without it being opened: the app attaches every document it has words for when it connects, which is a message per note or described task. Fine for hundreds; to watch.
