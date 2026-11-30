@@ -252,6 +252,12 @@ stale?.send({ type: "push", changes: [change({ spaceId: home, userId: samId })] 
 await stale?.next(is("ack"), 2000);
 check("closes an open connection whose session has ended", stale?.closedWith === 4001);
 
+const answer = await fetch(`${http}/auth/session`);
+check(
+  "sends security headers",
+  answer.headers.get("X-Content-Type-Options") === "nosniff" && answer.headers.get("Cache-Control") === "no-store" && answer.headers.get("Strict-Transport-Security") !== null,
+);
+
 const preflight = (origin: string) => fetch(`${http}/auth/sign-in`, { method: "OPTIONS", headers: { Origin: origin } });
 check("lets the app's pages call it", (await preflight("tauri://localhost")).headers.get("Access-Control-Allow-Origin") === "tauri://localhost");
 check("doesn't let other sites call it", (await preflight("https://example.com")).headers.get("Access-Control-Allow-Origin") === null);
