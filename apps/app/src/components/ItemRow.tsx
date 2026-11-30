@@ -1,5 +1,5 @@
 import { isFinished, isOverdue, localToday, type Item, type ItemStatus, type Label } from "@regroup/core";
-import { Diamond } from "lucide-react";
+import { Diamond, OctagonAlert } from "lucide-react";
 import { ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelChips } from "@/components/LabelChips";
 import { PriorityMenu } from "@/components/Priority";
@@ -20,6 +20,8 @@ type Props = {
   labels: readonly Label[];
   /** How many of its subtasks are finished, if it has any. */
   subtasks?: { done: number; total: number } | undefined;
+  /** Waiting on something unfinished, or caught in a loop of dependencies. */
+  blocked?: "blocked" | "loop" | undefined;
   /** Whether it's the item open in the detail panel. */
   open?: boolean;
   onSave: (fields: ItemFields) => void;
@@ -27,9 +29,9 @@ type Props = {
 };
 
 // One item, laid out as Linear's: priority and status (each a menu), then
-// the title, which opens the item, then its subtask progress, labels and
-// due date.
-export function ItemRow({ item, labels, subtasks, open, onSave, onOpen }: Props) {
+// the title, which opens the item, then whether it's blocked, its subtask
+// progress, labels and due date.
+export function ItemRow({ item, labels, subtasks, blocked, open, onSave, onOpen }: Props) {
   return (
     <div className={cn("flex h-10 items-center gap-1.5 rounded-md px-2 hover:bg-muted/40 pointer-coarse:h-12 pointer-coarse:gap-0.5", open && "bg-muted/60")}>
       <PriorityMenu priority={item.priority} onChange={(priority) => onSave({ priority })} />
@@ -42,6 +44,11 @@ export function ItemRow({ item, labels, subtasks, open, onSave, onOpen }: Props)
       >
         {item.title || <span className="text-muted-foreground">Untitled</span>}
       </button>
+      {blocked && (
+        <span className="shrink-0 text-destructive" title={blocked === "loop" ? "Waits on itself, through other items" : "Blocked: waiting on something unfinished"}>
+          <OctagonAlert className="size-3.5" aria-label={blocked === "loop" ? "Waits on itself" : "Blocked"} />
+        </span>
+      )}
       {subtasks && (
         <span className="shrink-0 text-xs text-muted-foreground" title="Subtasks finished">
           {subtasks.done}/{subtasks.total}

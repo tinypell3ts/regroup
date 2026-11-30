@@ -2,6 +2,7 @@ import { isFinished, isOverdue, localToday, placeAt, type Item, type Project } f
 import { ChevronRight, Diamond, Inbox, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
+import { Dependencies } from "@/components/Dependencies";
 import { InlineText } from "@/components/InlineText";
 import type { ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, ItemStatusMenu } from "@/components/ItemStatus";
@@ -136,6 +137,8 @@ export function ItemDetail({ itemId, onOpen, onClose }: Props) {
               <LabelPicker itemId={item.id} labels={labels} labelIds={labelIds} />
             </dd>
           </dl>
+
+          <Dependencies item={item} onOpen={onOpen} />
 
           {!item.parentItemId && <Subtasks parent={item} subtasks={subtasks} onOpen={onOpen} onSave={save} />}
         </div>

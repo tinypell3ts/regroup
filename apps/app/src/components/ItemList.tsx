@@ -10,7 +10,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { moveTo, placeAt, type Item, type ItemStatus } from "@regroup/core";
+import { inLoops, isBlocked, moveTo, placeAt, type Item, type ItemStatus } from "@regroup/core";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ItemMenu } from "@/components/ItemMenu";
@@ -45,6 +45,12 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
   const itemLabels = useStoreQuery((store) => store.itemLabels(), []) ?? new Map<string, string[]>();
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   const subtaskCounts = useStoreQuery((store) => store.subtaskCounts(), []) ?? new Map<string, { done: number; total: number }>();
+  // Which items wait on something unfinished, and which are caught in a loop of links.
+  const waiting =
+    useStoreQuery(async (store) => {
+      const [tasks, links] = await Promise.all([store.itemTasks(), store.itemDependencies()]);
+      return { blocked: new Set([...tasks.keys()].filter((id) => isBlocked(id, tasks, links))), looped: inLoops(links) };
+    }, []) ?? { blocked: new Set<string>(), looped: new Set<string>() };
   const [adding, setAdding] = useState<ItemStatus>();
   // C, or New item in the command menu, adds to Todo, focusing the field
   // even if it's open already (a new key mounts it afresh).
@@ -127,6 +133,7 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
                       item={item}
                       labels={labelsOf(item.id)}
                       subtasks={subtaskCounts.get(item.id)}
+                      blocked={waiting.looped.has(item.id) ? "loop" : waiting.blocked.has(item.id) ? "blocked" : undefined}
                       open={item.id === openId}
                       onSave={(fields) => save(item.id, fields)}
                       onOpen={() => onOpen(item.id)}
