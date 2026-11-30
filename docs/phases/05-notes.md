@@ -1,8 +1,8 @@
 # Phase 05. Notes
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-11-30
-- **Finished:** —
+- **Finished:** 2026-11-30
 
 ## Goal
 
@@ -37,11 +37,11 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 ## Acceptance criteria
 
 - [x] `bun run check` passes, with tests for notes in the store (making, moving, sections, the Bin, links from tasks to notes and sections, making a task from one) and for reading a page's title and picture.
-- [ ] A note can be made in a project or the Inbox, written in, and seen on the other device; two people writing in one note at once both keep their words, and words written offline arrive once back online, even if the note isn't opened again.
+- [x] A note can be made in a project or the Inbox, written in, and seen on the other device; two people writing in one note at once both keep their words, and words written offline arrive once back online, even if the note isn't opened again.
 - [x] A project's Notes tab shows its notes as cards with their titles, the start of their words and their links' pictures; they can be reordered and moved.
 - [x] Notes can be sorted into a project's sections, which can be added, renamed, reordered and deleted (leaving their notes unsorted), and cards dragged between them, on the Mac and a phone.
 - [x] Pasting a link makes a note with the page's title and picture for an ordinary site, and with the address for one that won't say.
-- [ ] On an Android phone, sharing a link from another app to Regroup makes a note in the chosen project or the Inbox, which then shows on the Mac.
+- [x] On an Android phone, sharing a link from another app to Regroup makes a note in the chosen project or the Inbox, which then shows on the Mac.
 - [x] A task has a description, written and synced like a note's words.
 - [x] A task can be linked to notes and to whole sections, showing a section's notes as they are now (including ones added later); a note shows its tasks; a note can be made into a task.
 - [x] A deleted note goes to the Bin and comes back with its words.
@@ -58,4 +58,32 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 
 ## Outcome
 
-Filled in when the phase ends.
+**Every project now holds what you keep as well as what you do.** Notes are cards of words and links, sorted into a project's sections, saved from a phone's share menu in a couple of taps, and linked to the tasks they're about, so "Book the venue" carries the venues being weighed up. Tasks got a description of their own. All eleven criteria pass, tried on the Android emulator, the human's phone and the Mac; a phone's share and a note's words, offline ones included, were checked reaching the Mac.
+
+**Built:**
+
+- **Notes in the store** (schema version 5, deployed to the Worker first): `note`, `note_section`, and links from tasks to notes (`note_item`) and to whole sections (`section_item`); notes go to the Bin and come back with their words.
+- **Words for every note and task**, each a Yjs document, kept in step whether open or not: words written offline in a closed note still go, and everyone's words are there to read offline. Saving merges each edit into what's saved, one write at a time.
+- **The Notes tab** beside Tasks on every project and the Inbox: cards with the start of their words and their links' pictures, sections after Unsorted (added, renamed, reordered, deleted), dragged into order and between sections by mouse or press and hold, opened in the panel to write in, move or delete.
+- **Links:** pasted or dragged in, or pasted as a new note's title, they make notes whose pages' titles and pictures the Worker reads, for members only and limited per account; pictures load straight from their sites ([ADR-0014](../adrs/0014-show-link-pictures-straight-from-their-sites.md)); a note's link opens in the browser.
+- **Save to notes** in Android's share menu: pick the project and section, change the title, save.
+- **Notes and tasks in each other's panels**: a task lists its linked sections with the notes in them now, then its single notes; a note lists its tasks; Make a task (T).
+- **Search** finds tasks and notes by title, as well as projects.
+
+**Learnt:**
+
+- **A WebKit web view may not paste with nothing to type in focused**, so ⌘V first focuses a hidden field that takes the paste.
+- **A long link has no spaces to wrap at**: inside a grid or flex item it widens everything around it unless the item is allowed to shrink (`min-w-0`).
+- **Android hands a share to a JavaScript bridge** added as the web view is made, before the page loads, which covers both a cold start and an open app.
+- **Testing on the emulator by typing** needs the right field focused first, or the letters reach the app's single-key shortcuts.
+
+**Changed from the plan:**
+
+- Tasks got descriptions, and links to whole sections, at the human's request during step 1 ([ADR-0012](../adrs/0012-link-tasks-to-sections-as-well-as-notes.md), [ADR-0013](../adrs/0013-give-tasks-a-description.md)).
+- The share menu's entry is **Save to notes**, asking for the project and section before the title.
+- Search finds tasks too, which it hadn't before.
+- A link pasted as a new note's title becomes its link, so phones can paste links as well as share them.
+
+**Left for later:** photos and files on notes (phase 06); keeping copies of link pictures; trying a link's preview again when it was saved offline; taking tracking parts (`utm_…`, `gclid`) out of saved links; searching inside a note's words; comments.
+
+**ADRs:** [0010](../adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md) (everything that isn't a task is a note), [0011](../adrs/0011-sort-notes-into-sections.md) (sections for notes), [0012](../adrs/0012-link-tasks-to-sections-as-well-as-notes.md) (tasks link to sections), [0013](../adrs/0013-give-tasks-a-description.md) (task descriptions), [0014](../adrs/0014-show-link-pictures-straight-from-their-sites.md) (link pictures from their sites).
