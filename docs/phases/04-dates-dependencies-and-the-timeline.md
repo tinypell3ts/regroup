@@ -21,7 +21,8 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 5. **Dependency arrows and conflicts:** an arrow from each item to what depends on it, drawn in our own SVG over the timeline; an arrow and both bars in red when an item starts before what it depends on is due, with **Shift dependants**, which moves them all later in one batch of changes. Nothing moves by itself.
 6. **The space timeline:** the space's projects as bars from start to target date, with dependencies between projects (`project_dependency`) drawn and checked the same way.
 7. **On a phone:** the timeline scrolls sideways and zooms; a bar moves by pressing and holding, as dragging does elsewhere. Dates are also set in the panel, which may be easier on a small screen.
-8. **Carried from phase 03:** trying every keyboard shortcut on macOS itself, and checking the Cloudflare dashboard shows usage well inside the free limits after some real use. Both checked by the human on 2026-11-30.
+8. **Everyday words** (added 2026-11-30): the app is for people organising their lives, so what it shows moves from engineering words to everyday ones, from a glossary ([docs/words.md](../words.md)): tasks and steps, Someday · To do · Doing · Done, Waiting on and Holding up, Bin, Inbox and the rest. Cancelled is dropped as a status ([ADR-0009](../adrs/0009-drop-the-cancelled-status.md)). Before the space timeline, so it's built with the new words.
+9. **Carried from phase 03:** trying every keyboard shortcut on macOS itself, and checking the Cloudflare dashboard shows usage well inside the free limits after some real use. Both checked by the human on 2026-11-30.
 
 **Out:**
 

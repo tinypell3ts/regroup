@@ -1,0 +1,62 @@
+# Words
+
+Regroup is for people organising their lives, not for engineers or project managers, so what it shows people is in everyday words. The code keeps its own names (`item`, `item_dependency`, `backlog`); this is what each is called on screen. Anything people see uses these words, and a new one goes here before it ships.
+
+British English throughout: colour, bin, organise.
+
+## Things
+
+| On screen | In the code | Notes |
+|---|---|---|
+| **Task** | item | New task, Delete task, Find a task |
+| **Step** | subtask (an item with a parent) | "Steps" in the task's panel |
+| **Project** | project | |
+| **Space** | space | A group of projects shared by its members, such as "Us" or "Me" |
+| **Inbox** | no project (`project_id` null) | Where tasks without a project go |
+| **Bin** | Trash (soft-deleted rows) | Deleted things, which can be restored |
+| **Label** | label | |
+| **Notes** | the document | |
+
+## Statuses
+
+| On screen | Stored | |
+|---|---|---|
+| **Someday** | `backlog` | |
+| **To do** | `todo` | |
+| **Doing** | `in_progress` | |
+| **Done** | `done` (and `cancelled`, from before it was dropped) | [ADR-0009](adrs/0009-drop-the-cancelled-status.md) |
+| Projects: **Planned**, **Underway**, **Paused**, **Done** | `planned`, `in_progress`, `paused`, `completed` (and `cancelled`, read as done) | |
+| Priority: **Urgent**, **High**, **Medium**, **Low**, **None** | 1 to 4, and 0 | |
+
+## Dates and the timeline
+
+| On screen | In the code |
+|---|---|
+| **Start**, **Due** | `start_date`, `due_date` |
+| **Key date** | a milestone (`is_milestone`): a single day, its due date |
+| **Finish by** | a project's `target_date` |
+| **No date yet** | unscheduled |
+| **Timeline**, **List**; zoom **Weeks**, **Months**, **Year** | the project's views; zooms `weeks`, `months`, `quarters` |
+
+## Waiting on things
+
+| On screen | In the code |
+|---|---|
+| **Waiting on** | blocked by (what a task's dependencies are on) |
+| **Holding up** | blocking (what depends on it) |
+| **Waiting** | blocked (`isBlocked`) |
+| "Starts before the thing it's waiting on is finished" | a conflict |
+| **Move later tasks back** | shift dependants (`resolveConflicts`) |
+| "Waiting on each other" | a loop of dependencies |
+
+## Accounts, sharing and saving
+
+| On screen | In the code |
+|---|---|
+| **Sign-up code** | the sign-up key (`SIGNUP_KEY`) |
+| **Invite code** | an invite |
+| **Up to date**, **Saving…**, **Connecting…**, **Offline: saved on this device** | sync status synced, syncing, connecting, offline |
+| **Saved online** / **not saved online yet** | acknowledged by the server / waiting in the outbox |
+| **Search** | the command menu |
+| "Can't connect right now. Check your internet and try again." | the server couldn't be reached |
+| "You've been signed out" | the session ended or expired |
