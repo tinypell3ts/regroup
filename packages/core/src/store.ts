@@ -99,21 +99,36 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
-export const ITEM_STATUSES = ["backlog", "todo", "in_progress", "done", "cancelled"] as const;
+// There's no cancelled: something you won't do is deleted. An item or
+// project cancelled before that, or by a device on an older version,
+// reads as done.
+export const ITEM_STATUSES = ["backlog", "todo", "in_progress", "done"] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
+
+/** The status an item shows as: cancelled as done, and anything unknown as none. */
+export function shownItemStatus(status: string | null): ItemStatus | null {
+  if (status === "cancelled") return "done";
+  return ITEM_STATUSES.find((s) => s === status) ?? null;
+}
 
 /** An item as the scheduling and timeline rules see it. */
 export function taskOf(item: Item): Task {
   return { id: item.id, startDate: item.startDate, dueDate: item.dueDate, isMilestone: item.isMilestone, finished: isFinished(item.status) };
 }
 
-/** Whether an item with this status is finished with: done, or cancelled. */
+/** Whether an item with this status is finished with: done (or cancelled, from before it was dropped). */
 export function isFinished(status: string | null): boolean {
   return status === "done" || status === "cancelled";
 }
 
-export const PROJECT_STATUSES = ["planned", "in_progress", "paused", "completed", "cancelled"] as const;
+export const PROJECT_STATUSES = ["planned", "in_progress", "paused", "completed"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+/** The status a project shows as: cancelled as done (completed), and anything unknown as none. */
+export function shownProjectStatus(status: string | null): ProjectStatus | null {
+  if (status === "cancelled") return "completed";
+  return PROJECT_STATUSES.find((s) => s === status) ?? null;
+}
 
 // Stored as numbers so they sort: no priority, then most to least urgent.
 export const PRIORITIES = { none: 0, urgent: 1, high: 2, medium: 3, low: 4 } as const;

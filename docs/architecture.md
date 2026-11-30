@@ -143,18 +143,20 @@ file_cache     which files are downloaded, pinned, last opened
 
 ### Statuses, priorities and labels
 
-| Item status | Category |
-|---|---|
-| Backlog | not started |
-| Todo | not started |
-| In Progress | started |
-| Done | completed |
-| Cancelled | cancelled |
+What people see is in everyday words ([words.md](words.md)); the stored values are the code's.
 
+| Item status (on screen) | Stored | Category |
+|---|---|---|
+| Someday | `backlog` | not started |
+| To do | `todo` | not started |
+| Doing | `in_progress` | started |
+| Done | `done` | finished |
+
+- **There's no cancelled** ([ADR-0009](adrs/0009-drop-the-cancelled-status.md)): something you won't do is deleted, to the Bin. An item or project stored as `cancelled`, from before, or from a device on an older version, shows as done (`shownItemStatus`, `shownProjectStatus`) and counts as finished.
 - The list is fixed for now. Each status has a category, so custom statuses can be added later without a migration.
-- **Blocked isn't a status.** An item is blocked while any item it depends on isn't Done or Cancelled. It's worked out, never set by hand.
-- **Project status:** Planned, In Progress, Paused, Completed, Cancelled.
-- **Priority:** No priority, Urgent, High, Medium, Low, stored as 0 to 4.
+- **Waiting isn't a status.** An item is waiting (blocked) while any item it depends on isn't done. It's worked out, never set by hand.
+- **Project status:** Planned, Underway (`in_progress`), Paused, Done (`completed`).
+- **Priority:** None, Urgent, High, Medium, Low, stored as 0 to 4.
 - **Labels** have a name and colour, belong to a space, and link to items through `item_label`, so two people adding different labels offline both keep theirs. Two people adding the *same* label offline make two link rows, which read as one; taking a label off deletes every row linking them.
 - **Dependencies between items** are rows of `item_dependency` (blocker, blocked), a link table like `item_label`: the same link made on two devices offline reads as one, and removing it removes every row for the pair. A link that would make a loop is refused when it's made; one that two devices make between them offline is flagged. A link to a deleted item disappears with it and comes back if it's restored.
 - **Subtasks** are one level: `createSubtask` refuses a parent that is itself a subtask, and a subtask is in its parent's project.
@@ -275,7 +277,7 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 ## Projects and items on screen
 
 - **The sidebar** lists projects in their order, each with its status icon; **+** asks for a new project's name. **No project** holds items without one.
-- **A project's items** are grouped by status: In Progress, Todo, Backlog, Done, Cancelled. Empty groups are hidden, except Todo, so there's always somewhere to add. Items without a status sit with the backlog.
+- **A project's items** are grouped by status: Doing, To do, Someday, Done. Empty groups are hidden, except Todo, so there's always somewhere to add. Items without a status sit with the backlog.
 - **Rows open items.** An item's title is edited in its detail panel, not in the row, so a tap on a phone opens it. The row's status and priority are menus, and it shows how many of its subtasks are finished (done or cancelled) out of how many.
 - **The detail panel** shows where the item is (its project, and its parent if it's a subtask), its title edited in place, its status, priority and labels, and, for an item that isn't itself a subtask, its subtasks with a field to add more. Escape closes it, except in a field, where Escape undoes the typing. Switching project closes it.
 - **Dates:** the panel has an item's Start and Due dates, picked from a calendar (weeks start on Monday) or cleared, and a Milestone toggle: a milestone is a single day, its due date, so it has no start. A start can't be after the due date, nor the due date before the start. A row shows the due date, short ("26 Nov", with the year if it isn't this year), and a diamond for a milestone, in red once it's past and the item isn't done or cancelled. A project's Start and Target dates are under its top bar. Today is the device's own calendar day (`packages/core/src/dates.ts`).
@@ -301,7 +303,7 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 - A drag is saved once, when it's dropped.
 - The rules are a pure module (`packages/core/src/schedule.ts`), shared by both timeline levels and checked again after every sync:
   - **A task starts** on its start date (or its due date if it has none, and always for a milestone) and **ends** on its due date (or its start date if it has none).
-  - **Blocked:** something it depends on isn't done or cancelled. A dependency on something deleted doesn't count.
+  - **Blocked** (waiting, on screen): something it depends on isn't finished. A dependency on something deleted doesn't count.
   - **Loops:** a link that would make one is refused (`wouldLoop`); loops that arrive through sync, half made on each of two devices, are found with Tarjan's algorithm and flagged (`inLoops`).
   - **Conflicts:** a blocked task that starts before its blocker is due. Starting on the day it's due is fine; finished tasks, and tasks without the dates to tell, don't conflict.
   - **Resolving every conflict at once** (`resolveConflicts`) shifts dependants for each conflict's blocker, again until nothing more moves, since shifting can make a conflict further on; each task moves once, to where it ends up. Conflicts within a loop are left: only removing a link fixes those.

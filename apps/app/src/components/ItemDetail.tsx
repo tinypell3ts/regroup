@@ -191,7 +191,7 @@ type SubtasksProps = {
 
 function Subtasks({ parent, subtasks, onOpen, onSave }: SubtasksProps) {
   const [title, setTitle] = useState("");
-  const done = subtasks.filter((s) => s.status === "done" || s.status === "cancelled").length;
+  const done = subtasks.filter((s) => isFinished(s.status)).length;
 
   async function add() {
     const text = title.trim();

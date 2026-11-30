@@ -1,5 +1,5 @@
-import { ITEM_STATUSES, type ItemStatus } from "@regroup/core";
-import { Circle, CircleCheck, CircleDashed, CircleDot, CircleX, type LucideIcon } from "lucide-react";
+import { ITEM_STATUSES, shownItemStatus, type ItemStatus } from "@regroup/core";
+import { Circle, CircleCheck, CircleDashed, CircleDot, type LucideIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
@@ -8,20 +8,20 @@ export const itemStatuses: Record<ItemStatus, { label: string; Icon: LucideIcon;
   todo: { label: "Todo", Icon: Circle, className: "text-foreground" },
   in_progress: { label: "In Progress", Icon: CircleDot, className: "text-[var(--warning)]" },
   done: { label: "Done", Icon: CircleCheck, className: "text-primary" },
-  cancelled: { label: "Cancelled", Icon: CircleX, className: "text-muted-foreground" },
 };
 
 export const isItemStatus = (value: string | null): value is ItemStatus =>
   value !== null && (ITEM_STATUSES as readonly string[]).includes(value);
 
 export function ItemStatusIcon({ status, className }: { status: string | null; className?: string }) {
-  const { Icon, className: colour } = itemStatuses[isItemStatus(status) ? status : "backlog"];
+  const { Icon, className: colour } = itemStatuses[shownItemStatus(status) ?? "backlog"];
   return <Icon aria-hidden className={cn("size-4 shrink-0", colour, className)} />;
 }
 
 // The status icon (with its name, if asked), which opens a menu of statuses.
 export function ItemStatusMenu({ status, onChange, withLabel }: { status: string | null; onChange: (status: ItemStatus) => void; withLabel?: boolean }) {
-  const current = isItemStatus(status) ? itemStatuses[status].label : "No status";
+  const shown = shownItemStatus(status);
+  const current = shown ? itemStatuses[shown].label : "No status";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger

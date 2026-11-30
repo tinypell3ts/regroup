@@ -10,7 +10,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { inLoops, isBlocked, moveTo, placeAt, type Item, type ItemStatus } from "@regroup/core";
+import { inLoops, isBlocked, moveTo, placeAt, shownItemStatus, type Item, type ItemStatus } from "@regroup/core";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ItemMenu } from "@/components/ItemMenu";
@@ -21,11 +21,11 @@ import { onCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 // Linear's order: what's moving first, what's finished last.
-const GROUPS: readonly ItemStatus[] = ["in_progress", "todo", "backlog", "done", "cancelled"];
+const GROUPS: readonly ItemStatus[] = ["in_progress", "todo", "backlog", "done"];
 const GROUP_ID = "group:";
 
 // Items without a status (the spike's, say) sit with the backlog.
-const groupOf = (item: Item): ItemStatus => (isItemStatus(item.status) ? item.status : "backlog");
+const groupOf = (item: Item): ItemStatus => shownItemStatus(item.status) ?? "backlog";
 
 // After a keyboard move re-renders the list, focus goes back to the item moved.
 let refocus: string | undefined;

@@ -4,7 +4,7 @@ import { MAX_FIELD_TEXT, type Change } from "./change";
 import { inLoops, isBlocked } from "./schedule";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
-import { LocalStore, MIGRATIONS, isFinished, type Sql } from "./store";
+import { LocalStore, MIGRATIONS, isFinished, shownItemStatus, shownProjectStatus, type Sql } from "./store";
 import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -603,4 +603,26 @@ describe("dependencies", () => {
       expect([...inLoops(await store.itemDependencies())].sort()).toEqual([quotes, van].sort());
     }
   });
+});
+
+describe("shown statuses", () => {
+  test.each([
+    ["backlog", "backlog"],
+    ["todo", "todo"],
+    ["in_progress", "in_progress"],
+    ["done", "done"],
+    ["cancelled", "done"],
+    ["something newer", null],
+    [null, null],
+  ] as [string | null, string | null][])("an item's %p shows as %p", (stored, shown) => expect<string | null>(shownItemStatus(stored)).toBe(shown));
+
+  test.each([
+    ["planned", "planned"],
+    ["in_progress", "in_progress"],
+    ["paused", "paused"],
+    ["completed", "completed"],
+    ["cancelled", "completed"],
+    ["something newer", null],
+    [null, null],
+  ] as [string | null, string | null][])("a project's %p shows as %p", (stored, shown) => expect<string | null>(shownProjectStatus(stored)).toBe(shown));
 });
