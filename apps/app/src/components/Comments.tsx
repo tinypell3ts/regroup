@@ -1,6 +1,7 @@
 import type { Comment, Commentable, Member } from "@regroup/core";
 import { Send } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
+import { Reactions } from "@/components/Reactions";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useMembers } from "@/lib/account";
@@ -97,17 +98,20 @@ function CommentRow({ comment, writer, mine }: { comment: Comment; writer: strin
         )}
       </div>
       {editing === undefined ? (
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-          {piecesOf(comment.body).map((piece, i) =>
-            "url" in piece ? (
-              <button key={i} type="button" onClick={() => openLink(piece.url)} className="text-primary underline underline-offset-2">
-                {piece.text}
-              </button>
-            ) : (
-              <span key={i}>{piece.text}</span>
-            ),
-          )}
-        </p>
+        <>
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+            {piecesOf(comment.body).map((piece, i) =>
+              "url" in piece ? (
+                <button key={i} type="button" onClick={() => openLink(piece.url)} className="text-primary underline underline-offset-2">
+                  {piece.text}
+                </button>
+              ) : (
+                <span key={i}>{piece.text}</span>
+              ),
+            )}
+          </p>
+          <Reactions ownerType="comment" ownerId={comment.id} />
+        </>
       ) : (
         <div className="flex flex-col gap-2">
           <Textarea

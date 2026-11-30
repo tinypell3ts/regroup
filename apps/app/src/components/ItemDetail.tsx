@@ -10,6 +10,7 @@ import { ItemStatusIcon, ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelPicker } from "@/components/LabelPicker";
 import { PriorityMenu } from "@/components/Priority";
 import { ProjectPicker } from "@/components/ProjectPicker";
+import { Reactions } from "@/components/Reactions";
 import { SharedDoc } from "@/components/SharedDoc";
 import { TaskNotes } from "@/components/TaskNotes";
 import { DragSpace } from "@/components/TopBar";
@@ -99,6 +100,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onClose }: Props) {
             className="-mx-1.5 w-[calc(100%+0.75rem)] text-lg font-medium"
           />
           <Description itemId={item.id} />
+          <Reactions ownerType="item" ownerId={item.id} />
 
           <dl className="grid grid-cols-[6rem_1fr] items-center gap-x-3 gap-y-2">
             <dt className="text-muted-foreground">Status</dt>

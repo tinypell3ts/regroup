@@ -5,6 +5,7 @@ import { ProjectPicker } from "@/components/ProjectPicker";
 import { Comments } from "@/components/Comments";
 import { NoteFiles } from "@/components/NoteFiles";
 import { NoteTasks } from "@/components/NoteTasks";
+import { Reactions } from "@/components/Reactions";
 import { SectionPicker } from "@/components/SectionPicker";
 import { SharedDoc } from "@/components/SharedDoc";
 import { DragSpace } from "@/components/TopBar";
@@ -111,6 +112,7 @@ export function NoteDetail({ noteId, onOpenTask, onClose }: Props) {
             )}
           </dl>
           <div className="min-h-40">{doc && <SharedDoc key={note.id} doc={doc} label="Note" placeholder="Write something…" className="min-h-40" />}</div>
+          <Reactions ownerType="note" ownerId={note.id} />
           <NoteFiles note={note} />
           <NoteTasks note={note} onOpenTask={onOpenTask} />
           <Comments ownerType="note" ownerId={note.id} />
