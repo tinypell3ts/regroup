@@ -36,7 +36,7 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with tests for notes in the store (making, moving, sections, the Bin, links from tasks to notes and sections, making a task from one) and for reading a page's title and picture.
+- [x] `bun run check` passes, with tests for notes in the store (making, moving, sections, the Bin, links from tasks to notes and sections, making a task from one) and for reading a page's title and picture.
 - [ ] A note can be made in a project or the Inbox, written in, and seen on the other device; two people writing in one note at once both keep their words, and words written offline arrive once back online, even if the note isn't opened again.
 - [x] A project's Notes tab shows its notes as cards with their titles, the start of their words and their links' pictures; they can be reordered and moved.
 - [x] Notes can be sorted into a project's sections, which can be added, renamed, reordered and deleted (leaving their notes unsorted), and cards dragged between them, on the Mac and a phone.
@@ -44,7 +44,7 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 - [ ] On an Android phone, sharing a link from another app to Regroup makes a note in the chosen project or the Inbox, which then shows on the Mac.
 - [x] A task has a description, written and synced like a note's words.
 - [x] A task can be linked to notes and to whole sections, showing a section's notes as they are now (including ones added later); a note shows its tasks; a note can be made into a task.
-- [ ] A deleted note goes to the Bin and comes back with its words.
+- [x] A deleted note goes to the Bin and comes back with its words.
 - [x] Search finds notes by their titles.
 - [x] Fetching link previews stays well inside the free plan's limits, and only signed-in members can use it.
 
