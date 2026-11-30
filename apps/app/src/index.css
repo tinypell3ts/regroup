@@ -123,6 +123,12 @@
     /* Linear's density: 13px body text. */
     font-size: 13px;
   }
+  @media (pointer: coarse) {
+    /* On a touch screen, the system's text size (Android's font size setting) rather than ours. */
+    html {
+      font-size: 100%;
+    }
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
