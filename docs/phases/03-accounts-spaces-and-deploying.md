@@ -35,14 +35,14 @@ It comes now because the app is worth using (phase 02), but only on one person's
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with tests for invite codes (single use, expiring), membership checks, session handling, and opening more than one space's database on a device.
-- [ ] You can sign up and sign in with email and password on macOS and on Android; afterwards the token is in the keychain, and not in SQLite, local storage or the app's files.
-- [ ] Signed in once, the app opens and works with no connection, without asking you to sign in.
-- [ ] A second account joins your space with an invite code; from then on both accounts see and edit the same projects live. A used or expired invite code doesn't work.
-- [ ] A user in two spaces switches between them in the sidebar, and each space's projects, items and labels stay apart.
-- [ ] A signed-in user who isn't a member of a space can't connect to it, and nor can anyone without a valid session: the smoke test checks both against the Worker.
-- [ ] The Worker is deployed on Cloudflare's free plan, and the Mac and a real Android phone sync through it over the internet, with no `adb reverse` and no `wrangler dev`, including after a while offline.
-- [ ] Signing out removes the token and that account's data from the device; signing back in brings the data back from the server.
+- [x] `bun run check` passes, with tests for invite codes (single use, expiring), membership checks, session handling, and opening more than one space's database on a device.
+- [x] You can sign up and sign in with email and password on macOS and on Android; afterwards the token is in the keychain, and not in SQLite, local storage or the app's files.
+- [x] Signed in once, the app opens and works with no connection, without asking you to sign in.
+- [x] A second account joins your space with an invite code; from then on both accounts see and edit the same projects live. A used or expired invite code doesn't work.
+- [x] A user in two spaces switches between them in the sidebar, and each space's projects, items and labels stay apart.
+- [x] A signed-in user who isn't a member of a space can't connect to it, and nor can anyone without a valid session: the smoke test checks both against the Worker.
+- [x] The Worker is deployed on Cloudflare's free plan, and the Mac and a real Android phone sync through it over the internet, with no `adb reverse` and no `wrangler dev`, including after a while offline.
+- [x] Signing out removes the token and that account's data from the device; signing back in brings the data back from the server.
 - [ ] `sync-e2e` and the smoke test run in a space of their own, against `wrangler dev` and against the deployed Worker, and leave nothing in anyone else's space.
 - [ ] Every keyboard shortcut works on macOS itself.
 - [ ] Nothing costs money: the Cloudflare dashboard shows usage well inside the free limits.
