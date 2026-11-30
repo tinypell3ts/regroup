@@ -509,10 +509,24 @@ export class LocalStore {
     return rows.map((row) => Note.parse(row));
   }
 
-  /** Every note that isn't deleted, wherever it is. */
+  /** Every note that isn't deleted, wherever it is, leaving out those in deleted projects. */
   async allNotes(): Promise<Note[]> {
-    const rows = await this.sql.select(`SELECT ${NOTE_COLUMNS} FROM note WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
+    const rows = await this.sql.select(
+      `SELECT ${NOTE_COLUMNS.split(", ").map((c) => `note.${c}`).join(", ")} FROM note
+       LEFT JOIN project ON project.id = note.project_id
+       WHERE note.deleted_at IS NULL AND project.deleted_at IS NULL ORDER BY note.sort_key IS NULL, note.sort_key, note.id`,
+    );
     return rows.map((row) => Note.parse(row));
+  }
+
+  /** Every project's sections, leaving out deleted ones and those in deleted projects. */
+  async allSections(): Promise<NoteSection[]> {
+    const rows = await this.sql.select(
+      `SELECT note_section.id, note_section.project_id, note_section.name, note_section.sort_key FROM note_section
+       JOIN project ON project.id = note_section.project_id AND project.deleted_at IS NULL
+       WHERE note_section.deleted_at IS NULL ORDER BY note_section.sort_key IS NULL, note_section.sort_key, note_section.id`,
+    );
+    return rows.map((row) => NoteSection.parse(row));
   }
 
   async note(id: string): Promise<Note | undefined> {
@@ -604,6 +618,17 @@ export class LocalStore {
       [itemId],
     );
     return rows.map((row) => NoteSection.parse(row));
+  }
+
+  /** The tasks a whole section is linked to, leaving out deleted ones. */
+  async sectionTasks(sectionId: string): Promise<Item[]> {
+    const rows = await this.sql.select(
+      `SELECT DISTINCT ${ITEM_COLUMNS.split(", ").map((c) => `item.${c}`).join(", ")} FROM section_item
+       JOIN item ON item.id = section_item.item_id AND item.deleted_at IS NULL
+       WHERE section_item.section_id = ? AND section_item.deleted_at IS NULL ORDER BY item.title, item.id`,
+      [sectionId],
+    );
+    return rows.map((row) => Item.parse(row));
   }
 
   /** The tasks a note is linked to, leaving out deleted ones. */

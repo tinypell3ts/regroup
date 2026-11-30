@@ -1006,3 +1006,31 @@ describe("adding and ordering sections", () => {
     await expect(store.placeSection(venue, 0)).rejects.toThrow("no such section");
   });
 });
+
+describe("finding notes, sections and their tasks", () => {
+  test("every note and section, but none in a deleted project", async () => {
+    const { store } = await device();
+    const wedding = await store.create("project", { title: "Wedding" });
+    const farm = await store.create("project", { title: "The Farm" });
+    await store.addNote(wedding, { title: "Cake" });
+    await store.addNote(null, { title: "Inbox idea" });
+    await store.addNote(farm, { title: "Grants" });
+    await store.addSection(wedding, "Venue");
+    await store.addSection(farm, "Planning");
+    await store.remove("project", farm);
+    expect((await store.allNotes()).map((n) => n.title).sort()).toEqual(["Cake", "Inbox idea"]);
+    expect((await store.allSections()).map((s) => s.name)).toEqual(["Venue"]);
+  });
+
+  test("a section's tasks, leaving out deleted ones", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Wedding" });
+    const venue = await store.addSection(project, "Venue");
+    const book = await store.create("item", { title: "Book the venue", status: "todo", project_id: project });
+    const visit = await store.create("item", { title: "Visit the barn", status: "todo", project_id: project });
+    await store.linkSection(venue, book);
+    await store.linkSection(venue, visit);
+    await store.remove("item", visit);
+    expect((await store.sectionTasks(venue)).map((t) => t.title)).toEqual(["Book the venue"]);
+  });
+});
