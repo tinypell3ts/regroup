@@ -4,6 +4,7 @@ import { replies } from "./http";
 import { findSession } from "./sessions";
 import { SESSION_HEADER, SPACE_ID_HEADER, USER_ID_HEADER } from "./space";
 import { handleSpaces, isMember } from "./spaces";
+import { tidy } from "./tidy";
 
 export { Space } from "./space";
 
@@ -28,6 +29,9 @@ export default {
     const secured = new Response(response.body, response);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) secured.headers.set(name, value);
     return secured;
+  },
+  async scheduled(_controller, env): Promise<void> {
+    await tidy(env);
   },
 } satisfies ExportedHandler<Env>;
 

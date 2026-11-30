@@ -103,6 +103,15 @@ export function signInLocked(failures: Failures | undefined, now: number): boole
   return failures !== undefined && now - failures.firstAt < FAILURE_WINDOW_MS && failures.failures >= MAX_FAILURES;
 }
 
+/**
+ * What the daily tidy-up deletes from D1, by time: sessions that have
+ * expired, counts of wrong passwords whose window has ended, and invites
+ * that expired long enough ago (`keepInvitesMs`).
+ */
+export function tidyBefore(now: number, keepInvitesMs: number): { sessionsExpiredBy: number; failuresStartedBy: number; invitesExpiredBy: number } {
+  return { sessionsExpiredBy: now, failuresStartedBy: now - FAILURE_WINDOW_MS, invitesExpiredBy: now - keepInvitesMs };
+}
+
 /** The count after one more wrong password: a new window starts once the last has ended. */
 export function addFailure(failures: Failures | undefined, now: number): Failures {
   if (failures === undefined || now - failures.firstAt >= FAILURE_WINDOW_MS) return { failures: 1, firstAt: now };

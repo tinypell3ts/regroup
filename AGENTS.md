@@ -112,7 +112,7 @@ Current:
 │   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.regroup.planner), tauri.dev.conf.json (the development build: Regroup Dev, local.regroup.planner.dev), capabilities/, icons/, src/lib.rs (sets up the shell), src/db.rs (db_batch, db_select and db_delete_all on the device's SQLite databases, by name), src/secrets.rs (the session token in the keychain)
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
-│       ├── src/         # index.ts (the Worker), accounts.ts (signing up, in and out, and checking a session, in D1), sessions.ts (sessions in D1: starting, finding and renewing, ending), http.ts (CORS, JSON replies, reading a body), spaces.ts (listing your spaces, making and redeeming invite codes), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)
+│       ├── src/         # index.ts (the Worker), accounts.ts (signing up, in and out, and checking a session, in D1), sessions.ts (sessions in D1: starting, finding and renewing, ending), http.ts (CORS, JSON replies, reading a body), spaces.ts (listing your spaces, making and redeeming invite codes), tidy.ts (the daily tidy-up of D1), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)
 │       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets; sync-e2e.ts: simulated devices run the sync scenarios against it; test-account.ts: signs up the throwaway account each runs in, in a space of its own
 │       ├── migrations/  # D1's schema: accounts, then spaces, members and invites
 │       ├── wrangler.jsonc  # bindings: the Durable Object, D1, rate limits
@@ -134,7 +134,7 @@ bun install            # install dependencies for every package
 bun run check          # everything that must pass before every commit: typecheck, then all tests
 bun run typecheck      # tsc in every workspace package that has a typecheck script
 bun test               # all tests (*.test.ts)
-bun run --cwd apps/worker dev    # applies D1's migrations locally, then the Worker at http://127.0.0.1:8787 (wrangler dev, local only; data in apps/worker/.wrangler/)
+bun run --cwd apps/worker dev    # applies D1's migrations locally, then the Worker at http://127.0.0.1:8787 (wrangler dev, local only; data in apps/worker/.wrangler/; curl 'http://127.0.0.1:8787/__scheduled' runs the daily tidy-up)
 bun run --cwd apps/worker deploy # applies D1's migrations on Cloudflare, then deploys the Worker (needs `bunx wrangler login` once)
 bun run --cwd apps/worker smoke  # with the Worker running: checks it end to end over real WebSockets
 bun run --cwd apps/worker sync-e2e  # with the Worker running: simulated devices (own SQLite, own sync client) run the sync scenarios against it

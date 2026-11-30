@@ -61,6 +61,9 @@ export function signupKeyMatches(typed: string, expected: string | undefined): b
 
 export type InviteTimes = { expiresAt: number; usedAt: number | null };
 
+// Expired and used invites are kept a while after they expire, then go.
+export const KEEP_INVITES_MS = 30 * 24 * 60 * 60 * 1000;
+
 /** Whether an invite can still be redeemed at `now`. */
 export function inviteState(invite: InviteTimes, now: number): "usable" | "used" | "expired" {
   if (invite.usedAt !== null) return "used";

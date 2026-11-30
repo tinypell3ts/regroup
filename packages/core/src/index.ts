@@ -59,6 +59,7 @@ export {
   normalizeEmail,
   sameText,
   signInLocked,
+  tidyBefore,
   stretchPassword,
   tokenHash,
   type Failures,
@@ -67,6 +68,7 @@ export {
 export {
   DEFAULT_SPACE_NAME,
   INVITE_MS,
+  KEEP_INVITES_MS,
   Invite,
   Redeem,
   SignUp,

@@ -16,6 +16,7 @@ import {
   normalizeEmail,
   RECHECK_EDITS_MS,
   recheckDue,
+  tidyBefore,
   pbkdf2Sha256,
   sameText,
   signInLocked,
@@ -181,4 +182,20 @@ describe("recheckDue", () => {
     ["when it's due", checked + RECHECK_EDITS_MS, true],
     ["long after", checked + 10 * RECHECK_EDITS_MS, true],
   ])("%s → %p", (_, now, expected) => expect(recheckDue(checked, now)).toBe(expected));
+});
+
+describe("tidyBefore", () => {
+  const now = 1_764_460_800_000;
+  const cut = tidyBefore(now, 30 * 86_400_000);
+  // Each row is deleted when its time is at or before the cut-off.
+  const deleted = (at: number, by: number) => at <= by;
+  test.each([
+    ["a session that has expired", deleted(now - 1, cut.sessionsExpiredBy), true],
+    ["a session expiring now", deleted(now, cut.sessionsExpiredBy), true],
+    ["a session still live", deleted(now + 1, cut.sessionsExpiredBy), false],
+    ["wrong passwords whose window has ended", deleted(now - FAILURE_WINDOW_MS, cut.failuresStartedBy), true],
+    ["wrong passwords still counting", deleted(now - FAILURE_WINDOW_MS + 1, cut.failuresStartedBy), false],
+    ["an invite that expired 31 days ago", deleted(now - 31 * 86_400_000, cut.invitesExpiredBy), true],
+    ["an invite that expired a week ago", deleted(now - 7 * 86_400_000, cut.invitesExpiredBy), false],
+  ])("%s → deleted %p", (_, isDeleted, expected) => expect(isDeleted).toBe(expected));
 });
