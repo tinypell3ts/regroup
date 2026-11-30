@@ -1,18 +1,11 @@
 import { barOf, dragged, isFinished, localToday, taskOf, type Grip, type Item } from "@regroup/core";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import type { KeyboardEvent } from "react";
 import { change } from "@/lib/change";
 import { formatShortDay } from "@/lib/day";
+import { usePressDrag } from "@/lib/use-press-drag";
 import { cn } from "@/lib/utils";
 
 type Props = { item: Item; from: string; dayWidth: number; open: boolean; onOpen: () => void };
-
-// How long a finger has to rest on a bar before it drags, so a quick tap
-// opens the item instead; the same as dragging in the list.
-const HOLD_MS = 350;
-// How far a mouse moves before a press becomes a drag rather than a click.
-const SLOP_PX = 4;
-
-type Drag = { grip: Grip; startX: number; days: number; started: boolean; pointerId: number };
 
 // One item's bar on a project's timeline: coloured by how far along it is,
 // its title inside if it fits and beside it if not; a milestone is a
@@ -20,75 +13,28 @@ type Drag = { grip: Grip; startX: number; days: number; started: boolean; pointe
 // or due date, previewed as it goes and saved once on letting go. With
 // the keyboard, ← and → move it a day, and ⇧← and ⇧→ change its due date.
 export function TimelineBar({ item, from, dayWidth, open, onOpen }: Props) {
-  const [drag, setDrag] = useState<Drag>();
-  const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
   const task = taskOf(item);
-  const preview = drag?.started && drag.days !== 0 ? { ...task, ...dragged(task, drag.grip, drag.days) } : task;
-  const bar = barOf(preview, from, dayWidth);
-  const label = item.title || "Untitled";
-
-  // Escape lets go without saving.
-  useEffect(() => {
-    if (!drag?.started) return;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") setDrag(undefined);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drag?.started]);
-
-  if (!bar) return null;
-
   const save = (grip: Grip, days: number) => {
     if (days === 0) return;
     const dates = dragged(task, grip, days);
     void change((store) => store.edit("item", item.id, { start_date: dates.startDate, due_date: dates.dueDate }));
   };
+  const daysOf = (dx: number) => Math.round(dx / dayWidth);
+  const { drag, begin, handlers: pointer } = usePressDrag<Grip>({ onDrop: (d) => save(d.data, daysOf(d.dx)), onTap: onOpen });
+  const dragging = drag?.started === true;
+  const preview = dragging && daysOf(drag.dx) !== 0 ? { ...task, ...dragged(task, drag.data, daysOf(drag.dx)) } : task;
+  const bar = barOf(preview, from, dayWidth);
+  const label = item.title || "Untitled";
+  if (!bar) return null;
 
-  const down = (grip: Grip) => (e: PointerEvent<HTMLElement>) => {
-    if (e.button !== 0) return;
-    e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const next: Drag = { grip, startX: e.clientX, days: 0, started: false, pointerId: e.pointerId };
-    setDrag(next);
-    // A finger has to rest a moment first; a mouse starts once it moves.
-    if (e.pointerType === "touch") hold.current = setTimeout(() => setDrag((d) => d && { ...d, started: true }), HOLD_MS);
-  };
-  const move = (e: PointerEvent<HTMLElement>) => {
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    const dx = e.clientX - drag.startX;
-    if (!drag.started) {
-      if (e.pointerType === "touch") {
-        // Moving before the hold is up isn't a drag.
-        if (Math.abs(dx) > 8) {
-          clearTimeout(hold.current);
-          setDrag(undefined);
-        }
-        return;
-      }
-      if (Math.abs(dx) < SLOP_PX) return;
-    }
-    setDrag({ ...drag, started: true, days: Math.round(dx / dayWidth) });
-  };
-  const up = (e: PointerEvent<HTMLElement>) => {
-    clearTimeout(hold.current);
-    if (!drag || e.pointerId !== drag.pointerId) return;
-    setDrag(undefined);
-    if (drag.started) save(drag.grip, drag.days);
-    else onOpen();
-  };
-  const cancel = () => {
-    clearTimeout(hold.current);
-    setDrag(undefined);
-  };
   const keys = (e: KeyboardEvent<HTMLElement>) => {
     const days = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
     if (days === 0 || e.altKey || e.metaKey || e.ctrlKey) return;
     e.preventDefault();
     save(e.shiftKey && !item.isMilestone ? "end" : "move", days);
   };
-  const handlers = { onPointerMove: move, onPointerUp: up, onPointerCancel: cancel, onKeyDown: keys };
-  const dragging = drag?.started === true;
+  const handlers = { ...pointer, onKeyDown: keys };
+  const down = begin;
   const dates = dragging ? spanText(preview) : undefined;
 
   if (bar.milestone) {
