@@ -1,0 +1,41 @@
+import { useEffect, useState } from "react";
+import { App } from "@/App";
+import { SignIn } from "@/components/SignIn";
+import { checkSession, savedSession } from "@/lib/account";
+import { openSpace } from "@/lib/store";
+import { stopSync } from "@/lib/sync";
+
+type State = { kind: "starting" } | { kind: "signed-out"; email?: string; notice?: string } | { kind: "signed-in" };
+
+// What the app opens to: your data if this device is signed in, with or
+// without a connection, otherwise the sign-in screen. Once online, it
+// checks the session is still live; if it has ended, you sign in again,
+// and the data on the device stays.
+export function Start() {
+  const [state, setState] = useState<State>({ kind: "starting" });
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const session = await savedSession();
+      if (!live) return;
+      if (!session) return setState({ kind: "signed-out" });
+      openSpace(session.space.id, session.user.id);
+      setState({ kind: "signed-in" });
+      if ((await checkSession(session)) === "ended" && live) {
+        stopSync();
+        setState({ kind: "signed-out", email: session.user.email, notice: "Your session has ended. Sign in again to keep syncing." });
+      }
+    })().catch((e: unknown) => {
+      console.error("starting:", e);
+      if (live) setState({ kind: "signed-out" });
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  if (state.kind === "starting") return null;
+  if (state.kind === "signed-out") return <SignIn email={state.email} notice={state.notice} />;
+  return <App />;
+}

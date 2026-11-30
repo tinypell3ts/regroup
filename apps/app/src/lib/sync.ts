@@ -1,12 +1,7 @@
 import { SyncClient, type SyncStatus } from "@regroup/core";
-import { keychain, syncToken } from "./session-token";
-import { DEV_SPACE_ID, openStore, storeChanged } from "./store";
-
-// On Android, `adb reverse tcp:8787 tcp:8787` makes the phone's own
-// 127.0.0.1:8787 reach this computer. Android 17 blocks apps from other
-// machines on the local network without a permission, but not from
-// loopback.
-const base = import.meta.env.VITE_SYNC_URL ?? "ws://127.0.0.1:8787";
+import { SYNC_BASE } from "./server";
+import { keychain } from "./session-token";
+import { currentSpaceId, openStore, storeChanged } from "./store";
 
 const statusListeners = new Set<(status: SyncStatus) => void>();
 
@@ -22,10 +17,10 @@ let starting: Promise<SyncClient> | undefined;
 // mounts effects twice). It reconnects at once when the app comes back
 // to the foreground or the network returns.
 export function startSync(): Promise<SyncClient> {
-  starting ??= Promise.all([openStore(), syncToken(keychain, import.meta.env.VITE_DEV_TOKEN)]).then(([store, token]) => {
-    if (!token) throw new Error("No session token: set VITE_DEV_TOKEN in apps/app/.env (copied from .env.example)");
+  starting ??= Promise.all([openStore(), keychain.get()]).then(([store, token]) => {
+    if (!token) throw new Error("not signed in");
     const client = new SyncClient(store, {
-      url: `${base}/spaces/${DEV_SPACE_ID}/sync`,
+      url: `${SYNC_BASE}/spaces/${currentSpaceId()}/sync`,
       token,
       onStatus: (status) => {
         statusListeners.forEach((listener) => listener(status));
@@ -45,4 +40,9 @@ export function startSync(): Promise<SyncClient> {
     return client;
   });
   return starting;
+}
+
+/** Stops syncing: the session has ended. */
+export function stopSync(): void {
+  void starting?.then((client) => client.stop()).catch(() => undefined);
 }

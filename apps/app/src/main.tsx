@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
+import { Start } from "./components/Start";
 import "./index.css";
 import { markPlatform } from "./lib/platform";
 import { restoreZoom } from "./lib/zoom";
@@ -13,6 +13,6 @@ if (!root) throw new Error("index.html has no #root element");
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <Start />
   </StrictMode>,
 );

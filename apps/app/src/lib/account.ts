@@ -1,0 +1,68 @@
+import { AccountClient, DeviceStore, type Space, type User } from "@regroup/core";
+import { HTTP_BASE } from "./server";
+import { keychain } from "./session-token";
+import { deleteAllDatabases, tauriSql } from "./sql";
+
+// Who is signed in on this device. Signing in happens once, online; after
+// that the app opens from what the device keeps (the account and its
+// spaces in the device database, the token in the keychain), with no
+// connection needed.
+
+export const accounts = new AccountClient(HTTP_BASE);
+
+// The device has a password check of its own, since the server never sees the password.
+export const MIN_PASSWORD_LENGTH = 8;
+
+let device: Promise<DeviceStore> | undefined;
+
+function openDevice(): Promise<DeviceStore> {
+  device ??= DeviceStore.open(tauriSql("device"));
+  return device;
+}
+
+export type Session = { user: User; token: string; space: Space; spaces: Space[] };
+
+/** The session saved on this device, read without the network: undefined if nobody is signed in. */
+export async function savedSession(): Promise<Session | undefined> {
+  const store = await openDevice();
+  const [user, token, space, spaces] = await Promise.all([store.account(), keychain.get(), store.currentSpace(), store.spaces()]);
+  if (!user || !token || !space) return undefined;
+  return { user, token, space, spaces };
+}
+
+/**
+ * Signs up or in, keeps the token in the keychain and the account and its
+ * spaces on the device, then starts the app again from them. Someone else
+ * signing in on this device starts with none of the last account's data.
+ */
+export async function signIn(how: "sign-in" | "sign-up", email: string, password: string, spaceName?: string): Promise<void> {
+  const signed = how === "sign-up" ? await accounts.signUp(email, password, spaceName) : await accounts.signIn(email, password);
+  await keychain.save(signed.token);
+  const spaces = await accounts.spaces(signed.token);
+  const before = await (await openDevice()).account();
+  if (before && before.id !== signed.user.id) {
+    await deleteAllDatabases();
+    device = undefined;
+  }
+  await (await openDevice()).signedIn(signed.user, spaces);
+  location.reload();
+}
+
+/**
+ * Online, checks the saved session is still live (which renews it) and
+ * brings the list of spaces up to date. "ended" means sign in again; the
+ * device's data stays. "unknown" means the server couldn't be reached.
+ */
+export async function checkSession(session: Session): Promise<"live" | "ended" | "unknown"> {
+  try {
+    if ((await accounts.session(session.token)) === undefined) {
+      await keychain.forget();
+      return "ended";
+    }
+    await (await openDevice()).setSpaces(await accounts.spaces(session.token));
+    return "live";
+  } catch {
+    return "unknown";
+  }
+}
+

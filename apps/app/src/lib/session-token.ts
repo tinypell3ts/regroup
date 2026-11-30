@@ -16,14 +16,3 @@ export const keychain: Keychain = {
   forget: () => invoke("session_token_delete"),
 };
 
-/**
- * The token sync connects with, read from the keychain. Until signing in
- * exists, a development build puts its development token there first, so
- * sync already reads the token from where a real session will be kept.
- */
-export async function syncToken(from: Keychain, devToken: string | undefined): Promise<string | undefined> {
-  const saved = await from.get();
-  if (!devToken || saved === devToken) return saved ?? undefined;
-  await from.save(devToken);
-  return devToken;
-}

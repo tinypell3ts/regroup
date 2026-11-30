@@ -1,17 +1,26 @@
 import { LocalStore } from "@regroup/core";
 import { tauriSql } from "./sql";
 
-// Until accounts and spaces exist, every device uses the one development
-// space (it must match DEV_SPACE_ID in apps/worker/wrangler.jsonc) and one user.
-export const DEV_SPACE_ID = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
-const DEV_USER_ID = "dev";
-
+// The space the app shows, and who's editing it: set once the app knows
+// who's signed in, before anything opens the store.
+let current: { spaceId: string; userId: string } | undefined;
 let opening: Promise<LocalStore> | undefined;
 
-// Opened once for the whole app: opening runs migrations, which mustn't
-// run twice at the same time (React's StrictMode mounts effects twice).
+export function openSpace(spaceId: string, userId: string): void {
+  current = { spaceId, userId };
+}
+
+/** The space the store is for, once one is set. */
+export function currentSpaceId(): string | undefined {
+  return current?.spaceId;
+}
+
+// Opened once for the whole app, from the space's own database: opening
+// runs migrations, which mustn't run twice at the same time (React's
+// StrictMode mounts effects twice).
 export function openStore(): Promise<LocalStore> {
-  opening ??= LocalStore.open(tauriSql(DEV_SPACE_ID), { spaceId: DEV_SPACE_ID, userId: DEV_USER_ID });
+  if (!current) return Promise.reject(new Error("no space is open yet"));
+  opening ??= LocalStore.open(tauriSql(current.spaceId), current);
   return opening;
 }
 

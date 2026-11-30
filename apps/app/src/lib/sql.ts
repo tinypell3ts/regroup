@@ -11,3 +11,8 @@ export function tauriSql(name: string): Sql {
   };
 }
 
+
+/** Deletes every database on the device, closing them first. */
+export function deleteAllDatabases(): Promise<void> {
+  return invoke("db_delete_all");
+}
