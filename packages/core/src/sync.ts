@@ -5,7 +5,7 @@ import type { LocalStore } from "./store";
 
 // Keeps a device's local store in step with its space's Durable Object
 // over one WebSocket: sends the outbox, applies what comes back, keeps
-// attached Yjs documents in step, and reconnects by itself. The UI never
+// every note's and task's Yjs document in step, and reconnects by itself. The UI never
 // waits on it.
 
 export type SyncStatus =
@@ -206,10 +206,12 @@ export class SyncClient {
       case "caught_up":
         this.caughtUp = true;
         await this.push();
+        // Only now does the device know of every note and task.
+        await this.syncSavedDocs();
         return;
       case "doc_sync": {
         const doc = this.docs.get(message.docId);
-        if (!doc) return;
+        if (!doc) return this.syncSavedDoc(message.docId, fromBase64(message.update), fromBase64(message.stateVector));
         Y.applyUpdate(doc, fromBase64(message.update), FROM_SERVER);
         // Send back whatever the server is missing, such as edits made offline.
         const missing = Y.encodeStateAsUpdate(doc, fromBase64(message.stateVector));
@@ -219,6 +221,7 @@ export class SyncClient {
       case "doc_update": {
         const doc = this.docs.get(message.docId);
         if (doc) Y.applyUpdate(doc, fromBase64(message.update), FROM_SERVER);
+        else await this.store.mergeDoc(message.docId, fromBase64(message.update));
         return;
       }
       case "error":
@@ -242,6 +245,28 @@ export class SyncClient {
 
   private syncDoc(docId: string, doc: Y.Doc): void {
     this.send({ type: "doc_sync", docId, stateVector: toBase64(Y.encodeStateVector(doc)) });
+  }
+
+  // Every note's and task's words are kept in step, not only the ones
+  // open, so words written offline in a note since closed still go, and
+  // everyone else's are here to read offline. Those not open are swapped
+  // straight from the store.
+  private async syncSavedDocs(): Promise<void> {
+    for (const docId of await this.store.documentIds()) {
+      if (this.docs.has(docId)) continue;
+      const saved = await this.store.loadDoc(docId);
+      const stateVector = saved ? Y.encodeStateVectorFromUpdate(saved) : EMPTY_STATE_VECTOR;
+      this.send({ type: "doc_sync", docId, stateVector: toBase64(stateVector) });
+    }
+  }
+
+  // Stores what the server sent for a document that isn't open, and sends
+  // back whatever the server is missing.
+  private async syncSavedDoc(docId: string, update: Uint8Array, serverHas: Uint8Array): Promise<void> {
+    const saved = isEmptyUpdate(update) ? await this.store.loadDoc(docId) : await this.store.mergeDoc(docId, update);
+    if (!saved) return;
+    const missing = Y.diffUpdate(saved, serverHas);
+    if (!isEmptyUpdate(missing)) this.send({ type: "doc_update", docId, update: toBase64(missing) });
   }
 
   private send(message: ClientMessage | "ping"): void {
@@ -304,6 +329,9 @@ export class SyncClient {
 }
 
 // An update with no insertions and no deletions encodes as two zero bytes.
+// What a device with none of a document has of it.
+const EMPTY_STATE_VECTOR = new Uint8Array([0]);
+
 function isEmptyUpdate(update: Uint8Array): boolean {
   return update.length === 2 && update[0] === 0 && update[1] === 0;
 }

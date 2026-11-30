@@ -1,3 +1,4 @@
+import * as Y from "yjs";
 import { z } from "zod";
 import { fromBase64, toBase64 } from "./bytes";
 import { Change, SCHEMA_VERSION, type FieldValue } from "./change";
@@ -332,6 +333,9 @@ async function readMeta(sql: Sql, key: string): Promise<string | undefined> {
 }
 
 export class LocalStore {
+  // Documents are saved one at a time, in the order asked.
+  private docWrites: Promise<void> = Promise.resolve();
+
   private constructor(
     private readonly sql: Sql,
     private readonly spaceId: string,
@@ -432,14 +436,35 @@ export class LocalStore {
     return typeof state === "string" ? fromBase64(state) : undefined;
   }
 
-  /** Saves a document's whole Yjs state, replacing what was saved. */
-  async saveDoc(docId: string, state: Uint8Array): Promise<void> {
-    await this.sql.batch([
-      {
-        sql: "INSERT INTO doc_state (doc_id, state) VALUES (?, ?) ON CONFLICT (doc_id) DO UPDATE SET state = excluded.state",
-        params: [docId, toBase64(state)],
-      },
-    ]);
+  /**
+   * Merges a Yjs update (an edit, or a whole state) into a document's saved
+   * state, and returns the result. Merging never loses words, and writes
+   * go one at a time, so the editor saving and sync storing what came from
+   * the server can't overwrite each other.
+   */
+  mergeDoc(docId: string, update: Uint8Array): Promise<Uint8Array> {
+    const write = this.docWrites.then(async () => {
+      const saved = await this.loadDoc(docId);
+      const merged = saved ? Y.mergeUpdates([saved, update]) : update;
+      await this.sql.batch([
+        {
+          sql: "INSERT INTO doc_state (doc_id, state) VALUES (?, ?) ON CONFLICT (doc_id) DO UPDATE SET state = excluded.state",
+          params: [docId, toBase64(merged)],
+        },
+      ]);
+      return merged;
+    });
+    this.docWrites = write.then(
+      () => undefined,
+      () => undefined,
+    );
+    return write;
+  }
+
+  /** Every note and task that isn't deleted: the documents a device keeps in step. */
+  async documentIds(): Promise<string[]> {
+    const rows = await this.sql.select("SELECT id FROM note WHERE deleted_at IS NULL UNION ALL SELECT id FROM item WHERE deleted_at IS NULL ORDER BY id");
+    return rows.map((row) => String(row["id"]));
   }
 
   /**

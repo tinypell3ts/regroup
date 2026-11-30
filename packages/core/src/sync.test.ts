@@ -405,3 +405,72 @@ describe("documents", () => {
     expect(docMessages(socket())).toEqual([]);
   });
 });
+
+describe("documents that aren't open", () => {
+  const textOf = (state: Uint8Array | undefined) => {
+    const doc = new Y.Doc();
+    if (state) Y.applyUpdate(doc, state);
+    return doc.getText("body").toString();
+  };
+  const stateWith = (text: string) => {
+    const doc = new Y.Doc();
+    doc.getText("body").insert(0, text);
+    return Y.encodeStateAsUpdate(doc);
+  };
+  const docSyncs = (socket: FakeSocket) => socket.sent.flatMap((m) => (m !== "ping" && m.type === "doc_sync" ? [m] : []));
+  const docUpdates = (socket: FakeSocket) => socket.sent.flatMap((m) => (m !== "ping" && m.type === "doc_update" ? [m] : []));
+
+  test("on connecting, says what it has saved of every note and task, once each", async () => {
+    const { client, store, socket } = await setup();
+    const note = await store.create("note", { title: "Cake ideas" });
+    const task = await store.create("item", { title: "Book the venue", status: "todo" });
+    const lemon = stateWith("Lemon");
+    await store.mergeDoc(note, lemon);
+    client.attachDoc(task, new Y.Doc());
+    client.start();
+    socket().open();
+    socket().reply({ type: "caught_up", upTo: 0 });
+    await client.settled();
+    expect(docSyncs(socket()).map((m) => m.docId).sort()).toEqual([note, task].sort());
+    expect(docSyncs(socket()).find((m) => m.docId === note)?.stateVector).toBe(toBase64(Y.encodeStateVectorFromUpdate(lemon)));
+  });
+
+  test("saves what the server sends, and sends back words written offline", async () => {
+    const { client, store, socket } = await setup();
+    const note = await store.create("note", { title: "Cake ideas" });
+    await store.mergeDoc(note, stateWith("Mine. "));
+    const theirs = stateWith("Theirs.");
+    client.start();
+    socket().open();
+    await client.settled();
+    socket().reply({ type: "doc_sync", docId: note, update: toBase64(theirs), stateVector: toBase64(Y.encodeStateVectorFromUpdate(theirs)) });
+    await client.settled();
+    const saved = textOf(await store.loadDoc(note));
+    expect(saved).toContain("Mine. ");
+    expect(saved).toContain("Theirs.");
+    const [sent] = docUpdates(socket());
+    expect(textOf(sent && fromBase64(sent.update))).toBe("Mine. ");
+  });
+
+  test("sends nothing back when the server has everything, and saves nothing new", async () => {
+    const { client, store, socket } = await setup();
+    const note = await store.create("note", { title: "Cake ideas" });
+    client.start();
+    socket().open();
+    await client.settled();
+    socket().reply({ type: "doc_sync", docId: note, update: toBase64(new Uint8Array([0, 0])), stateVector: toBase64(new Uint8Array([0])) });
+    await client.settled();
+    expect(docUpdates(socket())).toEqual([]);
+    expect(await store.loadDoc(note)).toBeUndefined();
+  });
+
+  test("saves edits other devices make while connected", async () => {
+    const { client, store, socket } = await setup();
+    const note = await store.create("note", { title: "Cake ideas" });
+    client.start();
+    socket().open();
+    socket().reply({ type: "doc_update", docId: note, update: toBase64(stateWith("Typed there")) });
+    await client.settled();
+    expect(textOf(await store.loadDoc(note))).toBe("Typed there");
+  });
+});

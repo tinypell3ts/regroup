@@ -176,6 +176,24 @@ b.sync.start();
 await until("both documents match again", () => same() && text(docA).includes("on B offline") && text(docB).includes("on A offline"));
 check("editing on both while offline merges on reconnecting, nothing lost", ["Alpha. ", "Beta. ", "Written on A offline. ", "Written on B offline. "].every((t) => text(docA).includes(t)));
 
+// Words written offline in a note that isn't open on either device.
+const savedText = async (d: Device, docId: string) => {
+  const doc = new Y.Doc();
+  const saved = await d.store.loadDoc(docId);
+  if (saved) Y.applyUpdate(doc, saved);
+  return text(doc);
+};
+const note = await a.store.create("note", { title: `Venues ${Date.now()}` });
+a.sync.changed();
+await until("B has A's note", async () => (await b.store.note(note)) !== undefined);
+a.sync.stop();
+const written = new Y.Doc();
+written.getText("body").insert(0, "The barn, the lake.");
+await a.store.mergeDoc(note, Y.encodeStateAsUpdate(written));
+a.sync.start();
+await until("B has the note's words", async () => (await savedText(b, note)) === "The barn, the lake.");
+check("words written offline in a note since closed reach the other device, without it open there", true);
+
 // A device installed fresh gets everything.
 const c = await device("device_c");
 const docC = new Y.Doc();
@@ -185,6 +203,8 @@ await synced(c);
 check("a fresh device gets every change", JSON.stringify(await itemOn(c, id)) === JSON.stringify(await itemOn(a, id)));
 await until("the fresh device has the document", () => text(docC) === text(docA));
 check("a fresh device gets the document", true);
+await until("the fresh device has the note's words", async () => (await savedText(c, note)) === "The barn, the lake.");
+check("and every note's words, without opening them", true);
 
 for (const d of [a, b, c]) d.sync.stop();
 console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);

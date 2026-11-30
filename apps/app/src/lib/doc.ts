@@ -18,15 +18,8 @@ export function openDoc(): Promise<Y.Doc> {
     const saved = await store.loadDoc(DEV_DOC_ID);
     if (saved) Y.applyUpdate(doc, saved);
 
-    // Several edits in one moment are saved once.
-    let saving = false;
-    doc.on("update", () => {
-      if (saving) return;
-      saving = true;
-      queueMicrotask(() => {
-        saving = false;
-        store.saveDoc(DEV_DOC_ID, Y.encodeStateAsUpdate(doc)).catch((e: unknown) => console.error("saving the document:", e));
-      });
+    doc.on("update", (update: Uint8Array) => {
+      store.mergeDoc(DEV_DOC_ID, update).catch((e: unknown) => console.error("saving the document:", e));
     });
 
     // Without sync (no token, say) the document still works on this device.

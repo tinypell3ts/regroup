@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import * as Y from "yjs";
 import { describe, expect, test } from "bun:test";
 import { MAX_FIELD_TEXT, type Change } from "./change";
 import { inLoops, isBlocked } from "./schedule";
@@ -202,13 +203,43 @@ describe("changes from the server", () => {
 });
 
 describe("documents", () => {
-  test("a document's state is saved and replaced", async () => {
+  const textOf = (state: Uint8Array | undefined) => {
+    const doc = new Y.Doc();
+    if (state) Y.applyUpdate(doc, state);
+    return doc.getText("body").toString();
+  };
+
+  test("edits are merged into what's saved, however many are saved at once", async () => {
     const { store } = await device();
     expect(await store.loadDoc("notes")).toBeUndefined();
-    await store.saveDoc("notes", new Uint8Array([1, 2, 3]));
-    await store.saveDoc("notes", new Uint8Array([4, 5]));
-    expect(await store.loadDoc("notes")).toEqual(new Uint8Array([4, 5]));
+    const doc = new Y.Doc();
+    const edits: Uint8Array[] = [];
+    doc.on("update", (update: Uint8Array) => edits.push(update));
+    for (const word of ["Book ", "the ", "barn"]) doc.getText("body").insert(doc.getText("body").length, word);
+    await Promise.all(edits.map((edit) => store.mergeDoc("notes", edit)));
+    expect(textOf(await store.loadDoc("notes"))).toBe("Book the barn");
     expect(await store.loadDoc("other")).toBeUndefined();
+  });
+
+  test("merging in someone else's words keeps both", async () => {
+    const { store } = await device();
+    const mine = new Y.Doc();
+    mine.getText("body").insert(0, "Mine. ");
+    const theirs = new Y.Doc();
+    theirs.getText("body").insert(0, "Theirs.");
+    await store.mergeDoc("notes", Y.encodeStateAsUpdate(mine));
+    const merged = textOf(await store.mergeDoc("notes", Y.encodeStateAsUpdate(theirs)));
+    expect(merged).toContain("Mine. ");
+    expect(merged).toContain("Theirs.");
+  });
+
+  test("every note and task that isn't deleted has a document to keep in step", async () => {
+    const { store } = await device();
+    const note = await store.create("note", { title: "Cake ideas" });
+    const task = await store.create("item", { title: "Book the venue", status: "todo" });
+    const gone = await store.create("note", { title: "Old" });
+    await store.remove("note", gone);
+    expect(await store.documentIds()).toEqual([note, task].sort());
   });
 });
 
