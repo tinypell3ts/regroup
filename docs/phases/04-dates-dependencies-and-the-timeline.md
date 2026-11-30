@@ -39,7 +39,7 @@ It comes now because the app is shared and live (phase 03), and dates and depend
 - [x] An item due in the past that isn't done or cancelled shows its date in red in its row.
 - [x] An item can be made to depend on another; it shows as blocked until that one is done or cancelled. A dependency that would make a loop is refused, and one made by two devices offline is flagged on both.
 - [ ] The project timeline shows the project's items as bars and milestones, with arrows for their dependencies; dragging a bar or its ends changes its dates, saved once on dropping, and syncs.
-- [ ] An item without dates can be dragged from Unscheduled onto the timeline.
+- [x] An item without dates can be dragged from Unscheduled onto the timeline.
 - [ ] An item that starts before something it depends on is due is shown in red, and Shift dependants moves it and everything after it so nothing conflicts, as one set of changes that syncs.
 - [ ] The space timeline shows the space's projects as bars, with their dependencies and conflicts the same way.
 - [ ] On a phone, the timeline scrolls and zooms, and a bar can be moved by pressing and holding.

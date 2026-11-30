@@ -1,8 +1,11 @@
-import { ZOOMS, dayX, localToday, mondays, months, startOf, taskOf, visibleRange, type Item, type Zoom } from "@regroup/core";
+import { ZOOMS, dayAt, dayX, localToday, mondays, months, startOf, taskOf, visibleRange, type Item, type Zoom } from "@regroup/core";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ItemStatusIcon } from "@/components/ItemStatus";
 import { TimelineBar } from "@/components/TimelineBar";
 import { Button } from "@/components/ui/button";
+import { change } from "@/lib/change";
+import { formatShortDay } from "@/lib/day";
+import { usePressDrag } from "@/lib/use-press-drag";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +34,21 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
     today,
   );
   const width = dayX(to, from, dayWidth) + dayWidth;
+
+  // Dragging an unscheduled item onto the timeline gives it that day.
+  const dayUnder = (x: number, y: number): string | undefined => {
+    const area = scroller.current?.getBoundingClientRect();
+    if (!area || !scroller.current || x < area.left || x > area.right || y < area.top || y > area.bottom) return undefined;
+    return dayAt(x - area.left + scroller.current.scrollLeft, from, dayWidth);
+  };
+  const scheduling = usePressDrag<string>({
+    onTap: onOpen,
+    onDrop: (drag) => {
+      const day = dayUnder(drag.x, drag.y);
+      if (day) void change((store) => store.edit("item", drag.data, { start_date: day, due_date: day }));
+    },
+  });
+  const dropDay = scheduling.drag?.started ? dayUnder(scheduling.drag.x, scheduling.drag.y) : undefined;
 
   // Opens on today, a week or so in from the left.
   const scrollToToday = () => scroller.current?.scrollTo({ left: Math.max(0, dayX(today, from, dayWidth) - 7 * dayWidth) });
@@ -121,18 +139,37 @@ export function ProjectTimeline({ projectId, openId, onOpen }: Props) {
       {unscheduled.length > 0 && (
         <section aria-label="Unscheduled" className="flex flex-col gap-1 px-4">
           <h3 className="font-medium text-muted-foreground">Unscheduled</h3>
+          <p className="text-muted-foreground">Drag one onto the timeline to give it a day.</p>
           {unscheduled.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => onOpen(item.id)}
-              className={cn("flex items-center gap-2 rounded px-2 text-left hover:bg-muted/40", ROW, item.id === openId && "bg-muted/60")}
+              onPointerDown={scheduling.begin(item.id)}
+              {...scheduling.handlers}
+              className={cn(
+                "flex touch-none items-center gap-2 rounded px-2 text-left select-none hover:bg-muted/40",
+                ROW,
+                item.id === openId && "bg-muted/60",
+                scheduling.drag?.started && scheduling.drag.data === item.id && "opacity-40",
+              )}
             >
               <ItemStatusIcon status={item.status} />
               <span className="truncate">{item.title || "Untitled"}</span>
             </button>
           ))}
         </section>
+      )}
+
+      {/* What's being dragged, following the pointer, with the day it would get. */}
+      {scheduling.drag?.started && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed z-50 flex -translate-x-1/2 -translate-y-full items-center gap-2 rounded-md border bg-popover px-2 py-1 text-xs shadow-md"
+          style={{ left: scheduling.drag.x, top: scheduling.drag.y - 8 }}
+        >
+          {items.find((i) => i.id === scheduling.drag?.data)?.title || "Untitled"}
+          <span className="text-muted-foreground">{dropDay ? formatShortDay(dropDay, today) : "Drop on the timeline"}</span>
+        </div>
       )}
     </div>
   );
