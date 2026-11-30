@@ -1,6 +1,6 @@
 # Phase 03. Accounts, spaces and deploying
 
-- **Status:** Proposed
+- **Status:** Agreed
 - **Started:** —
 - **Finished:** —
 
@@ -27,6 +27,7 @@ It comes now because the app is worth using (phase 02), but only on one person's
 
 - Password reset (decided 2026-11-30): Resend's free plan only sends to its account owner's address without a verified domain. Until reset exists, a forgotten password is reset by hand from the Cloudflare dashboard.
 - Signing in with Google or a passkey, and changing email or password.
+- Signing in with a code sent by email instead of a password: it needs a way to send email to anyone, which on a free plan means a domain you own (Resend) or sending through a personal mail account. Considered and left for later on 2026-11-30.
 - Roles and permissions inside a space: every member can do everything, as designed.
 - Leaving a space, removing a member, and deleting an account.
 - Files, comments, dates and the timeline: later phases.
