@@ -17,14 +17,17 @@ pub struct Files {
     // Named copies, for opening in the device's own apps, which go by a
     // file's name to know what it is.
     open_dir: PathBuf,
+    // Copies of what other apps shared, made by the Android side, until
+    // they're saved into a note.
+    shared_dir: PathBuf,
 }
 
 /// Far more than any file a note may hold, which is 25 MB.
 const MAX_BYTES: usize = 26 * 1024 * 1024;
 
 impl Files {
-    pub fn new(dir: PathBuf, open_dir: PathBuf) -> Self {
-        Files { dir, open_dir }
+    pub fn new(dir: PathBuf, cache_dir: PathBuf) -> Self {
+        Files { dir, open_dir: cache_dir.join("open"), shared_dir: cache_dir.join("shared") }
     }
 
     fn path(&self, space: &str, hash: &str) -> Result<PathBuf, String> {
@@ -67,8 +70,26 @@ impl Files {
         Ok(copy)
     }
 
+    // A shared copy, only from inside the shared folder, whatever the path says.
+    fn read_shared(&self, path: &str) -> Result<Vec<u8>, String> {
+        let folder = self.shared_dir.canonicalize().map_err(|_| "nothing has been shared")?;
+        let file = PathBuf::from(path).canonicalize().map_err(|_| "no such shared file")?;
+        if !file.starts_with(&folder) || !file.is_file() {
+            return Err("not a shared file".into());
+        }
+        fs::read(file).map_err(|e| e.to_string())
+    }
+
+    fn clear_shared(&self) -> Result<(), String> {
+        match fs::remove_dir_all(&self.shared_dir) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
     fn delete_all(&self) -> Result<(), String> {
-        for dir in [&self.dir, &self.open_dir] {
+        for dir in [&self.dir, &self.open_dir, &self.shared_dir] {
             match fs::remove_dir_all(dir) {
                 Ok(()) => {}
                 Err(e) if e.kind() == ErrorKind::NotFound => {}
@@ -126,6 +147,18 @@ pub fn file_open_copy(files: State<Files>, space: String, hash: String, name: St
     copy.to_str().map(str::to_owned).ok_or_else(|| "not a path".into())
 }
 
+/// A photo or file another app shared, copied into the shared folder.
+#[tauri::command]
+pub fn shared_file_read(files: State<Files>, path: String) -> Result<Response, String> {
+    Ok(Response::new(files.read_shared(&path)?))
+}
+
+/// Clears what was shared, once it's saved into a note (or not wanted).
+#[tauri::command]
+pub fn shared_files_clear(files: State<Files>) -> Result<(), String> {
+    files.clear_shared()
+}
+
 #[tauri::command]
 pub fn files_delete_all(files: State<Files>) -> Result<(), String> {
     files.delete_all()
@@ -138,7 +171,7 @@ mod tests {
     fn temp() -> Files {
         let dir = std::env::temp_dir().join(format!("regroup-files-test-{}-{:?}", std::process::id(), std::thread::current().id()));
         let _ = fs::remove_dir_all(&dir);
-        Files::new(dir.join("files"), dir.join("open"))
+        Files::new(dir.join("files"), dir.join("cache"))
     }
 
     const SPACE: &str = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -200,6 +233,24 @@ mod tests {
         for wrong in [serde_json::json!({"a": 1}), serde_json::json!([256]), serde_json::json!("text")] {
             assert!(bytes_of(&InvokeBody::Json(wrong)).is_err());
         }
+    }
+
+    #[test]
+    fn shared_copies_are_read_only_from_their_folder_and_cleared() {
+        let files = temp();
+        let photo = files.shared_dir.join("0193f6c2").join("IMG_1.jpg");
+        fs::create_dir_all(photo.parent().unwrap()).unwrap();
+        fs::write(&photo, b"jpeg").unwrap();
+        assert_eq!(files.read_shared(photo.to_str().unwrap()), Ok(b"jpeg".to_vec()));
+        files.write(SPACE, &"a".repeat(64), b"kept").unwrap();
+        let outside = files.dir.join(SPACE).join("a".repeat(64));
+        let sneaky = files.shared_dir.join("..").join("..").join("files").join(SPACE).join("a".repeat(64));
+        for path in [outside.to_str().unwrap(), sneaky.to_str().unwrap(), "/etc/hosts"] {
+            assert!(files.read_shared(path).is_err(), "{path}");
+        }
+        files.clear_shared().unwrap();
+        assert!(files.read_shared(photo.to_str().unwrap()).is_err());
+        files.clear_shared().unwrap();
     }
 
     #[test]

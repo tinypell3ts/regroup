@@ -24,7 +24,7 @@ British English throughout: colour, bin, organise.
 | **Link** | a note's `link_url`, shown with its page's title and picture (`link_title`, `link_image`), or its address | Paste or drag a link in to make a note |
 | **Notes**, on a task; **Tasks**, on a note | `note_item` and `section_item` links | Link a note or section, Link a task, Unlink; a task linked to a note's section shows "through its section" |
 | **Make a task** | `makeTask`: a task from a note, linked to it | Make a task from this note |
-| **Save to notes** | the phone's share menu, making a note (`SaveToRegroup`) | Then the project, the section and the title |
+| **Save to notes** | the phone's share menu, making a note (`SaveToRegroup`) from a link, words, or photos and PDFs; "2 photos", "3 files" | Then the project, the section and the title |
 
 ## Statuses
 

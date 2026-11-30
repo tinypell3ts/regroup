@@ -9,8 +9,9 @@ import { Input } from "@/components/ui/input";
 import { useBackButton } from "@/lib/back";
 import { change } from "@/lib/change";
 import { openDoc } from "@/lib/doc";
+import { addFiles } from "@/lib/files";
 import { linkNote } from "@/lib/link-notes";
-import { onShared, takeShared } from "@/lib/share";
+import { clearShared, onShared, sharedFile, takeShared } from "@/lib/share";
 import { useStoreQuery } from "@/lib/use-store-query";
 
 type Props = {
@@ -19,17 +20,21 @@ type Props = {
   onSaved: (projectId: string | null) => void;
 };
 
-// Save to notes, in the share menu: a link or text shared from another
-// app, made into a note in the project (or the Inbox) and section you
-// pick, with a title you can change. Its page's title and picture follow,
-// as for a pasted link.
+// Save to notes, in the share menu: a link, text, or photos and files
+// shared from another app, made into a note in the project (or the Inbox)
+// and section you pick, with a title you can change. A link's page title
+// and picture follow, as for a pasted link; files are added as Add files
+// adds them.
 export function SaveToRegroup({ projects, onSaved }: Props) {
   const [shared, setShared] = useState<SharedNote>();
   const [title, setTitle] = useState("");
   const [projectId, setProjectId] = useState<string | null>(null);
   const [sectionId, setSectionId] = useState<string | null>(null);
   const sections = useStoreQuery(async (store) => (projectId ? store.noteSections(projectId) : []), [projectId]) ?? [];
-  const close = () => setShared(undefined);
+  const close = () => {
+    setShared(undefined);
+    clearShared();
+  };
   useBackButton(shared !== undefined, close);
 
   // On starting, and whenever something's shared while open.
@@ -50,7 +55,7 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
     e.preventDefault();
     const note = shared;
     if (!note) return;
-    close();
+    setShared(undefined);
     const typed = title.trim();
     void (async () => {
       const id = await change(async (store) => {
@@ -60,8 +65,12 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
       });
       if (note.words) Y.applyUpdate(await openDoc(id), wordsFrom(note.words));
       if (note.url) void linkNote(id, note.url);
+      const files = await Promise.all(note.files.filter((f) => !f.tooBig).map(sharedFile));
+      if (files.length > 0) await addFiles(id, files);
       onSaved(projectId);
-    })().catch((failure: unknown) => console.error("saving a share:", failure));
+    })()
+      .catch((failure: unknown) => console.error("saving a share:", failure))
+      .finally(clearShared);
   };
 
   return (
@@ -70,7 +79,14 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
         {/* min-w-0: a long link is cut short rather than widening the screen. */}
         <form onSubmit={save} className="flex min-w-0 flex-col gap-4">
           <DialogTitle>Save to notes</DialogTitle>
-          <DialogDescription className="truncate">{shared?.url ?? "A note from what you shared"}</DialogDescription>
+          <DialogDescription className="truncate">{shared ? describe(shared) : ""}</DialogDescription>
+          {shared?.files
+            .filter((f) => f.tooBig)
+            .map((f) => (
+              <p key={f.name} role="alert" className="text-destructive">
+                {f.name} is too big: files can be up to 25 MB
+              </p>
+            ))}
           <dl className="grid grid-cols-[5rem_1fr] items-center gap-x-3 gap-y-2">
             <dt className="text-muted-foreground">Project</dt>
             <dd>
@@ -105,4 +121,13 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
       </DialogContent>
     </Dialog>
   );
+}
+
+// What's being saved: the link, how many photos or files, or the words.
+function describe(shared: SharedNote): string {
+  if (shared.url) return shared.url;
+  const files = shared.files.length;
+  if (files === 0) return "A note from what you shared";
+  const photos = shared.files.every((f) => f.mime.startsWith("image/"));
+  return files === 1 ? (shared.files[0]?.name ?? "A file") : `${files} ${photos ? "photos" : "files"}`;
 }

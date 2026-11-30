@@ -8,7 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 
 class MainActivity : TauriActivity() {
-  private val shared = SharedInbox()
+  private val shared by lazy { SharedInbox(applicationContext) }
   private var webView: WebView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,10 +24,10 @@ class MainActivity : TauriActivity() {
     if (savedInstanceState == null) take(intent)
   }
 
-  // Shared to while already open: the page is told to look.
+  // Shared to while already open.
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
-    if (take(intent)) webView?.evaluateJavascript("window.dispatchEvent(new Event('regroup-shared'))", null)
+    take(intent)
   }
 
   // Before the page loads, so it can ask for what was shared as it starts.
@@ -37,10 +37,14 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(FileOpener(this), "RegroupFiles")
   }
 
-  private fun take(intent: Intent?): Boolean {
-    val received = shared.receive(intent)
+  // Files are copied off the main thread, then the page is told to look;
+  // a page still loading takes it as it starts instead.
+  private fun take(intent: Intent?) {
+    if (intent == null || !shared.isShare(intent)) return
     // Taken once: the intent isn't handed over again.
-    if (received) setIntent(Intent(this, MainActivity::class.java))
-    return received
+    setIntent(Intent(this, MainActivity::class.java))
+    Thread {
+      if (shared.receive(intent)) runOnUiThread { webView?.evaluateJavascript("window.dispatchEvent(new Event('regroup-shared'))", null) }
+    }.start()
   }
 }
