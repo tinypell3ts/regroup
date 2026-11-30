@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ArrowRightLeft, ChartGantt, Inbox, LayoutList, ListTodo, Moon, NotebookPen, StickyNote, Sun, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRightLeft, ChartGantt, Inbox, LayoutList, ListTodo, Moon, NotebookPen, Palette, StickyNote, Sun, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { ItemStatusIcon } from "@/components/ItemStatus";
@@ -11,7 +11,7 @@ import { useBackButton } from "@/lib/back";
 import { onCommand, runCommand, type Command as AppCommand } from "@/lib/commands";
 import { noteName } from "@/lib/note-names";
 import { isMacOS } from "@/lib/platform";
-import { BLACK, WHITE, showTheme } from "@/lib/theme";
+import { BLACK, PRESETS, WHITE, showTheme } from "@/lib/theme";
 import { useStoreQuery } from "@/lib/use-store-query";
 import type { Opened, View } from "@/lib/view";
 import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
@@ -146,6 +146,15 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
                 <Sun />
                 Theme: White
               </CommandItem>
+              {PRESETS.flatMap((preset) =>
+                [false, true].map((dark) => (
+                  <CommandItem key={`${preset.name}${dark}`} onSelect={() => choose(() => showTheme({ kind: "gradient", from: preset.from, to: preset.to, dark }))}>
+                    <Palette />
+                    Theme: {preset.name}
+                    {dark ? ", dark" : ""}
+                  </CommandItem>
+                )),
+              )}
               <CommandItem onSelect={() => choose(zoomIn)}>
                 <ZoomIn />
                 Zoom in

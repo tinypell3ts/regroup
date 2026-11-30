@@ -68,7 +68,7 @@ British English throughout: colour, bin, organise.
 | **Up to date**, **Saving…**, **Connecting…**, **Offline: saved on this device** | sync status synced, syncing, connecting, offline |
 | **Saved online** / **not saved online yet** | acknowledged by the server / waiting in the outbox |
 | **Search** | the command menu: finds projects, tasks and notes by title |
-| **Theme**: **Black**, **White** | a device's theme (`lib/theme.ts`): the dark tokens, or the light ones | Theme: Black, Theme: White |
+| **Theme**: **Black**, **White**, **Peach**, **Rose**, **Lavender**, **Sky**, **Mint**, **Lemon** | a device's theme (`lib/theme.ts`): the dark tokens, the light ones, or a gradient of two hues | Theme: Black, Theme: Peach, Theme: Peach, dark |
 | "Can't connect right now. Check your internet and try again." | the server couldn't be reached |
 | "That file is too big: files can be up to 25 MB", "barn.mov is too big: files can be up to 25 MB" | a file over `MAX_FILE_BYTES` |
 | "This space is full: it holds up to 2 GB of files" | a space past `MAX_SPACE_BYTES` |

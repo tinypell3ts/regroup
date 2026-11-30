@@ -139,6 +139,23 @@
   }
 }
 
+/* A gradient theme washes the window: the page carries the gradient, and
+   the sidebar and main area let it show through, while cards, menus,
+   dialogs and panels keep their solid surfaces on top. */
+html.gradient body {
+  background: var(--app-gradient);
+  background-attachment: fixed;
+}
+html.gradient [data-slot="sidebar-wrapper"],
+html.gradient [data-slot="sidebar-inner"],
+html.gradient [data-slot="sidebar-inset"] {
+  background: transparent;
+}
+/* On a phone the sidebar slides over the page, so it carries the gradient itself. */
+html.gradient [data-slot="sidebar"][data-mobile="true"] {
+  background: var(--app-gradient);
+}
+
 /* On a touch screen every control is at least 3rem (45px) across,
    whatever it looks like (data-tap marks them). */
 @media (pointer: coarse) {

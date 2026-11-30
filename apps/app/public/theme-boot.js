@@ -6,6 +6,7 @@
     if (!boot) return;
     var root = document.documentElement;
     root.classList.toggle("dark", boot.dark === true);
+    root.classList.toggle("gradient", boot.gradient === true);
     var vars = boot.vars || {};
     for (var name in vars) {
       if (/^--[a-z0-9-]+$/.test(name) && typeof vars[name] === "string") root.style.setProperty(name, vars[name]);

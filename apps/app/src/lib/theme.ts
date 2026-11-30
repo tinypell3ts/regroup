@@ -1,16 +1,34 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
+import { THEME_VARS, paletteOf, varsOf } from "./theme-colours";
 
-// This device's look: Black (dark) or White (light). It's kept in local
+// This device's look: Black (dark), White (light), or a gradient of two
+// hues, light or dark, washing the window. It's kept in local
 // storage, twice: the choice itself, and what to set on the page for it,
 // which public/theme-boot.js puts back before the page is first drawn, so
 // another theme never flashes first.
 
-export const Theme = z.discriminatedUnion("kind", [z.object({ kind: z.literal("black") }), z.object({ kind: z.literal("white") })]);
+const hue = z.number().min(0).max(360);
+
+export const Theme = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("black") }),
+  z.object({ kind: z.literal("white") }),
+  z.object({ kind: z.literal("gradient"), from: hue, to: hue, dark: z.boolean() }),
+]);
 export type Theme = z.infer<typeof Theme>;
 
-/** What the page needs for a theme: dark or not, and any colours to set. */
-export type Boot = { dark: boolean; vars: Record<string, string> };
+/** What the page needs for a theme: dark or not, washed in a gradient or not, and any colours to set. */
+export type Boot = { dark: boolean; gradient: boolean; vars: Record<string, string> };
+
+/** The ready-made gradients: soft pastels, each of two hues. */
+export const PRESETS: readonly { name: string; from: number; to: number }[] = [
+  { name: "Peach", from: 55, to: 15 },
+  { name: "Rose", from: 355, to: 320 },
+  { name: "Lavender", from: 300, to: 255 },
+  { name: "Sky", from: 235, to: 195 },
+  { name: "Mint", from: 165, to: 130 },
+  { name: "Lemon", from: 100, to: 60 },
+];
 
 const THEME_KEY = "regroup.theme";
 // Read by public/theme-boot.js, so its name and shape are fixed.
@@ -30,7 +48,8 @@ export function parseTheme(raw: string | null): Theme {
 
 /** What to put on the page for a theme. */
 export function bootOf(theme: Theme): Boot {
-  return { dark: theme.kind === "black", vars: {} };
+  if (theme.kind !== "gradient") return { dark: theme.kind === "black", gradient: false, vars: {} };
+  return { dark: theme.dark, gradient: true, vars: varsOf(paletteOf(theme.from, theme.to, theme.dark)) };
 }
 
 /** This device's theme. */
@@ -47,6 +66,9 @@ export function showTheme(theme: Theme): void {
   const boot = bootOf(theme);
   const root = document.documentElement;
   root.classList.toggle("dark", boot.dark);
+  root.classList.toggle("gradient", boot.gradient);
+  // Another theme's colours go, then this one's come.
+  for (const name of THEME_VARS) root.style.removeProperty(name);
   for (const [name, value] of Object.entries(boot.vars)) root.style.setProperty(name, value);
   try {
     localStorage.setItem(THEME_KEY, JSON.stringify(theme));
