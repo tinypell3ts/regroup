@@ -9,7 +9,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Part | Status |
 |---|---|
 | Tauri app shell (`apps/app`) | Built and run on macOS, an Android 17 emulator and an Android 16 phone; not yet on Windows |
-| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns; items' start and due dates and milestones, and projects' start and target dates (schema version 2); `item_dependency`, items waiting on items (schema version 3); `project_dependency`, projects waiting on projects (schema version 4). Not yet: documents per project or item, attachments, comments |
+| Local SQLite and migrations (`packages/core/src/store.ts`, run by `apps/app/src-tauri/src/db.rs`) | Built on macOS and Android ([ADR-0003](adrs/0003-run-the-apps-sqlite-through-our-own-rusqlite-commands.md)): `project`, `item` (with project, parent, priority and sort key), `label` and `item_label`, each with the common columns; items' start and due dates and milestones, and projects' start and target dates (schema version 2); `item_dependency`, items waiting on items (schema version 3); `project_dependency`, projects waiting on projects (schema version 4); `note`, `note_section`, and tasks linked to notes (`note_item`) and to sections (`section_item`), with notes in the Bin like tasks (schema version 5, in the store but not yet on screen). Not yet: attachments, comments |
 | Sync: hybrid logical clock (`packages/core/src/hlc.ts`) | Built |
 | Sync: change format and per-field merging (`packages/core/src/change.ts`, `merge.ts`) | Built |
 | Sync protocol and the server's change checks (`packages/core/src/protocol.ts`, `judge.ts`) | Built |
@@ -18,7 +18,7 @@ Nothing is built yet. Everything below is the design. As each part is built, mar
 | Accounts, spaces and invites | Built on the Worker: accounts (`apps/worker/src/accounts.ts`, rules in `packages/core/src/auth.ts`), spaces, members and invite codes (`apps/worker/src/spaces.ts`), run locally with `wrangler dev`. In the app: signing up, in and out (`components/SignIn.tsx`, `components/AccountMenu.tsx`, `lib/account.ts`), the token in the keychain (`apps/app/src-tauri/src/secrets.rs`), the account and its spaces in the device database, a database per space, switching spaces with every space syncing, and making and redeeming invite codes (`components/SpaceInvites.tsx`); tried with two accounts on macOS and an Android emulator. Not yet: deployed |
 | Projects and items: list view | Projects in a sidebar (`components/AppSidebar.tsx`): create, rename, reorder by dragging or ⌥↑/⌥↓, set their status. A project's items (`components/ItemList.tsx`) are grouped by status in Linear's order, each row showing priority and status (each a menu), the title edited in place, and labels; + on a group adds items to it inline; items are reordered by dragging within a group, dragged into another group to change status, or moved with ⌥↑/⌥↓. Clicking or tapping an item opens its detail panel (`components/ItemDetail.tsx`): beside the list, or full screen on a phone, with its title, status, priority, labels and subtasks. Labels are added, taken off and created from the panel (`components/LabelPicker.tsx`). Not yet: renaming, recolouring or deleting a label |
 | Timeline and dependencies | Built: tasks waiting on tasks and projects on projects, the scheduling rules in core, a project's timeline and the space's, with dragging, arrows, conflicts and moving later ones back ([ADR-0008](adrs/0008-build-our-own-timeline.md)) |
-| Notes (TipTap + Yjs) | Built for one shared development document (`apps/app/src/lib/doc.ts`, `components/SharedDoc.tsx`), synced live and after offline edits on macOS and Android; not yet one per project or item |
+| Notes (TipTap + Yjs) | Notes, sections and their links to tasks are in the store (`packages/core/src/store.ts`); words are built for one shared development document (`apps/app/src/lib/doc.ts`, `components/SharedDoc.tsx`), synced live and after offline edits on macOS and Android; not yet one per note or task, and notes aren't on screen yet |
 | Files (on notes) | Not built |
 | Comments and reactions (on notes and tasks), activity | Not built |
 | Search | Not built |
@@ -121,6 +121,7 @@ project_dependency  id, blocker_project_id, blocked_project_id
 item           id, project_id, parent_item_id,      -- one level of subtasks
                title, status, priority, assignee_id,
                start_date, due_date, is_milestone, sort_key, completed_at
+                                                    -- its description: a Yjs document named by its id
 item_dependency     id, blocker_item_id, blocked_item_id   -- finish → start
 
 label          id, space_id, name, color
@@ -130,6 +131,7 @@ note_section   id, project_id, name, sort_key
 note           id, project_id (null: the Inbox), section_id (null: unsorted), title, link_url,
                link_title, link_image, sort_key   -- its words: a Yjs document named by its id
 note_item      id, note_id, item_id                 -- a note linked to a task
+section_item   id, section_id, item_id              -- a whole section linked to a task
 
 attachment     id, note_id, file_hash, filename, mime, size
 
@@ -266,12 +268,13 @@ A project holds two kinds of thing: tasks, and **notes**, everything kept that i
 - **A note is a card** with a title and any mix of words (from a line to a long document, in **TipTap**), a link (shown with its page's title and picture, which the Worker fetches, since the web view can't read other sites) and, later, photos and files.
 - **A note belongs to a project, or to the Inbox** until it's given one, and is shared with everyone in the space.
 - **A project's notes are sorted into sections** ([ADR-0011](adrs/0011-sort-notes-into-sections.md)), such as Dresses and outfits or Planning permission: a note is in one, or **Unsorted**. Sections are for notes only; tasks stay grouped by status.
-- **Notes and tasks connect** through `note_item` links: a task shows the notes linked to it, a note the tasks, and a note can be turned into a task, linked to it.
+- **Notes and tasks connect** through links: a task links to single notes (`note_item`) and to whole sections (`section_item`, [ADR-0012](adrs/0012-link-tasks-to-sections-as-well-as-notes.md)), showing whatever notes a section holds now; a note shows its tasks; and a note can be turned into a task, linked to it. Making a task puts it to do, at the end of the note's project (or the Inbox). A deleted note goes to the Bin, and its links come back with it.
+- **A task has a description** ([ADR-0013](adrs/0013-give-tasks-a-description.md)), written and synced exactly as a note's words are, at the top of its panel.
 - **Saving from anywhere:** on a phone, Regroup is in the share menu, so a link or text from another app becomes a note in a couple of taps.
 
-### A note's words
+### A note's words, and a task's description
 
-- A note's words are a **Yjs** document, synced through the same Durable Object, so two people editing at once merge live, and edits made offline merge on reconnect.
+- A note's words, and a task's description, are each a **Yjs** document named by the note's or task's id, synced through the same Durable Object, so two people editing at once merge live, and edits made offline merge on reconnect.
 - The Yjs state is kept whole: in `doc_state` in the device's SQLite (as base64 text) and in the Durable Object's (as a blob).
 - **Syncing a document** needs no outbox. On every connection the device sends `doc_sync` with what it has (a Yjs state vector); the server replies with what the device is missing and its own state vector, and the device sends back a `doc_update` with whatever the server is missing, which carries edits made offline. While connected, each edit goes as a `doc_update`, which the server merges into its copy and passes to the other devices; edits that came from the server aren't sent back.
 - The server merges and diffs updates with Yjs's update functions, without building the document. It refuses an update that would make a document's whole state larger than 1.9 MB, which is what fits in one row of a Durable Object's storage.
