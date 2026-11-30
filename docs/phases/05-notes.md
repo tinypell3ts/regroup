@@ -52,7 +52,7 @@ It comes now because tasks, dates and timelines are done (phase 04), and most re
 
 - **Android's share menu in Tauri:** an app has to declare it takes shared links (an intent filter) and pass what it's given to the web view, which needs a little Kotlin in `MainActivity` and a way to tell the app. To prove first.
 - **Link previews:** some sites (Instagram, TikTok, Facebook) give little to a server that isn't signed in, so their cards may only show the address. Fetching pages from the Worker also needs limits, so it can't be used to fetch anything for anyone: members only, rate-limited, small pages, a short timeout.
-- **Pictures from other sites** mean the content security policy has to allow images from anywhere, and each picture shown tells its site the device saw it. Keeping our own copies (in R2) would fix both; for now, worth weighing.
+- **Pictures from other sites** mean the content security policy has to allow images from anywhere, and each picture shown tells its site the device saw it. Decided 2026-11-30: shown straight from their sites for now ([ADR-0014](../adrs/0014-show-link-pictures-straight-from-their-sites.md)); keeping copies in R2 can come with files.
 - **Words written offline in a note or task not opened since** have to reach the server without it being opened: the app attaches every document it has words for when it connects, which is a message per note or described task. Fine for hundreds; to watch.
 - **The Notes tab's grid on a phone:** two narrow columns or one; to try both.
 
