@@ -1,11 +1,16 @@
 // Checks the running Worker end to end: start `bun run dev` first, then
 // `bun run smoke`. Talks to it as two devices would, over real
 // WebSockets, and exits non-zero if any check fails. It writes a few
-// test changes into the local development space.
+// test changes into the local development space, and signs up a few
+// test accounts.
 import {
   SCHEMA_VERSION,
   SUBPROTOCOL,
+  SessionInfo,
+  SignedIn,
+  credentials,
   hlc,
+  toBase64,
   parseServerMessage,
   type Change,
   type ClientMessage,
@@ -133,5 +138,45 @@ check("answers a ping", (await a.next((m): m is "pong" => m === "pong")) === "po
 
 a.close();
 b.close();
+
+// Accounts, over HTTP. Each run signs up new users with made-up emails.
+const http = base.replace(/^ws/, "http");
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  fetch(`${http}${path}`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+const session = (withToken: string) => fetch(`${http}/auth/session`, { headers: { Authorization: `Bearer ${withToken}` } });
+const email = `smoke-${Bun.randomUUIDv7()}@example.com`;
+
+const signUp = await post("/auth/sign-up", await credentials(email.toUpperCase(), "correct horse battery"));
+const first = SignedIn.safeParse(await signUp.json()).data;
+check("signs up a new account", signUp.status === 201 && first?.user.email === email);
+if (!first) process.exit(1);
+check("refuses a second account for the same email", (await post("/auth/sign-up", await credentials(email, "another one"))).status === 409);
+check("refuses a password sent as it is", (await post("/auth/sign-up", { email: `x${email}`, key: "correct horse battery" })).status === 400);
+
+const checked = await session(first.token);
+check("knows whose the new session is", SessionInfo.safeParse(await checked.json()).data?.user.id === first.user.id);
+check("refuses a made-up session", (await session("0".repeat(64))).status === 401);
+check("refuses no session", (await fetch(`${http}/auth/session`)).status === 401);
+
+const wrong = await post("/auth/sign-in", await credentials(email, "wrong horse"));
+const unknown = await post("/auth/sign-in", await credentials(`nobody-${email}`, "correct horse battery"));
+check("refuses a wrong password and an unknown email alike", wrong.status === 401 && unknown.status === 401 && (await wrong.text()) === (await unknown.text()));
+const signIn = await post("/auth/sign-in", await credentials(` ${email.toUpperCase()}`, "correct horse battery"));
+const second = SignedIn.safeParse(await signIn.json()).data;
+check("signs in with the right password, however the email is typed", second?.user.id === first.user.id && second.token !== first.token);
+
+const signOut = await post("/auth/sign-out", {}, { Authorization: `Bearer ${first.token}` });
+check("signs out", signOut.status === 204 && (await session(first.token)).status === 401);
+check("leaves the account's other sessions signed in", (await session(second?.token ?? "")).status === 200);
+
+const locked = `smoke-${Bun.randomUUIDv7()}@example.com`;
+await post("/auth/sign-up", await credentials(locked, "correct horse battery"));
+for (let i = 0; i < 10; i++) await post("/auth/sign-in", { email: locked, key: toBase64(crypto.getRandomValues(new Uint8Array(32))) });
+check("stops signing in after 10 wrong passwords", (await post("/auth/sign-in", await credentials(locked, "correct horse battery"))).status === 429);
+
+const preflight = (origin: string) => fetch(`${http}/auth/sign-in`, { method: "OPTIONS", headers: { Origin: origin } });
+check("lets the app's pages call it", (await preflight("tauri://localhost")).headers.get("Access-Control-Allow-Origin") === "tauri://localhost");
+check("doesn't let other sites call it", (await preflight("https://example.com")).headers.get("Access-Control-Allow-Origin") === null);
+
 console.log(failures === 0 ? "\nAll checks passed." : `\n${failures} check(s) failed.`);
 process.exit(failures === 0 ? 0 : 1);

@@ -1,15 +1,20 @@
 import { SUBPROTOCOL } from "@regroup/core";
+import { handleAccounts } from "./accounts";
 
 export { Space } from "./space";
 
-// The Worker only checks who's asking and which space they want, then
-// hands the WebSocket to that space's Durable Object.
+// The Worker handles accounts itself, and for sync only checks who's
+// asking and which space they want, then hands the WebSocket to that
+// space's Durable Object.
 
 const SYNC_PATH = /^\/spaces\/([^/]+)\/sync$/;
 
 export default {
   async fetch(request, env): Promise<Response> {
-    const spaceId = SYNC_PATH.exec(new URL(request.url).pathname)?.[1];
+    const path = new URL(request.url).pathname;
+    if (path.startsWith("/auth/")) return handleAccounts(request, env, path);
+
+    const spaceId = SYNC_PATH.exec(path)?.[1];
     if (spaceId === undefined) return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade") !== "websocket") {
       return new Response("Expected a WebSocket", { status: 426 });

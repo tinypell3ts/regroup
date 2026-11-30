@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
     "smoke": "bun scripts/smoke.ts",
     "typecheck": "wrangler types --env-file .env.example && tsc -p . && tsc -p scripts",
     "sync-e2e": "bun scripts/sync-e2e.ts"

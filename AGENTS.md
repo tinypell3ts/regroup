@@ -111,10 +111,11 @@ Current:
 │   │   └── src-tauri/   # Cargo.toml, tauri.conf.json (window, CSP, bundle id local.regroup.planner), capabilities/, icons/, src/lib.rs (db_batch and db_select on the device's SQLite)
 │   │       └── gen/android/  # the Android Studio project tauri android init generated; MainActivity.kt is edited, the rest as generated
 │   └── worker/          # Cloudflare Worker: checks the token, hands the WebSocket to the space's Durable Object
-│       ├── src/         # index.ts (the Worker), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)
+│       ├── src/         # index.ts (the Worker), accounts.ts (signing up, in and out, and checking a session, in D1), space.ts (the Durable Object: change log, field versions, documents' Yjs state, passing changes and document edits on)
 │       ├── scripts/     # smoke.ts: checks the running Worker over real WebSockets; sync-e2e.ts: simulated devices run the sync scenarios against it
+│       ├── migrations/  # D1's schema: accounts
 │       ├── wrangler.jsonc  # bindings, the development space id
-│       └── .env.example # DEV_TOKEN (copy to .env; never commit .env)
+│       └── .env.example # DEV_TOKEN, AUTH_PEPPER (copy to .env; never commit .env)
 └── docs/
     ├── architecture.md  # the design: stack, sync, data model, and what's built
     ├── adrs/            # Architecture Decision Records (NNNN-title.md), from template.md
@@ -132,7 +133,7 @@ bun install            # install dependencies for every package
 bun run check          # everything that must pass before every commit: typecheck, then all tests
 bun run typecheck      # tsc in every workspace package that has a typecheck script
 bun test               # all tests (*.test.ts)
-bun run --cwd apps/worker dev    # the Worker at http://127.0.0.1:8787 (wrangler dev, local only; data in apps/worker/.wrangler/)
+bun run --cwd apps/worker dev    # applies D1's migrations locally, then the Worker at http://127.0.0.1:8787 (wrangler dev, local only; data in apps/worker/.wrangler/)
 bun run --cwd apps/worker smoke  # with the Worker running: checks it end to end over real WebSockets
 bun run --cwd apps/worker sync-e2e  # with the Worker running: simulated devices (own SQLite, own sync client) run the sync scenarios against it
 bun run --cwd apps/app tauri dev        # the app on macOS, reloading as you edit (Vite on http://localhost:1420)
@@ -149,7 +150,7 @@ Every package has a `typecheck` script, so `bun run typecheck` reaches it. The W
 
 To sync, the app needs `apps/app/.env` with `VITE_DEV_TOKEN` set to the Worker's `DEV_TOKEN`, and the Worker running. Vite builds the token into the app, so it's only ever a development token. On Android, run `adb reverse tcp:8787 tcp:8787` first: Android 17 blocks apps from other machines on the local network (such as the emulator's `10.0.2.2`) without a permission, but not from the phone's own loopback, which `adb reverse` forwards to this computer.
 
-**The Worker** needs `apps/worker/.env` with `DEV_TOKEN` set before it will accept a connection: copy `.env.example` and put a long random string in it (`openssl rand -hex 32`). `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script, and sync end to end by `sync-e2e`. Run both after any change to `apps/worker` or to the sync code in core.
+**The Worker** needs `apps/worker/.env` with `DEV_TOKEN` and `AUTH_PEPPER` set before it will accept a connection or an account: copy `.env.example` and put a long random string in each (`openssl rand -hex 32`). `bun test` can't run code inside the Workers runtime ([ADR-0001](docs/adrs/0001-use-bun-for-packages-scripts-and-tests.md)), so the Worker's logic lives in `packages/core`, and the Worker itself is checked by the smoke script, and sync end to end by `sync-e2e`. Run both after any change to `apps/worker` or to the sync code in core.
 
 ## Conventions
 
