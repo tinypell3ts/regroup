@@ -14,11 +14,13 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { change } from "@/lib/change";
+import { NEEDS_A_PROJECT } from "@/lib/places";
 import { isTouchOnly } from "@/lib/pointer";
 
 // Right-click on a project in the sidebar: change its status, or delete
-// it (into the Trash, with its items). Not on touch screens.
-export function ProjectMenu({ project, children }: { project: Project; children: React.ReactNode }) {
+// it (into the Bin, with its tasks and notes), unless it's the space's
+// last. Not on touch screens.
+export function ProjectMenu({ project, last, children }: { project: Project; last: boolean; children: React.ReactNode }) {
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild disabled={isTouchOnly}>
@@ -45,10 +47,11 @@ export function ProjectMenu({ project, children }: { project: Project; children:
           </ContextMenuSubContent>
         </ContextMenuSub>
         <ContextMenuSeparator />
-        <ContextMenuItem variant="destructive" onSelect={() => void change((store) => store.remove("project", project.id))}>
+        <ContextMenuItem variant="destructive" disabled={last} onSelect={() => void change((store) => store.remove("project", project.id))}>
           <Trash2 />
           Delete project
         </ContextMenuItem>
+        {last && <p className="px-2 pb-1.5 text-xs text-muted-foreground">{NEEDS_A_PROJECT}</p>}
       </ContextMenuContent>
     </ContextMenu>
   );

@@ -135,6 +135,7 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
                     <SortableProject
                       key={project.id}
                       project={project}
+                      last={projects.length === 1}
                       active={sameView(view, { kind: "project", id: project.id })}
                       onSelect={() => select({ kind: "project", id: project.id })}
                       onMove={(by) => {
@@ -211,10 +212,10 @@ function NewProjectName({ onDone }: { onDone: (title: string) => void }) {
   );
 }
 
-type RowProps = { project: Project; active: boolean; onSelect: () => void; onMove: (by: -1 | 1) => void };
+type RowProps = { project: Project; last: boolean; active: boolean; onSelect: () => void; onMove: (by: -1 | 1) => void };
 
 // A project in the list: click to open it, drag it (or ⌥↑ and ⌥↓) to move it.
-function SortableProject({ project, active, onSelect, onMove }: RowProps) {
+function SortableProject({ project, last, active, onSelect, onMove }: RowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: project.id });
   const button = useRef<HTMLButtonElement>(null);
 
@@ -230,7 +231,7 @@ function SortableProject({ project, active, onSelect, onMove }: RowProps) {
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={isDragging ? "z-10 opacity-80" : undefined}
     >
-      <ProjectMenu project={project}>
+      <ProjectMenu project={project} last={last}>
         <SidebarMenuButton
           data-tap
           ref={button}

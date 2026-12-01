@@ -14,6 +14,8 @@ import { TasksAndNotes, useTab } from "@/components/TasksAndNotes";
 import { DragSpace, TopBar } from "@/components/TopBar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { change } from "@/lib/change";
+import { NEEDS_A_PROJECT } from "@/lib/places";
+import { useStoreQuery } from "@/lib/use-store-query";
 import { onCommand } from "@/lib/commands";
 import { useDoc } from "@/lib/doc";
 import { PILL } from "@/lib/pill";
@@ -32,6 +34,7 @@ type Props = {
 // description, its properties as pills (status, dates, what it waits on),
 // then its tasks and notes.
 export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, onOpenProject }: Props) {
+  const last = (useStoreQuery(async (store) => (await store.projects()).length, []) ?? 2) === 1;
   const [tab, setTab] = useTab(project.id, onOpenNote);
   const [mode, setMode] = useState<"list" | "timeline">(savedMode);
   const toggle = () =>
@@ -72,11 +75,12 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
             <Ellipsis className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {/* Into the Trash, with its items, until restored. */}
-            <DropdownMenuItem variant="destructive" onSelect={() => void change((store) => store.remove("project", project.id))}>
+            {/* Into the Bin, with its tasks and notes, until restored; never the space's last. */}
+            <DropdownMenuItem variant="destructive" disabled={last} onSelect={() => void change((store) => store.remove("project", project.id))}>
               <Trash2 />
               Delete project
             </DropdownMenuItem>
+            {last && <p className="px-2 pb-1.5 text-xs text-muted-foreground">{NEEDS_A_PROJECT}</p>}
           </DropdownMenuContent>
         </DropdownMenu>
       </TopBar>

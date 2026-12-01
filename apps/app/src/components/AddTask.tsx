@@ -41,7 +41,8 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
 
   const add = async () => {
     const typed = title.trim();
-    if (!typed) return;
+    // Until the space's first project arrives, there's nowhere to put it.
+    if (!typed || !projectId) return;
     const id = await change((store) => store.addTask(projectId, "todo", { title: typed, due_date: day }));
     rememberProject(projectId);
     setOpen(false);
@@ -89,7 +90,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
             <div className={HOLDER}>
               <ProjectPicker value={projectId} projects={projects} inbox={projects.length === 0} onChange={setProjectId} />
             </div>
-            <Button data-tap className="ml-auto" disabled={!title.trim()} onClick={() => void add()}>
+            <Button data-tap className="ml-auto" disabled={!title.trim() || !projectId} onClick={() => void add()}>
               Add task
             </Button>
           </div>
