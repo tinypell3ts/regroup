@@ -36,6 +36,9 @@ British English throughout: colour, bin, organise.
 |---|---|
 | **Me** | where the app opens (`MeView`): "Good morning, Andy", "Good afternoon", "Good evening"; "Nothing due. Tasks with a due date show here, soonest first." |
 | **Overdue**, **Today**, **This week**, **Later** | due tasks grouped by `dueGroupOf`: before today, today, the next seven days, after that |
+| **Add a task to Today** (This week, Later), read out for the **+** | a row at the end of the group: the title ("Task title"), the day ("Pick a day" until one is) and the project; added To do, at the end of the project's list |
+| **Swipe right** to mark a task done, on a touch screen | `useSwipe` and `swipeDone`: past a third of the row, mostly sideways |
+| **"Done · Undo"**, with the task's title, for five seconds | a task done on Me; Undo puts back its old status |
 | **Your profile** | your account's `name` and `photo_hash`: "Everyone in your spaces sees your name and photo."; Your name; Add a photo, Change photo, Take a photo, Remove photo; Done |
 | A person's name, else the start of their email; their photo, else their initials | `nameOf`, `Avatar` |
 | "That photo can't be read on this device. Try another.", "That photo is too big. Try another." | a photo the web view can't draw, or still over 200 KB as a small square |
