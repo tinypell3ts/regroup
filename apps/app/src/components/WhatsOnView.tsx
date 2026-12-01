@@ -8,6 +8,7 @@ import { Avatar } from "@/components/Avatar";
 import { ItemStatusMenu } from "@/components/ItemStatus";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useMe, usePeopleHere } from "@/lib/account";
 import { change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
@@ -26,6 +27,11 @@ const UNDO_MS = 5000;
 const PICKS_DAYS = 30;
 
 const WHO_KEY = "regroup.whatsOnWho";
+
+// Everyone / Just me sits in the 44-point top bar, too short for a 3rem
+// tab, so on a touch screen each tab's hit area reaches above and below it
+// instead of the tab growing (what data-tap would do).
+const WHO_TAB = "px-3 pointer-coarse:before:absolute pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:inset-x-0";
 
 // Everyone's day or just yours, remembered on this device.
 function savedWho(): Who {
@@ -110,29 +116,23 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
   };
 
   return (
-    <div className="flex flex-col">
+    <Tabs value={who} onValueChange={(value) => choose(value === "me" ? "me" : "everyone")} className="gap-0">
       <TopBar>
         <h1 data-tauri-drag-region className="flex-1 self-stretch content-center px-1.5 font-medium">
           What's on
         </h1>
         {shared && (
-          <div role="group" aria-label="Whose day" className="flex shrink-0 rounded-full border p-0.5 text-xs">
-            {(["everyone", "me"] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                data-tap
-                aria-pressed={who === option}
-                onClick={() => choose(option)}
-                className={cn("rounded-full px-2.5 py-0.5 text-muted-foreground", who === option && "bg-muted text-foreground")}
-              >
-                {option === "everyone" ? "Everyone" : "Just me"}
-              </button>
-            ))}
-          </div>
+          <TabsList aria-label="Whose day" className="shrink-0">
+            <TabsTrigger value="everyone" className={WHO_TAB}>
+              Everyone
+            </TabsTrigger>
+            <TabsTrigger value="me" className={WHO_TAB}>
+              Just me
+            </TabsTrigger>
+          </TabsList>
         )}
       </TopBar>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-24">
+      <TabsContent value={who} className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-24">
         <div className="flex items-center gap-4">
           <Avatar person={me} id={me?.id ?? "me"} className="size-16 text-xl" />
           <h2 className="text-2xl font-semibold">{me ? `${greeting}, ${nameOf(me)}` : greeting}</h2>
@@ -171,7 +171,7 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
             </div>
           )}
         </div>
-      </div>
+      </TabsContent>
       <AddTask projects={projects} />
       <ChooseForToday
         open={choosing !== undefined}
@@ -204,7 +204,7 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
           </Button>
         </div>
       )}
-    </div>
+    </Tabs>
   );
 }
 
