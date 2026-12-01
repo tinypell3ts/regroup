@@ -132,7 +132,7 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
           </TabsList>
         )}
       </TopBar>
-      <TabsContent value={who} className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-24">
+      <TabsContent value={who} className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-24 text-base">
         <div className="flex items-center gap-4">
           <Avatar person={me} id={me?.id ?? "me"} className="size-16 text-xl" />
           <h2 className="text-2xl font-semibold">{me ? `${greeting}, ${nameOf(me)}` : greeting}</h2>
