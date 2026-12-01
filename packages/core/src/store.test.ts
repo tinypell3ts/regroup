@@ -5,7 +5,7 @@ import { MAX_FIELD_TEXT, type Change } from "./change";
 import { inLoops, isBlocked } from "./schedule";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
-import { LocalStore, MIGRATIONS, isFinished, shownItemStatus, shownProjectStatus, type Sql } from "./store";
+import { LocalStore, MIGRATIONS, isFinished, shownItemStatus, shownProjectStatus, type ItemStatus, type Sql } from "./store";
 import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -965,6 +965,36 @@ describe("making and placing notes", () => {
     const previews = await store.notePreviews([withWords, without]);
     expect([...previews]).toEqual([[withWords, "Lemon and elderflower"]]);
     expect(await store.notePreviews([])).toEqual(new Map());
+  });
+});
+
+describe("adding tasks", () => {
+  // The list groups tasks by status, each group in its own order.
+  const groupOf = async (store: LocalStore, projectId: string, status: ItemStatus) =>
+    (await store.projectItems(projectId)).filter((i) => (shownItemStatus(i.status) ?? "backlog") === status).map((i) => i.title);
+
+  const cases: [string, [string | null, string][], ItemStatus, string[]][] = [
+    ["to an empty project", [], "todo", ["New"]],
+    ["after the others with its status", [["todo", "A"], ["todo", "B"]], "todo", ["A", "B", "New"]],
+    ["after its own status, whatever comes later", [["todo", "A"], ["done", "B"]], "todo", ["A", "New"]],
+    ["after tasks without a status, as Someday", [[null, "A"], ["todo", "B"]], "backlog", ["A", "New"]],
+  ];
+  test.each(cases)("a new task goes %s", async (_name, existing, status, expected) => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Garden" });
+    let key = "a";
+    for (const [s, title] of existing) {
+      await store.create("item", { title, status: s, project_id: project, sort_key: key });
+      key = `${key}a`;
+    }
+    await store.addTask(project, status, { title: "New" });
+    expect(await groupOf(store, project, status)).toEqual(expected);
+  });
+
+  test("a new task keeps the fields it's given, in the Inbox too", async () => {
+    const { store } = await device();
+    const id = await store.addTask(null, "todo", { title: "Buy seeds", due_date: "2026-12-01" });
+    expect(await store.item(id)).toMatchObject({ projectId: null, status: "todo", title: "Buy seeds", dueDate: "2026-12-01" });
   });
 });
 

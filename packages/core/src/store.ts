@@ -958,6 +958,19 @@ export class LocalStore {
     return rows.map((row) => Item.parse(row));
   }
 
+  /**
+   * A new task in a project (or the Inbox), last among its tasks with the
+   * same status, as it's added at the end of that group of the list. A task
+   * without a status counts as Someday.
+   */
+  async addTask(projectId: string | null, status: ItemStatus, fields: Readonly<Record<string, FieldValue>> = {}): Promise<string> {
+    const group = (await this.projectItems(projectId)).filter((item) => (shownItemStatus(item.status) ?? "backlog") === status);
+    const placement = placeAt(group, group.length);
+    const id = await this.create("item", { ...fields, status, project_id: projectId, sort_key: placement.key });
+    for (const row of placement.rekey) await this.edit("item", row.id, { sort_key: row.key });
+    return id;
+  }
+
   /** One item, unless it doesn't exist or is deleted. */
   async item(id: string): Promise<Item | undefined> {
     const [row] = await this.sql.select(`SELECT ${ITEM_COLUMNS} FROM item WHERE id = ? AND deleted_at IS NULL`, [id]);

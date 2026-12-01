@@ -77,12 +77,7 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
   const shown = GROUPS.filter((status) => status === "todo" || status === adding || inGroup(status).length > 0);
 
   async function add(status: ItemStatus, title: string) {
-    const group = inGroup(status);
-    await change(async (store) => {
-      const placement = placeAt(group, group.length);
-      await store.create("item", { title, status, project_id: projectId, sort_key: placement.key });
-      for (const row of placement.rekey) await store.edit("item", row.id, { sort_key: row.key });
-    });
+    await change((store) => store.addTask(projectId, status, { title }));
   }
 
   // Moves an item to `index` in a group: its order within the group, and its status if the group is another.
