@@ -27,7 +27,7 @@ This is GTD's split between what has to happen on a day and what you choose to d
    - Today lists what's overdue (in red), what's due today, then what's picked, with no label of its own: you know why it's there. Each shows where it's from. A task that's due and picked shows once, as due.
    - Coming up lists This week, then Later.
    - Swiping right to mark done, and "Done · Undo", work as now.
-3. **Choose for today, the main way to pick.** GTD's choosing step needs everything you could do in one place, rather than a trip through each area and project every morning. A **Choose for today** button on What's on (also in ⌘K) opens a sheet. On a phone it rises from the bottom; on the Mac it's a panel over the page. Android's Back closes it.
+3. **Choose for today, the main way to pick.** GTD's choosing step needs everything you could do in one place, rather than a trip through each area and project every morning. A **Choose for today** button on What's on (also in ⌘K) opens a sheet. On a phone it fills the screen, with room for the keyboard when searching; on the Mac it's a panel over the page. Android's Back closes it.
    - **Suggested** comes first: what's left from yesterday, tasks you've marked Doing, and tasks due this week, as the likeliest picks.
    - **Then each area and project**, areas first, with its To do and Doing tasks. Someday tasks are left out, since GTD doesn't treat someday as something you can act on yet. So are tasks that are done, and, in a shared space, tasks that are someone else's.
    - **Find a task**, a search box at the top.

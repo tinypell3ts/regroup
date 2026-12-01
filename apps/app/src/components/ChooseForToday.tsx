@@ -2,6 +2,7 @@ import { leftoverDayName, todayChoices, type Item, type Leftovers, type Project,
 import { Check, Circle, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePeopleHere } from "@/lib/account";
@@ -26,7 +27,7 @@ type Props = {
 // Choose for today: everything you could do today, in one place, so the
 // morning's choosing is a minute rather than a trip through every area and
 // project. Suggestions first, then each area's and project's tasks; a tap
-// picks one (or takes it off), straight away. A sheet from the bottom on a
+// picks one (or takes it off), straight away. The whole screen on a
 // phone, a panel on the Mac: ↑ and ↓ move, Space ticks, Enter closes.
 export function ChooseForToday({ open, onClose, tasks, projects, picks, today, leftovers }: Props) {
   const isMobile = useIsMobile();
@@ -60,7 +61,9 @@ export function ChooseForToday({ open, onClose, tasks, projects, picks, today, l
       <SheetContent
         side={isMobile ? "bottom" : "right"}
         showCloseButton={false}
-        className={cn("gap-0 p-0", isMobile ? "max-h-[85dvh] rounded-t-xl" : "w-96 sm:max-w-md")}
+        // Full screen on a phone: it's a long list with a search field, and
+        // the keyboard needs the room.
+        className={cn("gap-0 p-0", isMobile ? "data-[side=bottom]:h-dvh data-[side=bottom]:border-t-0" : "w-96 sm:max-w-md")}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !(e.target instanceof HTMLInputElement)) {
             e.preventDefault();
@@ -75,17 +78,19 @@ export function ChooseForToday({ open, onClose, tasks, projects, picks, today, l
           }
         }}
       >
-        <div className="flex items-center gap-2 border-b px-4 py-3">
+        <div className="flex shrink-0 items-center gap-2 border-b px-4 py-2">
           <SheetTitle className="flex-1 text-base">Choose for today</SheetTitle>
           <SheetDescription className="sr-only">Tap a task to do it today, or tap again to take it off</SheetDescription>
-          <Button data-tap size="sm" onClick={close}>
+          <Button data-tap onClick={close}>
             Done
           </Button>
         </div>
-        <label className="mx-4 mt-3 flex h-9 items-center gap-2 rounded-md border px-2.5 text-muted-foreground pointer-coarse:h-12">
-          <Search className="size-4 shrink-0" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a task" aria-label="Find a task" className="min-w-0 flex-1 bg-transparent text-foreground outline-none" />
-        </label>
+        <InputGroup className="mx-4 mt-3 w-auto shrink-0 pointer-coarse:h-12">
+          <InputGroupAddon>
+            <Search />
+          </InputGroupAddon>
+          <InputGroupInput value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a task" aria-label="Find a task" />
+        </InputGroup>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 py-3">
           {shownSuggestions.length > 0 && (
             <Group heading="Suggested">{shownSuggestions.map((s) => choice(s.task, reason(s.why)))}</Group>
@@ -99,7 +104,7 @@ export function ChooseForToday({ open, onClose, tasks, projects, picks, today, l
             <p className="px-2 py-6 text-center text-muted-foreground">{found ? "Nothing matches." : "Nothing to choose from yet."}</p>
           )}
         </div>
-        <p className="border-t px-4 py-2.5 text-center text-muted-foreground" aria-live="polite">
+        <p className="shrink-0 border-t px-4 py-2.5 text-center text-muted-foreground" aria-live="polite">
           {picked.size} for today
         </p>
       </SheetContent>
