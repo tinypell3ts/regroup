@@ -1,4 +1,5 @@
-// How long the app takes to open, step by step: each step's time since
+// The app opening: when it's ready to show (Android keeps its splash
+// screen up until then), and how long it took, step by step: each step's time since
 // the page started, and, once What's on is drawn with your tasks, the
 // whole lot reported. On Android that goes to `reportFullyDrawn()`, so
 // Android logs its own "Fully drawn" time, and to the log with the steps
@@ -7,7 +8,7 @@
 declare global {
   interface Window {
     /** On Android, reports the app fully drawn, with the steps that led there. */
-    RegroupStartup?: { fullyDrawn(steps: string, pageNow: number): void };
+    RegroupStartup?: { ready(): void; fullyDrawn(steps: string, pageNow: number): void };
   }
 }
 
@@ -43,6 +44,14 @@ export function markStartup(name: string, now = performance.now()): void {
 /** The steps as one line: "script 312, session 340, …". */
 export function stepsLine(list: readonly Step[]): string {
   return list.map(([name, ms]) => `${name} ${ms}`).join(", ");
+}
+
+/**
+ * The page has something to show: What's on with your tasks, or the
+ * sign-in screen. On Android the splash screen stays up until then.
+ */
+export function readyToShow(): void {
+  window.RegroupStartup?.ready();
 }
 
 /** What's on is drawn with your tasks: reported once, the first time. */

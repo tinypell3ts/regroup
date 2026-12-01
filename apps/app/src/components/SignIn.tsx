@@ -1,8 +1,9 @@
 import { AccountError } from "@regroup/core";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MIN_PASSWORD_LENGTH, signIn } from "@/lib/account";
+import { readyToShow } from "@/lib/startup";
 
 type Props = {
   /** The email to start with: the account whose session ended. */
@@ -15,6 +16,8 @@ type Props = {
 // and after a session ends. Stretching the password takes a moment, so
 // the button says what's happening.
 export function SignIn({ email: startEmail = "", notice }: Props) {
+  // On Android, the splash screen gives way to this.
+  useEffect(readyToShow, []);
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
   const [email, setEmail] = useState(startEmail);
   const [password, setPassword] = useState("");

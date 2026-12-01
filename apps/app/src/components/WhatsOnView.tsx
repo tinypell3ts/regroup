@@ -20,7 +20,7 @@ import { projectName } from "@/lib/project-name";
 import { useSwipe } from "@/lib/swipe";
 import { setToday } from "@/lib/today";
 import { useStoreQuery } from "@/lib/use-store-query";
-import { markStartup, reportFullyDrawn } from "@/lib/startup";
+import { markStartup, readyToShow, reportFullyDrawn } from "@/lib/startup";
 import { loadTheRestSoon } from "@/lib/later";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +72,7 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
   }, [found]);
   useEffect(() => {
     if (!ready) return;
+    readyToShow();
     requestAnimationFrame(reportFullyDrawn);
     loadTheRestSoon();
   }, [ready]);

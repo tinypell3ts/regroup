@@ -10,6 +10,7 @@ import androidx.activity.enableEdgeToEdge
 class MainActivity : TauriActivity() {
   private val shared by lazy { SharedInbox(applicationContext) }
   private var webView: WebView? = null
+  private val startup by lazy { Startup(this) }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     // Light icons to start with, for the dark theme; the page sets them
@@ -19,6 +20,8 @@ class MainActivity : TauriActivity() {
       navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
     )
     super.onCreate(savedInstanceState)
+    // The splash screen stays until the page is ready to show.
+    startup.holdSplash()
     // Opened from the share menu. Not when Android brings the app back
     // after closing it, which hands over the same share again.
     if (savedInstanceState == null) take(intent)
@@ -36,7 +39,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(shared, "RegroupShare")
     webView.addJavascriptInterface(FileOpener(this), "RegroupFiles")
     webView.addJavascriptInterface(WindowLook(this), "RegroupWindow")
-    webView.addJavascriptInterface(Startup(this), "RegroupStartup")
+    webView.addJavascriptInterface(startup, "RegroupStartup")
   }
 
   // Files are copied off the main thread, then the page is told to look;
