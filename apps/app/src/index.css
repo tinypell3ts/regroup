@@ -187,6 +187,12 @@ html.gradient [data-slot="sidebar"][data-mobile="true"] {
   [data-tap][data-slot="button"]:not([data-size^="icon"]) {
     padding-inline: 1rem;
   }
+  /* Keyboard shortcuts mean nothing without a keyboard. */
+  [data-slot="command-shortcut"],
+  [data-slot="context-menu-shortcut"],
+  [data-slot="dropdown-menu-shortcut"] {
+    display: none;
+  }
   /* The rows of open menus and lists, too. */
   [role="option"],
   [role="menuitem"],

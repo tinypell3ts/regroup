@@ -17,6 +17,7 @@ import type { Opened, View } from "@/lib/view";
 import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 import { projectName, turnIntoLabel } from "@/lib/project-name";
 import { usePickedToday } from "@/lib/today";
+import { searchScore } from "@/lib/search";
 
 type Props = {
   projects: readonly Project[];
@@ -24,7 +25,7 @@ type Props = {
   noteOpen: boolean;
   /** The open task, which can be picked for today or given to someone. */
   openTaskId: string | undefined;
-  /** The area or project on the page, which can be turned into the other. */
+  /** The area or project on the page: its tasks and notes can be added to, and it can be turned into the other. */
   shown: Project | undefined;
   onSelect: (view: View) => void;
   /** Opens a task or note found by searching, in its project. */
@@ -76,7 +77,8 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, ope
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         showCloseButton={false}
-        className="top-1/4 translate-y-0 overflow-hidden rounded-xl! p-0"
+        // Near the top on a phone, clear of the keyboard; a quarter down on a wider screen.
+        className="top-[calc(env(safe-area-inset-top)+0.75rem)] translate-y-0 overflow-hidden rounded-xl! p-0 md:top-1/4"
         onCloseAutoFocus={(e) => {
           const action = then.current;
           then.current = undefined;
@@ -87,9 +89,9 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, ope
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">Find a project, task or note, or what you want to do</DialogDescription>
-        <Command>
+        <Command filter={searchScore}>
           <CommandInput placeholder="Find a project, task or note, or what to do" value={search} onValueChange={setSearch} />
-          <CommandList>
+          <CommandList className="max-h-[40dvh] md:max-h-72">
             <CommandEmpty>Nothing matches.</CommandEmpty>
             <CommandGroup heading="Do">
               <CommandItem onSelect={() => run("new-item")}>
@@ -97,11 +99,13 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, ope
                 New task
                 <CommandShortcut>C</CommandShortcut>
               </CommandItem>
-              <CommandItem onSelect={() => run("new-note")}>
-                <NotebookPen />
-                New note
-                <CommandShortcut>N</CommandShortcut>
-              </CommandItem>
+              {shown && (
+                <CommandItem onSelect={() => run("new-note")}>
+                  <NotebookPen />
+                  New note
+                  <CommandShortcut>N</CommandShortcut>
+                </CommandItem>
+              )}
               {noteOpen && (
                 <CommandItem onSelect={() => run("make-task")}>
                   <SquarePen />
@@ -109,11 +113,13 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, ope
                   <CommandShortcut>T</CommandShortcut>
                 </CommandItem>
               )}
-              <CommandItem onSelect={() => run("new-section")}>
-                <LayoutList />
-                New section
-                <CommandShortcut>S</CommandShortcut>
-              </CommandItem>
+              {shown && (
+                <CommandItem onSelect={() => run("new-section")}>
+                  <LayoutList />
+                  New section
+                  <CommandShortcut>S</CommandShortcut>
+                </CommandItem>
+              )}
               <CommandItem
                 onSelect={() =>
                   choose(() => {
@@ -154,11 +160,13 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, ope
                 <Plus />
                 New project
               </CommandItem>
-              <CommandItem onSelect={() => run("toggle-timeline")}>
-                <ChartGantt />
-                Switch between list and timeline
-                <CommandShortcut>V</CommandShortcut>
-              </CommandItem>
+              {shown && shown.kind !== "area" && (
+                <CommandItem onSelect={() => run("toggle-timeline")}>
+                  <ChartGantt />
+                  Switch between list and timeline
+                  <CommandShortcut>V</CommandShortcut>
+                </CommandItem>
+              )}
               <CommandItem onSelect={() => run("invite")}>
                 <UserPlus />
                 Invite to {account.space.name}…
@@ -173,16 +181,20 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, ope
               </CommandItem>
             </CommandGroup>
             <CommandGroup heading="View">
-              <CommandItem onSelect={() => run("show-tasks")}>
-                <ListTodo />
-                Show tasks
-                <CommandShortcut>1</CommandShortcut>
-              </CommandItem>
-              <CommandItem onSelect={() => run("show-notes")}>
-                <StickyNote />
-                Show notes
-                <CommandShortcut>2</CommandShortcut>
-              </CommandItem>
+              {shown && (
+                <>
+                  <CommandItem onSelect={() => run("show-tasks")}>
+                    <ListTodo />
+                    Show tasks
+                    <CommandShortcut>1</CommandShortcut>
+                  </CommandItem>
+                  <CommandItem onSelect={() => run("show-notes")}>
+                    <StickyNote />
+                    Show notes
+                    <CommandShortcut>2</CommandShortcut>
+                  </CommandItem>
+                </>
+              )}
               <CommandItem onSelect={() => run("theme")}>
                 <Palette />
                 Theme…
