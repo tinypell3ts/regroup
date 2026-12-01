@@ -38,7 +38,8 @@ export function SectionHeading({ section, index, of, count, autoFocus }: Props) 
         placeholder="Untitled section"
         autoFocus={autoFocus}
         onSave={(name) => void change((store) => store.edit("note_section", section.id, { name }))}
-        className="-ml-1.5 max-w-xs font-medium pointer-coarse:min-h-12"
+        // As wide as its name, so its count follows it as Unsorted's does.
+        className="-ml-1.5 max-w-xs font-medium field-sizing-content pointer-coarse:min-h-12"
       />
       <span className="text-muted-foreground">{count}</span>
       <DropdownMenu>

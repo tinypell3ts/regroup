@@ -137,7 +137,7 @@ type Props = { tab: Tab; onTab: (tab: Tab) => void; tasks: ReactNode; notes: Rea
 // while Notes is showing.
 export function TasksAndNotes({ tab, onTab, tasks, notes }: Props) {
   return (
-    <Tabs value={tab} onValueChange={(value) => onTab(value === "notes" ? "notes" : "tasks")} className="gap-3">
+    <Tabs value={tab} onValueChange={(value) => onTab(value === "notes" ? "notes" : "tasks")} className="mt-4 gap-4">
       <div className="mx-auto w-full max-w-3xl px-4">
         <Segments
           label="Tasks or notes"
