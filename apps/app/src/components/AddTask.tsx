@@ -88,7 +88,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
               <DatePicker value={day} label="Due" className="rounded-full" onChange={(picked) => picked && setDay(picked)} />
             </div>
             <div className={HOLDER}>
-              <ProjectPicker value={projectId} projects={projects} inbox={projects.length === 0} onChange={setProjectId} />
+              <ProjectPicker value={projectId} projects={projects} onChange={setProjectId} />
             </div>
             <Button data-tap className="ml-auto" disabled={!title.trim() || !projectId} onClick={() => void add()}>
               Add task

@@ -153,7 +153,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
 // A subtask shows its parent's project, and moves with its parent.
 function ItemProject({ item, projects }: { item: Item; projects: readonly Project[] }) {
   if (item.parentItemId) {
-    return <span className="px-1.5 text-muted-foreground">{projects.find((p) => p.id === item.projectId)?.title || "Inbox"}</span>;
+    return <span className="px-1.5 text-muted-foreground">{projects.find((p) => p.id === item.projectId)?.title || "Untitled project"}</span>;
   }
   // The item moves with its subtasks.
   return <ProjectPicker value={item.projectId} projects={projects} onChange={(id) => void change((store) => store.moveToProject(item.id, id))} />;

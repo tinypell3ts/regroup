@@ -10,6 +10,7 @@ import { useBackButton } from "@/lib/back";
 import { change } from "@/lib/change";
 import { openDoc } from "@/lib/doc";
 import { addFiles } from "@/lib/files";
+import { lastProject, rememberProject } from "@/lib/last-project";
 import { linkNote } from "@/lib/link-notes";
 import { clearShared, onShared, sharedFile, takeShared } from "@/lib/share";
 import { useStoreQuery } from "@/lib/use-store-query";
@@ -17,12 +18,12 @@ import { useStoreQuery } from "@/lib/use-store-query";
 type Props = {
   projects: readonly Project[];
   /** The note was saved here: show it. */
-  onSaved: (projectId: string | null) => void;
+  onSaved: (projectId: string) => void;
 };
 
 // Save to notes, in the share menu: a link, text, or photos and files
-// shared from another app, made into a note in the project (or the Inbox)
-// and section you pick, with a title you can change. A link's page title
+// shared from another app, made into a note in the project and section
+// you pick (starting on the project last added to on this device), with a title you can change. A link's page title
 // and picture follow, as for a pasted link; files are added as Add files
 // adds them.
 export function SaveToRegroup({ projects, onSaved }: Props) {
@@ -36,6 +37,11 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
     clearShared();
   };
   useBackButton(shared !== undefined, close);
+  // Each share starts on the project last added to, once there are projects.
+  const sharing = shared !== undefined;
+  useEffect(() => {
+    if (sharing) setProjectId((picked) => picked ?? lastProject(projects));
+  }, [sharing, projects]);
 
   // On starting, and whenever something's shared while open.
   useEffect(() => {
@@ -54,7 +60,8 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
   const save = (e: FormEvent) => {
     e.preventDefault();
     const note = shared;
-    if (!note) return;
+    if (!note || !projectId) return;
+    rememberProject(projectId);
     setShared(undefined);
     const typed = title.trim();
     void (async () => {
@@ -113,7 +120,7 @@ export function SaveToRegroup({ projects, onSaved }: Props) {
             <Button data-tap type="button" variant="outline" onClick={close}>
               Cancel
             </Button>
-            <Button data-tap type="submit">
+            <Button data-tap type="submit" disabled={!projectId}>
               Save
             </Button>
           </DialogFooter>

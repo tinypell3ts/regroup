@@ -1,5 +1,5 @@
 import { ITEM_STATUSES, type Item, type Label, type Project } from "@regroup/core";
-import { ArrowUpRight, CircleDot, FolderInput, Inbox, SignalHigh, Tag, Trash2 } from "lucide-react";
+import { ArrowUpRight, CircleDot, FolderInput, SignalHigh, Tag, Trash2 } from "lucide-react";
 import { ItemStatusIcon, itemStatuses } from "@/components/ItemStatus";
 import { PriorityIcon, priorities } from "@/components/Priority";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
@@ -19,8 +19,6 @@ import {
 } from "@/components/ui/context-menu";
 import { change } from "@/lib/change";
 import { isTouchOnly } from "@/lib/pointer";
-
-const NO_PROJECT = "none";
 
 type Props = {
   item: Item;
@@ -115,8 +113,8 @@ export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }:
           </ContextMenuSubTrigger>
           <ContextMenuSubContent className="max-h-72 overflow-y-auto">
             <ContextMenuRadioGroup
-              value={item.projectId ?? NO_PROJECT}
-              onValueChange={(id) => void change((store) => store.moveToProject(item.id, id === NO_PROJECT ? null : id))}
+              value={item.projectId ?? ""}
+              onValueChange={(id) => void change((store) => store.moveToProject(item.id, id))}
             >
               {projects.map((project) => (
                 <ContextMenuRadioItem key={project.id} value={project.id}>
@@ -124,10 +122,6 @@ export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }:
                   {project.title || "Untitled project"}
                 </ContextMenuRadioItem>
               ))}
-              <ContextMenuRadioItem value={NO_PROJECT}>
-                <Inbox />
-                Inbox
-              </ContextMenuRadioItem>
             </ContextMenuRadioGroup>
           </ContextMenuSubContent>
         </ContextMenuSub>

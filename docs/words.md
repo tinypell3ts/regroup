@@ -13,6 +13,7 @@ British English throughout: colour, bin, organise.
 | **Description** | a task's or a project's words: a Yjs document named by its id ([ADR-0013](adrs/0013-give-tasks-a-description.md), [ADR-0023](adrs/0023-give-projects-a-photo-and-a-description.md)) | "Add a description…" |
 | **Photo**, on a project | `image_hash` and `image_preview_hash`; without one, the project's first letter on a colour of its own | Add a photo, Change photo, Remove photo; "… isn't a photo", "That photo couldn't be added. Try again." |
 | **Project** | project | A project's page: its photo, title, description and its status, dates and what it waits on as pills. Every task and note is in one |
+| "Pick a project" | a project picker with none chosen yet, for a moment before a space's first project arrives | |
 | **First project** | the project a space starts with (`firstProjectId`) | "A space needs at least one project.", when the last one is deleted |
 | **Space** | space | A group of projects shared by its members, such as "Us" or "Me" |
 | **Bin** | Trash (soft-deleted rows) | Deleted things, which can be restored for 30 days; "Kept for 30 days" |
