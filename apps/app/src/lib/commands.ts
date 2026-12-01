@@ -11,6 +11,7 @@ export type Command =
   | "profile"
   | "new-project"
   | "new-area"
+  | "turn-into"
   | "open-command-menu"
   | "sign-out"
   | "invite"

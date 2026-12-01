@@ -19,7 +19,7 @@ export function ProjectLinks({ project, onOpen }: Props) {
   useBackButton(open, () => setOpen(false));
   const links = useStoreQuery((store) => store.projectDependencies(), []) ?? [];
   const tasks = useStoreQuery((store) => store.projectTasks(), []);
-  const projects = useStoreQuery((store) => store.projects(), []) ?? [];
+  const projects = useStoreQuery((store) => store.scheduledProjects(), []) ?? [];
   const waiting = tasks !== undefined && isBlocked(project.id, tasks, links);
   const count = links.filter((d) => d.blockedId === project.id || d.blockerId === project.id).length;
   const things = projects.map((p) => ({

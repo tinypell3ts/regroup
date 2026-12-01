@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ArrowRight, ChartGantt, Ellipsis, List, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, ChartGantt, Ellipsis, List, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
 import { ProjectLinks } from "@/components/ProjectLinks";
@@ -18,6 +18,8 @@ import { NEEDS_A_PROJECT } from "@/lib/places";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { onCommand } from "@/lib/commands";
 import { useDoc } from "@/lib/doc";
+import { turnInto } from "@/lib/project-kind";
+import { turnIntoLabel } from "@/lib/project-name";
 import { PILL } from "@/lib/pill";
 import { cn } from "@/lib/utils";
 import { projectName } from "@/lib/project-name";
@@ -31,9 +33,10 @@ type Props = {
   onOpenProject: (id: string) => void;
 };
 
-// One project, laid out like Linear's: its photo, a large title and its
-// description, its properties as pills (status, dates, what it waits on),
-// then its tasks and notes.
+// One area or project, laid out like Linear's: its photo, a large title
+// and its description, a project's properties as pills (status, dates,
+// what it waits on), then its tasks and notes. An area has no finish
+// line, so no pills and no timeline: just its list.
 export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, onOpenProject }: Props) {
   const last = (useStoreQuery(async (store) => (await store.projects()).length, []) ?? 2) === 1;
   const [tab, setTab] = useTab(project.id, onOpenNote);
@@ -48,14 +51,16 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
       }
       return next;
     });
-  useEffect(() => onCommand("toggle-timeline", toggle), []);
+  const isArea = project.kind === "area";
+  useEffect(() => (isArea ? undefined : onCommand("toggle-timeline", toggle)), [isArea]);
+  useEffect(() => onCommand("turn-into", () => void turnInto(project)), [project]);
   const save = (fields: Record<string, string | null>) => void change((store) => store.edit("project", project.id, fields));
   return (
     <div className="flex flex-col gap-4">
       <TopBar>
         <span className="min-w-0 truncate font-medium">{projectName(project)}</span>
         <DragSpace />
-        {tab === "tasks" && (
+        {tab === "tasks" && !isArea && (
           <button
             type="button"
             data-tap
@@ -70,16 +75,20 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
         <DropdownMenu>
           <DropdownMenuTrigger
             data-tap
-            aria-label="Project actions"
+            aria-label={isArea ? "Area actions" : "Project actions"}
             className="grid size-7 shrink-0 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <Ellipsis className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => void turnInto(project)}>
+              <ArrowRightLeft />
+              {turnIntoLabel(project)}
+            </DropdownMenuItem>
             {/* Into the Bin, with its tasks and notes, until restored; never the space's last. */}
             <DropdownMenuItem variant="destructive" disabled={last} onSelect={() => void change((store) => store.remove("project", project.id))}>
               <Trash2 />
-              Delete project
+              {isArea ? "Delete area" : "Delete project"}
             </DropdownMenuItem>
             {last && <p className="px-2 pb-1.5 text-xs text-muted-foreground">{NEEDS_A_PROJECT}</p>}
           </DropdownMenuContent>
@@ -89,28 +98,30 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
         <ProjectPhoto project={project} />
         <InlineText
           key={project.id}
-          aria-label="Project title"
+          aria-label={isArea ? "Area title" : "Project title"}
           value={project.title}
-          placeholder="Untitled project"
+          placeholder={isArea ? "Untitled area" : "Untitled project"}
           onSave={(title) => save({ title })}
           className="-mx-1.5 w-[calc(100%+0.75rem)] text-2xl font-semibold pointer-coarse:min-h-12"
         />
         <Description projectId={project.id} />
-        <div className="flex flex-wrap items-center gap-2">
-          <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} className={cn(PILL, "border-border data-[size=sm]:h-8 data-[size=sm]:rounded-full pointer-coarse:data-[size=sm]:h-12")} />
-          <div className="flex h-8 items-center gap-0.5 rounded-full border bg-background/60 px-1.5 text-sm pointer-coarse:h-12">
-            <DatePicker label="Project start date" placeholder="Start" value={project.startDate} notAfter={project.targetDate} onChange={(start_date) => save({ start_date })} className="rounded-full" />
-            <ArrowRight className="size-3.5 text-muted-foreground" />
-            <DatePicker label="Project finish-by date" placeholder="Finish by" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} className="rounded-full" />
+        {!isArea && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ProjectStatusSelect status={project.status} onChange={(status) => save({ status })} className={cn(PILL, "border-border data-[size=sm]:h-8 data-[size=sm]:rounded-full pointer-coarse:data-[size=sm]:h-12")} />
+            <div className="flex h-8 items-center gap-0.5 rounded-full border bg-background/60 px-1.5 text-sm pointer-coarse:h-12">
+              <DatePicker label="Project start date" placeholder="Start" value={project.startDate} notAfter={project.targetDate} onChange={(start_date) => save({ start_date })} className="rounded-full" />
+              <ArrowRight className="size-3.5 text-muted-foreground" />
+              <DatePicker label="Project finish-by date" placeholder="Finish by" value={project.targetDate} notBefore={project.startDate} onChange={(target_date) => save({ target_date })} className="rounded-full" />
+            </div>
+            <ProjectLinks project={project} onOpen={onOpenProject} />
           </div>
-          <ProjectLinks project={project} onOpen={onOpenProject} />
-        </div>
+        )}
       </div>
       <TasksAndNotes
         tab={tab}
         onTab={setTab}
         tasks={
-          mode === "list" ? (
+          mode === "list" || isArea ? (
             <div className="mx-auto w-full max-w-3xl px-4">
               <ItemList projectId={project.id} openId={openId} onOpen={onOpen} />
             </div>

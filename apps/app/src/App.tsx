@@ -173,6 +173,7 @@ export function App({ account }: { account: Account }) {
           }}
           account={account}
           noteOpen={opened?.kind === "note"}
+          shown={project}
         />
         <ThemePicker />
         <ProfileDialog />

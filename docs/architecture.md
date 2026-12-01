@@ -308,7 +308,7 @@ A project holds two kinds of thing: tasks, and **notes**, everything kept that i
 
 ## Projects and items on screen
 
-- **The sidebar** lists projects in their order, each with its status icon; **+** asks for a new project's name. Every task and note is in a project; there's no Inbox.
+- **The sidebar** lists **Areas** above **Projects**, each in its own order, an area with an icon of its own and a project with its status icon; each heading's **+** asks for a new one's name. An area's page has no status, dates, waiting on or timeline, and the space timeline leaves areas out; either turns into the other from its menu or Search. Every task and note is in an area or project; there's no Inbox.
 - **A project's items** are grouped by status: Doing, To do, Someday, Done. Empty groups are hidden, except Todo, so there's always somewhere to add. Items without a status sit with the backlog.
 - **Rows open items.** An item's title is edited on its page, not in the row, so a tap on a phone opens it. The row's status and priority are menus, and it shows how many of its subtasks are finished (done or cancelled) out of how many.
 - **A task's page** shows where the item is in breadcrumbs (its project, and its parent if it's a subtask, each a link back), its title edited in place, its status, priority and labels, and, for an item that isn't itself a subtask, its subtasks with a field to add more. Escape closes it, except in a field, where Escape undoes the typing. Switching project closes it, and so does a shortcut for the page behind it (C, N, S, 1, 2, V), which then acts there.

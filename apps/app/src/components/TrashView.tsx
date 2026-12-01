@@ -1,4 +1,4 @@
-import { Circle, FolderKanban, RotateCcw, StickyNote } from "lucide-react";
+import { Circle, FolderKanban, Layers, RotateCcw, StickyNote } from "lucide-react";
 import { DragSpace, TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { change } from "@/lib/change";
@@ -27,7 +27,9 @@ export function TrashView() {
           <ul className="flex flex-col">
             {trash.map((thing) => (
               <li key={thing.id} className="flex h-11 items-center gap-2.5 rounded-md px-2 hover:bg-muted/40">
-                {thing.kind === "project" ? (
+                {thing.kind === "project" && thing.isArea ? (
+                  <Layers aria-label="Area" className="size-4 shrink-0 text-muted-foreground" />
+                ) : thing.kind === "project" ? (
                   <FolderKanban aria-label="Project" className="size-4 shrink-0 text-muted-foreground" />
                 ) : thing.kind === "note" ? (
                   <StickyNote aria-label="Note" className="size-4 shrink-0 text-muted-foreground" />

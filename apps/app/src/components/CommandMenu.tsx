@@ -15,12 +15,14 @@ import { BLACK, PRESETS, WHITE, showTheme } from "@/lib/theme";
 import { useStoreQuery } from "@/lib/use-store-query";
 import type { Opened, View } from "@/lib/view";
 import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
-import { projectName } from "@/lib/project-name";
+import { projectName, turnIntoLabel } from "@/lib/project-name";
 
 type Props = {
   projects: readonly Project[];
   /** A note is open, so it can be made a task. */
   noteOpen: boolean;
+  /** The area or project on the page, which can be turned into the other. */
+  shown: Project | undefined;
   onSelect: (view: View) => void;
   /** Opens a task or note found by searching, in its project. */
   onFind: (found: Opened, projectId: string | null) => void;
@@ -31,7 +33,7 @@ const mod = isMacOS ? "⌘" : "Ctrl+";
 
 // ⌘K (Ctrl+K elsewhere), from anywhere: go to Me, a project, the
 // timeline or the Bin, find a task or note by its title, or do something.
-export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: Props) {
+export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, shown }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   // Each time it opens, it starts empty.
@@ -106,6 +108,12 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
                 New section
                 <CommandShortcut>S</CommandShortcut>
               </CommandItem>
+              {shown && (
+                <CommandItem onSelect={() => run("turn-into")}>
+                  <ArrowRightLeft />
+                  {turnIntoLabel(shown)}
+                </CommandItem>
+              )}
               <CommandItem onSelect={() => run("new-area")}>
                 <Plus />
                 New area

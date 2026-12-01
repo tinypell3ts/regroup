@@ -6,10 +6,10 @@ import { change } from "@/lib/change";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { projectName } from "@/lib/project-name";
 
-// Every project in the space on one timeline, from each one's start to its
+// Every project in the space (not its areas, which have no finish line) on one timeline, from each one's start to its
 // finish-by date, with what waits on what between them. Tapping one opens it.
 export function SpaceTimeline({ onOpen }: { onOpen: (projectId: string) => void }) {
-  const projects = useStoreQuery((store) => store.projects(), []) ?? [];
+  const projects = useStoreQuery((store) => store.scheduledProjects(), []) ?? [];
   const links = useStoreQuery((store) => store.projectDependencies(), []) ?? [];
   const allTasks = useStoreQuery((store) => store.projectTasks(), []) ?? new Map<string, Task>();
   const save = (id: string, dates: { startDate: string | null; dueDate: string | null }) =>
