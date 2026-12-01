@@ -191,7 +191,7 @@ export function App({ account }: { account: Account }) {
             showNotes();
           }}
         />
-        <BackButton pageOpen={pageOpen} goBack={back} />
+        <BackButton pageOpen={pageOpen} goBack={back} away={view.kind !== "me"} goHome={() => select({ kind: "me" })} />
         <SidebarInset className="min-w-0 flex-row">
           {opened && (
             <div className="flex min-w-0 flex-1 flex-col">

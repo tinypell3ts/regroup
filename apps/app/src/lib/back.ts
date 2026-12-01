@@ -1,6 +1,6 @@
 import { onBackButtonPress } from "@tauri-apps/api/app";
 import type { PluginListener } from "@tauri-apps/api/core";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Android's Back closes whatever's open on top (the command menu, an
 // open task or note, the sidebar), one at a time. With nothing open it does what
@@ -40,4 +40,24 @@ export function useBackButton(active: boolean, close: () => void): void {
       sync();
     };
   }, [active]);
+}
+
+/**
+ * For a menu, popover or list that may or may not be told whether it's
+ * open: keeps track itself when it isn't, and closes on Back while open.
+ * The shadcn roots use it, so every one of them closes on Back.
+ */
+export function useClosesOnBack(
+  open: boolean | undefined,
+  defaultOpen: boolean | undefined,
+  onOpenChange: ((open: boolean) => void) | undefined,
+): { open: boolean; onOpenChange: (open: boolean) => void } {
+  const [own, setOwn] = useState(defaultOpen ?? false);
+  const isOpen = open ?? own;
+  const change = (next: boolean) => {
+    if (open === undefined) setOwn(next);
+    onOpenChange?.(next);
+  };
+  useBackButton(isOpen, () => change(false));
+  return { open: isOpen, onOpenChange: change };
 }

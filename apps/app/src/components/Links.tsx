@@ -2,7 +2,6 @@ import { Plus, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useBackButton } from "@/lib/back";
 import { cn } from "@/lib/utils";
 
 // Lists of linked things in a panel, each opened by its title and
@@ -61,7 +60,6 @@ type AddLinkProps = {
 // A searchable list of what can be linked.
 export function AddLink({ label, find, candidates, onPick }: AddLinkProps) {
   const [open, setOpen] = useState(false);
-  useBackButton(open, () => setOpen(false));
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger data-tap className="flex h-7 items-center gap-2 self-start rounded px-1 text-muted-foreground hover:bg-muted hover:text-foreground">

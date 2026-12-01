@@ -2,7 +2,6 @@ import { REACTIONS, type Reactable, type ReactionEmoji } from "@regroup/core";
 import { SmilePlus } from "lucide-react";
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useBackButton } from "@/lib/back";
 import { change } from "@/lib/change";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
@@ -13,7 +12,6 @@ import { cn } from "@/lib/utils";
 export function Reactions({ ownerType, ownerId }: { ownerType: Reactable; ownerId: string }) {
   const found = useStoreQuery(async (store) => (await store.reactions(ownerType, [ownerId])).get(ownerId) ?? [], [ownerType, ownerId]) ?? [];
   const [picking, setPicking] = useState(false);
-  useBackButton(picking, () => setPicking(false));
   const react = (emoji: ReactionEmoji) => void change((store) => store.react(ownerType, ownerId, emoji));
 
   return (

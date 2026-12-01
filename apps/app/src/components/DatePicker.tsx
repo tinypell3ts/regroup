@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useBackButton } from "@/lib/back";
 import { formatDay, fromPickerDate, toPickerDate } from "@/lib/day";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +26,6 @@ type Props = {
 // A day, picked from a calendar, or cleared. Shown as "Mon 15 Mar".
 export function DatePicker({ value, onChange, label, placeholder = "Set date", notBefore, notAfter, late, className }: Props) {
   const [open, setOpen] = useState(false);
-  useBackButton(open, () => setOpen(false));
   const today = localToday();
   const pick = (date: string | null) => {
     onChange(date);
