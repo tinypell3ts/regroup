@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Breadcrumbs, type Crumb } from "@/components/Breadcrumbs";
-import { DragSpace, TopBar } from "@/components/TopBar";
+import { TopBar } from "@/components/TopBar";
 
 type Props = {
   /** Where it sits, each step a link back, ending with its own name. */
@@ -29,7 +29,6 @@ export function FullPage({ crumbs, actions, title, properties, children }: Props
     >
       <TopBar>
         <Breadcrumbs crumbs={crumbs} />
-        <DragSpace />
         {actions}
       </TopBar>
       <div className="@container">
