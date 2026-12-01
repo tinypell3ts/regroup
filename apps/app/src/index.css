@@ -213,6 +213,28 @@ html.gradient [data-slot="sidebar"][data-mobile="true"] {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* On a phone the page scrolls under the status bar, so the strip behind
+   it is covered in the page's own colour. (No height where there's no
+   status bar to keep clear of, as on the Mac.) */
+#root::before {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 30;
+  height: env(safe-area-inset-top);
+  background: var(--background);
+}
+html.gradient #root::before {
+  background: var(--app-gradient);
+  background-attachment: fixed;
+}
+/* Whatever's scrolled into view (a section, a row moved to by the
+   keyboard) stops below the top bar, not under it. */
+html {
+  scroll-padding-top: calc(env(safe-area-inset-top) + 44px);
+}
+
 /* The editor's text. Tailwind's reset removes browser defaults, so the
    document sets its own. */
 .tiptap {
