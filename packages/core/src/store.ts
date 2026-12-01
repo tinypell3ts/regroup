@@ -31,7 +31,7 @@ export interface Sql {
 // newer schema, say) is skipped, and nothing outside this list is ever
 // put into SQL as a name.
 export const SYNCED_FIELDS = {
-  project: ["title", "status", "sort_key", "deleted_at", "start_date", "target_date", "image_hash", "image_preview_hash"],
+  project: ["title", "status", "sort_key", "deleted_at", "start_date", "target_date", "image_hash", "image_preview_hash", "kind"],
   item: ["title", "status", "deleted_at", "project_id", "parent_item_id", "priority", "sort_key", "start_date", "due_date", "is_milestone"],
   label: ["name", "color", "deleted_at"],
   // An item's labels: one row per item and label. Two devices adding the
@@ -153,6 +153,8 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
   ],
   // Schema version 8: a project's photo, by its hash and its preview's.
   [`ALTER TABLE project ADD COLUMN image_hash TEXT`, `ALTER TABLE project ADD COLUMN image_preview_hash TEXT`],
+  // Schema version 9: whether a project is an area, kept up with and never finished.
+  [`ALTER TABLE project ADD COLUMN kind TEXT`],
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
@@ -162,10 +164,10 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
 export const ITEM_STATUSES = ["backlog", "todo", "in_progress", "done"] as const;
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
 
-/** The status an item shows as: cancelled as done, and anything unknown as none. */
-/** Why a space's last project can't be deleted. */
-export const LAST_PROJECT = "a space needs at least one project";
+/** Why a space's last area or project can't be deleted. */
+export const LAST_PROJECT = "a space needs at least one area or project";
 
+/** The status an item shows as: cancelled as done, and anything unknown as none. */
 export function shownItemStatus(status: string | null): ItemStatus | null {
   if (status === "cancelled") return "done";
   return ITEM_STATUSES.find((s) => s === status) ?? null;
@@ -188,6 +190,19 @@ export function isFinished(status: string | null): boolean {
 
 export const PROJECT_STATUSES = ["planned", "in_progress", "paused", "completed"] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+
+// A project has a finish line; an area (everyday life, the kids, the home)
+// is kept up with and never finished, so it has no status, dates or links
+// of its own. Both live in the project table, so turning one into the
+// other is a change to one field, and what an area doesn't use stays
+// stored, to come back if it's a project again.
+export const PROJECT_KINDS = ["project", "area"] as const;
+export type ProjectKind = (typeof PROJECT_KINDS)[number];
+
+/** What a project is: an area, or (for anything else, such as a row from before areas) a project. */
+export function shownProjectKind(kind: string | null): ProjectKind {
+  return kind === "area" ? "area" : "project";
+}
 
 /** The status a project shows as: cancelled as done (completed), and anything unknown as none. */
 export function shownProjectStatus(status: string | null): ProjectStatus | null {
@@ -232,10 +247,11 @@ export const Item = z
 export type Item = z.output<typeof Item>;
 
 export const Project = z
-  .object({ id: z.string(), title: text, status: text, sort_key: text, start_date: StoredDate, target_date: StoredDate, image_hash: text, image_preview_hash: text })
+  .object({ id: z.string(), title: text, status: text, sort_key: text, start_date: StoredDate, target_date: StoredDate, image_hash: text, image_preview_hash: text, kind: text })
   .transform((r) => ({
     id: r.id,
     title: r.title,
+    kind: shownProjectKind(r.kind),
     status: r.status,
     sortKey: r.sort_key,
     startDate: r.start_date,
@@ -314,9 +330,11 @@ export type Label = z.infer<typeof Label>;
 // inside something deleted already (its project, or its parent), so each
 // thing shows once and restoring it brings back what's inside.
 export const Trashed = z
-  .object({ kind: z.enum(["project", "item", "note"]), id: z.string(), title: text, deleted_at: z.string(), project_title: text, parent_title: text })
+  .object({ kind: z.enum(["project", "item", "note"]), id: z.string(), title: text, deleted_at: z.string(), project_title: text, parent_title: text, is_area: flag })
   .transform((r) => ({
     kind: r.kind,
+    /** A deleted project that's an area. */
+    isArea: r.is_area,
     id: r.id,
     title: r.title,
     deletedAt: r.deleted_at,
@@ -591,13 +609,14 @@ export class LocalStore {
   }
 
   /**
-   * Makes sure the space has a project: if it has none, the one given,
-   * with the id every device works out for it, so they all make the same.
-   * Whether it made it.
+   * Makes sure the space has an area or project: if it has none, the one
+   * given, with the id every device works out for it, so they all make the
+   * same. Whether it made it.
    */
-  async ensureProject(id: string, title: string): Promise<boolean> {
+  async ensureProject(id: string, title: string, kind: ProjectKind = "project"): Promise<boolean> {
     if ((await this.projects()).length > 0) return false;
-    await this.edit("project", id, { title, status: "planned", sort_key: keyBetween(null, null), deleted_at: null });
+    const shape: Record<string, FieldValue> = kind === "area" ? { kind } : { kind, status: "planned" };
+    await this.edit("project", id, { title, ...shape, sort_key: keyBetween(null, null), deleted_at: null });
     return true;
   }
 
@@ -607,16 +626,16 @@ export class LocalStore {
     const since = new Date(this.now() - KEEP_DELETED_MS).toISOString();
     const rows = await this.sql.select(
       `SELECT * FROM (
-       SELECT 'project' AS kind, id, title, deleted_at, NULL AS project_title, NULL AS parent_title
+       SELECT 'project' AS kind, id, title, deleted_at, NULL AS project_title, NULL AS parent_title, kind = 'area' AS is_area
          FROM project WHERE deleted_at IS NOT NULL
        UNION ALL
-       SELECT 'item', item.id, item.title, item.deleted_at, project.title, parent.title
+       SELECT 'item', item.id, item.title, item.deleted_at, project.title, parent.title, 0
          FROM item
          LEFT JOIN project ON project.id = item.project_id
          LEFT JOIN item AS parent ON parent.id = item.parent_item_id
          WHERE item.deleted_at IS NOT NULL AND project.deleted_at IS NULL AND parent.deleted_at IS NULL
        UNION ALL
-       SELECT 'note', note.id, note.title, note.deleted_at, project.title, NULL
+       SELECT 'note', note.id, note.title, note.deleted_at, project.title, NULL, 0
          FROM note
          LEFT JOIN project ON project.id = note.project_id
          WHERE note.deleted_at IS NOT NULL AND project.deleted_at IS NULL
@@ -1065,7 +1084,7 @@ export class LocalStore {
   }
 
   async projects(): Promise<Project[]> {
-    const rows = await this.sql.select(`SELECT id, title, status, sort_key, start_date, target_date, image_hash, image_preview_hash FROM project WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
+    const rows = await this.sql.select(`SELECT id, title, status, sort_key, start_date, target_date, image_hash, image_preview_hash, kind FROM project WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
     return rows.map((row) => Project.parse(row));
   }
 

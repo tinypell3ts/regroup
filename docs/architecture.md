@@ -117,8 +117,8 @@ member         space_id, user_id, joined_at
 invite         code_hash, space_id, created_by, created_at, expires_at, used_by, used_at
 
 -- Synced, one copy per space (Durable Object and every member's device)
-project        id, space_id, title, status, lead_id,
-               start_date, target_date, sort_key
+project        id, space_id, title, kind (area or project), status, lead_id,
+               start_date, target_date, sort_key    -- an area keeps but doesn't use status, dates and links
 project_dependency  id, blocker_project_id, blocked_project_id
 
 item           id, project_id, parent_item_id,      -- one level of subtasks
@@ -270,7 +270,7 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 A project holds two kinds of thing: tasks, and **notes**, everything kept that isn't something to do ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)).
 
 - **A note is a card** with a title and any mix of words (from a line to a long document, in **TipTap**), a link (shown with its page's title and picture, which the Worker fetches, since the web view can't read other sites) and, later, photos and files.
-- **A note belongs to a project**, as every task does, and is shared with everyone in the space. A task or note in no project (the old Inbox, or an older version's) goes to the Bin, and comes back in the space's first project if restored; a space always has a project, starting with **First project**, whose id every device works out from the space's, and its last can't be deleted ([ADR-0025](adrs/0025-put-every-task-and-note-in-a-project.md)).
+- **A note belongs to a project**, as every task does, and is shared with everyone in the space. A task or note in no project (the old Inbox, or an older version's) goes to the Bin, and comes back in the space's first project if restored; a space always has an area or project, starting with the area **Everyday**, whose id every device works out from the space's, and its last can't be deleted ([ADR-0025](adrs/0025-put-every-task-and-note-in-a-project.md)). An **area** is a project with `kind` set to `area`: kept up with and never finished, so it shows no status, dates or links ([ADR-0026](adrs/0026-keep-areas-and-projects-in-one-table.md)).
 - **A project's notes are sorted into sections** ([ADR-0011](adrs/0011-sort-notes-into-sections.md)), such as Dresses and outfits or Planning permission: a note is in one, or **Unsorted**. Sections are for notes only; tasks stay grouped by status.
 - **Notes and tasks connect** through links: a task links to single notes (`note_item`) and to whole sections (`section_item`, [ADR-0012](adrs/0012-link-tasks-to-sections-as-well-as-notes.md)), showing whatever notes a section holds now; a note shows its tasks; and a note can be turned into a task, linked to it. Making a task puts it to do, at the end of the note's project (or the Inbox). A deleted note goes to the Bin, and its links come back with it.
 - **A task has a description** ([ADR-0013](adrs/0013-give-tasks-a-description.md)), written and synced exactly as a note's words are, under the title on its page.

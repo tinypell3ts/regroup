@@ -19,7 +19,7 @@ export {
   parseServerMessage,
 } from "./protocol";
 export { uuidv7 } from "./id";
-export { Attachment, Comment, ITEM_STATUSES, Item, LAST_PROJECT, MAX_COMMENT, Note, NoteSection, REACTIONS, type Commentable, type NewAttachment, type Reactable, type ReactionEmoji, type Reactions, isFinished, projectTaskOf, shownItemStatus, shownProjectStatus, taskOf, Label, LocalStore, Trashed, PRIORITIES, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectStatus, type SyncedTable, type Linkable } from "./store";
+export { Attachment, Comment, ITEM_STATUSES, Item, LAST_PROJECT, MAX_COMMENT, Note, NoteSection, REACTIONS, type Commentable, type NewAttachment, type Reactable, type ReactionEmoji, type Reactions, isFinished, projectTaskOf, shownItemStatus, shownProjectKind, shownProjectStatus, taskOf, Label, LocalStore, Trashed, PRIORITIES, PROJECT_KINDS, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectKind, type ProjectStatus, type SyncedTable, type Linkable } from "./store";
 export {
   MAX_RETRY_MS,
   PING_EVERY_MS,
@@ -82,7 +82,7 @@ export {
   Space,
   SpaceName,
   Spaces,
-  FIRST_PROJECT_NAME,
+  FIRST_AREA_NAME,
   firstProjectId,
   inviteState,
   newInviteCode,

@@ -9,11 +9,11 @@ import { uuidv7 } from "./id";
 export const SpaceName = z.string().trim().min(1).max(60);
 export const DEFAULT_SPACE_NAME = "My space";
 
-/** What the project every space starts with is called, until it's renamed. */
-export const FIRST_PROJECT_NAME = "First project";
+/** What the area every space starts with is called, until it's renamed. */
+export const FIRST_AREA_NAME = "Everyday";
 
 /**
- * The id of the project a space starts with, worked out from the space's
+ * The id of the area a space starts with, worked out from the space's
  * own: every device that makes it makes the same row, so two doing it at
  * once still give one project. A UUIDv7 with the space's time and bits
  * from a hash of its id.

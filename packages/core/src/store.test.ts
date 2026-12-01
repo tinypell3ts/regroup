@@ -6,7 +6,7 @@ import { inLoops, isBlocked } from "./schedule";
 import { firstProjectId } from "./spaces";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
-import { LAST_PROJECT, LocalStore, MIGRATIONS, isFinished, shownItemStatus, shownProjectStatus, type ItemStatus, type Sql } from "./store";
+import { LAST_PROJECT, LocalStore, MIGRATIONS, isFinished, shownItemStatus, shownProjectKind, shownProjectStatus, type ItemStatus, type Sql } from "./store";
 import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -1043,6 +1043,62 @@ describe("every task and note in a project", () => {
     await store.create("project", { title: "Garden" });
     expect(await store.ensureProject(await firstProjectId("01a22b7d-3293-73c7-b22d-fcfc427968d7"), "First project")).toBe(false);
     expect((await store.projects()).map((p) => p.title)).toEqual(["Garden"]);
+  });
+});
+
+describe("areas", () => {
+  test.each([
+    ["area", "area"],
+    ["project", "project"],
+    [null, "project"],
+    ["something newer", "project"],
+  ] as [string | null, string][])("a project's kind %p reads as %p", (stored, shown) => expect<string>(shownProjectKind(stored)).toBe(shown));
+
+  test("a project from before areas is a project", async () => {
+    const { store } = await device();
+    await store.create("project", { title: "Kitchen" });
+    expect((await store.projects()).map((p) => p.kind)).toEqual(["project"]);
+  });
+
+  test("turning a project into an area and back keeps its status, dates and links, on every device", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const kitchen = await a.store.create("project", { title: "Kitchen", status: "in_progress", start_date: "2026-12-01", target_date: "2027-03-01", sort_key: "a" });
+    const garden = await a.store.create("project", { title: "Garden", sort_key: "b" });
+    await a.store.create("project_dependency", { blocker_id: garden, blocked_id: kitchen });
+    await a.store.edit("project", kitchen, { kind: "area" });
+    await deliver(a.store, b.store);
+    expect((await b.store.projects()).find((p) => p.id === kitchen)?.kind).toBe("area");
+    await b.store.edit("project", kitchen, { kind: "project" });
+    await deliver(b.store, a.store);
+    const back = (await a.store.projects()).find((p) => p.id === kitchen);
+    expect([back?.kind, back?.status, back?.startDate, back?.targetDate]).toEqual(["project", "in_progress", "2026-12-01", "2027-03-01"]);
+    expect(await a.store.dependencies("project")).toHaveLength(1);
+  });
+
+  test("a space can start with an area, which has no status", async () => {
+    const { store } = await device();
+    const id = await firstProjectId("01a22b7d-3293-73c7-b22d-fcfc427968d7");
+    expect(await store.ensureProject(id, "Everyday", "area")).toBe(true);
+    expect((await store.projects()).map((p) => [p.id, p.title, p.kind, p.status])).toEqual([[id, "Everyday", "area", null]]);
+  });
+
+  test("the last-one rule counts areas and projects together", async () => {
+    const { store } = await device();
+    const everyday = await store.create("project", { title: "Everyday", kind: "area" });
+    const garden = await store.create("project", { title: "Garden" });
+    await store.remove("project", garden);
+    await expect(store.remove("project", everyday)).rejects.toThrow(LAST_PROJECT);
+  });
+
+  test("the Bin says which deleted projects are areas", async () => {
+    const { store } = await device();
+    await store.create("project", { title: "Kitchen" });
+    const kids = await store.create("project", { title: "Kids", kind: "area" });
+    const garden = await store.create("project", { title: "Garden" });
+    await store.remove("project", kids);
+    await store.remove("project", garden);
+    expect((await store.trash()).map((t) => [t.title, t.isArea]).sort()).toEqual([["Garden", false], ["Kids", true]]);
   });
 });
 

@@ -1,7 +1,7 @@
 # Phase 13. Areas
 
-- **Status:** Agreed
-- **Started:** —
+- **Status:** In progress
+- **Started:** 2026-12-01
 - **Finished:** —
 
 ## Goal

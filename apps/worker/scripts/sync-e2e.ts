@@ -3,7 +3,7 @@
 // has its own SQLite (in memory) and its own sync client, talking to the
 // Worker over real WebSockets, as two devices of one test account in a
 // space of its own (`test-account.ts`); SYNC_URL picks the Worker.
-import { AccountClient, FIRST_PROJECT_NAME, FileSync, LocalStore, SyncClient, firstProjectId, keyBetween, moveTo, type FileServer, type LocalFiles, type SyncStatus } from "@regroup/core";
+import { AccountClient, FIRST_AREA_NAME, FileSync, LocalStore, SyncClient, firstProjectId, keyBetween, moveTo, type FileServer, type LocalFiles, type SyncStatus } from "@regroup/core";
 import * as Y from "yjs";
 import { bunSql } from "@regroup/core/test-sql";
 import { HTTP_BASE, SYNC_BASE, testAccount } from "./test-account";
@@ -54,16 +54,16 @@ b.sync.start();
 await synced(a, b);
 check("two devices connect and catch up", true);
 
-// A new space has no projects: both devices make First project at once,
+// A new space has no areas or projects: both devices make Everyday at once,
 // with the id they each work out from the space's, and end up with one.
 const firstId = await firstProjectId(spaceId);
-const made = await Promise.all([a, b].map((d) => d.store.ensureProject(firstId, FIRST_PROJECT_NAME)));
+const made = await Promise.all([a, b].map((d) => d.store.ensureProject(firstId, FIRST_AREA_NAME, "area")));
 a.sync.changed();
 b.sync.changed();
 await synced(a, b);
 const projectsOn = async (d: Device) => (await d.store.projects()).map((p) => `${p.id} ${p.title}`).join();
-check("both make First project in a new space at once", made.every(Boolean));
-check("and both end up with the one project", (await projectsOn(a)) === `${firstId} ${FIRST_PROJECT_NAME}` && (await projectsOn(b)) === (await projectsOn(a)));
+check("both make Everyday in a new space at once", made.every(Boolean));
+check("and both end up with the one area", (await projectsOn(a)) === `${firstId} ${FIRST_AREA_NAME}` && (await projectsOn(b)) === (await projectsOn(a)));
 
 // Online: an edit on one appears on the other within a second.
 const id = await a.store.create("item", { title: "Get quotes", status: "todo" });
