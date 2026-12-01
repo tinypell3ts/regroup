@@ -18,7 +18,8 @@ export function AssigneeMark({ item }: { item: Pick<Item, "assigneeId"> }) {
   if (!shared || id === null) return null;
   const label = assigneeLabel(id, members, meId);
   return (
-    <span title={label} className="shrink-0">
+    // Clear of the due date beside it, even where a touch screen packs the row tighter.
+    <span title={label} className="ml-1 shrink-0">
       <Avatar person={members.find((m) => m.id === id)} id={id} className="size-5" />
       <span className="sr-only">{label}</span>
     </span>

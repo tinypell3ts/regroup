@@ -35,13 +35,13 @@ type Props = {
   onOpen: () => void;
 };
 
-// One item, laid out as Linear's: priority and status (each a menu), then
-// the title, which opens the item, then whether it has new comments, whether you've picked it for today,
-// whether it's blocked, its subtask progress, labels, due date and who's doing it.
+// One item, after Linear's: its status (a menu), then the title, which
+// opens the item, then whether it has new comments, whether you've picked
+// it for today, whether it's blocked, its subtask progress, its priority
+// if it has one (a menu), labels, due date and who's doing it.
 export function ItemRow({ item, labels, subtasks, blocked, open, fresh, today, onSave, onOpen }: Props) {
   return (
     <div className={cn("flex h-10 items-center gap-1.5 rounded-md px-2 hover:bg-muted/40 pointer-coarse:h-12 pointer-coarse:gap-0.5", open && "bg-muted/60")}>
-      <PriorityMenu priority={item.priority} onChange={(priority) => onSave({ priority })} />
       <ItemStatusMenu status={item.status} onChange={(status) => onSave({ status })} />
       <button
         type="button"
@@ -63,6 +63,8 @@ export function ItemRow({ item, labels, subtasks, blocked, open, fresh, today, o
           {subtasks.done}/{subtasks.total}
         </span>
       )}
+      {/* Only once set, so a row without one starts with its status and title. */}
+      {Boolean(item.priority) && <PriorityMenu priority={item.priority} onChange={(priority) => onSave({ priority })} />}
       <LabelChips labels={labels} />
       <DueDate item={item} />
       <AssigneeMark item={item} />
