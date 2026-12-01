@@ -3,7 +3,7 @@ import { App } from "@/App";
 import type { Account } from "@/components/AccountMenu";
 import { SignIn } from "@/components/SignIn";
 import { checkSession, savedSession } from "@/lib/account";
-import { openSpace } from "@/lib/store";
+import { openSpace, openStore } from "@/lib/store";
 import { stopSync, syncOtherSpaces } from "@/lib/sync";
 import { markStartup } from "@/lib/startup";
 
@@ -24,6 +24,8 @@ export function Start() {
       if (!live) return;
       if (!session) return setState({ kind: "signed-out" });
       openSpace(session.space.id, session.user.id);
+      // Its database starts opening now, while the app draws, rather than once What's on asks.
+      openStore().catch(() => undefined);
       setState({ kind: "signed-in", account: { email: session.user.email, space: session.space, spaces: session.spaces } });
       syncOtherSpaces(session.spaces.map((space) => space.id));
       if ((await checkSession(session)) === "ended" && live) {
