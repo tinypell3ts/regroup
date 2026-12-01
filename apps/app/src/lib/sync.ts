@@ -5,6 +5,7 @@ import { keepPlaced } from "./places";
 import { SYNC_BASE } from "./server";
 import { keychain } from "./session-token";
 import { currentSpaceId, openStore, storeChanged } from "./store";
+import { whenOpened } from "./startup";
 
 // The device syncs every space it's in: the one on screen, which the UI
 // hears about, and the others in the background, so each is up to date
@@ -24,33 +25,36 @@ const clients = new Map<string, Promise<SyncClient>>();
 function connect(spaceId: string, hooks: Pick<SyncOptions, "onStatus" | "onRemoteChanges">): Promise<SyncClient> {
   let client = clients.get(spaceId);
   if (!client) {
-    client = Promise.all([openStore(spaceId), keychain.get()]).then(([store, token]) => {
-      if (!token) throw new Error("not signed in");
-      const sync = new SyncClient(store, {
-        url: `${SYNC_BASE}/spaces/${spaceId}/sync`,
-        token,
-        ...hooks,
-        // Whenever it's caught up with the server, files added offline
-        // go too, previews of photos added elsewhere come, and anything in
-        // no project goes to the Bin (and an empty space gets a project).
-        onStatus: (status) => {
-          hooks.onStatus?.(status);
-          if (status !== "synced") return;
-          sendWaitingFiles(spaceId);
-          fetchPreviews(spaceId);
-          keepPlaced(spaceId, sync).catch((e: unknown) => console.error(`keeping ${spaceId} in projects:`, e));
-        },
-        onError: (error) => console.error(`sync ${spaceId}:`, error),
+    // Once the app has opened, so syncing's reads and writes don't slow What's on's first draw.
+    client = whenOpened()
+      .then(() => Promise.all([openStore(spaceId), keychain.get()]))
+      .then(([store, token]) => {
+        if (!token) throw new Error("not signed in");
+        const sync = new SyncClient(store, {
+          url: `${SYNC_BASE}/spaces/${spaceId}/sync`,
+          token,
+          ...hooks,
+          // Whenever it's caught up with the server, files added offline
+          // go too, previews of photos added elsewhere come, and anything in
+          // no project goes to the Bin (and an empty space gets a project).
+          onStatus: (status) => {
+            hooks.onStatus?.(status);
+            if (status !== "synced") return;
+            sendWaitingFiles(spaceId);
+            fetchPreviews(spaceId);
+            keepPlaced(spaceId, sync).catch((e: unknown) => console.error(`keeping ${spaceId} in projects:`, e));
+          },
+          onError: (error) => console.error(`sync ${spaceId}:`, error),
+        });
+        const wake = () => sync.wake();
+        window.addEventListener("focus", wake);
+        window.addEventListener("online", wake);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") wake();
+        });
+        sync.start();
+        return sync;
       });
-      const wake = () => sync.wake();
-      window.addEventListener("focus", wake);
-      window.addEventListener("online", wake);
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") wake();
-      });
-      sync.start();
-      return sync;
-    });
     clients.set(spaceId, client);
   }
   return client;

@@ -13,6 +13,24 @@ declare global {
 
 type Step = readonly [name: string, ms: number];
 
+/** How long anything waiting for the app to open waits at most: on the sign-in screen, say, it never does. */
+const OPENED_AT_MOST_MS = 3000;
+
+let markOpened: () => void = () => undefined;
+const opened = new Promise<void>((resolve) => {
+  markOpened = resolve;
+});
+if (typeof window !== "undefined") setTimeout(() => markOpened(), OPENED_AT_MOST_MS);
+
+/**
+ * Once the app has opened: What's on drawn with your tasks, or a few
+ * seconds on, whichever is first. Work that can wait (syncing) waits for
+ * it, so it doesn't slow the first draw.
+ */
+export function whenOpened(): Promise<void> {
+  return opened;
+}
+
 const steps: Step[] = [];
 let reported = false;
 
@@ -36,4 +54,5 @@ export function reportFullyDrawn(): void {
   const line = stepsLine(steps);
   if (window.RegroupStartup) window.RegroupStartup.fullyDrawn(line, now);
   else console.info(`opening: ${line}`);
+  markOpened();
 }
