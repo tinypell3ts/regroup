@@ -1,6 +1,6 @@
 import { addDays, localToday, nameOf, whatsOn, type Item, type ItemStatus, type Who, isFinished } from "@regroup/core";
 import { useEffect, useState } from "react";
-import { Check, Diamond } from "lucide-react";
+import { Check, Diamond, Sun, SunDim } from "lucide-react";
 import { AddTask } from "@/components/AddTask";
 import { AssigneeMark } from "@/components/Assignee";
 import { Avatar } from "@/components/Avatar";
@@ -13,6 +13,7 @@ import { formatDay } from "@/lib/day";
 import { greetingAt } from "@/lib/greeting";
 import { projectName } from "@/lib/project-name";
 import { useSwipe } from "@/lib/swipe";
+import { setToday } from "@/lib/today";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
@@ -80,8 +81,19 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
     void change((store) => store.edit("item", task.id, { status }));
     if (status === "done" && !isFinished(task.status)) setUndoing({ id: task.id, title: task.title || "Untitled", was: task.status });
   };
-  const row = (task: Item, late = false) => (
-    <TaskRow key={task.id} task={task} where={whereOf(task)} today={today} late={late} onOpen={onOpen} onStatus={(status) => setStatus(task, status)} />
+  // Swiping left picks a task coming up for today, or takes a picked one off.
+  const row = (task: Item, late = false, left?: "pick" | "unpick") => (
+    <TaskRow
+      key={task.id}
+      task={task}
+      where={whereOf(task)}
+      today={today}
+      late={late}
+      left={left}
+      onLeft={() => void setToday(task, left === "pick", members)}
+      onOpen={onOpen}
+      onStatus={(status) => setStatus(task, status)}
+    />
   );
   const coming = page.thisWeek.length + page.later.length;
 
@@ -119,14 +131,14 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
         <div data-item-list className="flex flex-col gap-6">
           {page.today.length > 0 && (
             <Section heading="Today" count={page.today.length}>
-              {page.today.map(({ task, why }) => row(task, why === "overdue"))}
+              {page.today.map(({ task, why }) => row(task, why === "overdue", why === "picked" ? "unpick" : undefined))}
             </Section>
           )}
           {coming > 0 && (
             <div className="flex flex-col gap-3">
               <h3 className="font-medium">Coming up</h3>
-              {page.thisWeek.length > 0 && <Section heading="This week" count={page.thisWeek.length} quiet>{page.thisWeek.map((task) => row(task))}</Section>}
-              {page.later.length > 0 && <Section heading="Later" count={page.later.length} quiet>{page.later.map((task) => row(task))}</Section>}
+              {page.thisWeek.length > 0 && <Section heading="This week" count={page.thisWeek.length} quiet>{page.thisWeek.map((task) => row(task, false, "pick"))}</Section>}
+              {page.later.length > 0 && <Section heading="Later" count={page.later.length} quiet>{page.later.map((task) => row(task, false, "pick"))}</Section>}
             </div>
           )}
         </div>
@@ -171,17 +183,33 @@ function Section({ heading, count, quiet, children }: { heading: string; count: 
   );
 }
 
-type RowProps = { task: Item; where: string; today: string; late: boolean; onOpen: (id: string) => void; onStatus: (status: ItemStatus) => void };
+type RowProps = {
+  task: Item;
+  where: string;
+  today: string;
+  late: boolean;
+  /** What swiping left does, if anything. */
+  left: "pick" | "unpick" | undefined;
+  onLeft: () => void;
+  onOpen: (id: string) => void;
+  onStatus: (status: ItemStatus) => void;
+};
 
 // One task: its status, title and place, and its day if it has one, red
-// when it's late. Swiped right with a finger, it's done.
-function TaskRow({ task, where, today, late, onOpen, onStatus }: RowProps) {
-  const { dx, handlers } = useSwipe(() => onStatus("done"));
+// when it's late. Swiped right with a finger, it's done; swiped left, it's
+// picked for today, or taken off.
+function TaskRow({ task, where, today, late, left, onLeft, onOpen, onStatus }: RowProps) {
+  const { dx, handlers } = useSwipe(() => onStatus("done"), left ? onLeft : undefined);
   return (
     <li {...handlers} className="relative touch-pan-y overflow-hidden rounded-md">
       {dx > 0 && (
         <div aria-hidden className="absolute inset-y-0 left-0 flex items-center bg-[var(--success)] px-4 text-background" style={{ width: dx }}>
           <Check className="size-5 shrink-0" />
+        </div>
+      )}
+      {dx < 0 && (
+        <div aria-hidden className="absolute inset-y-0 right-0 flex items-center justify-end bg-[var(--warning)] px-4 text-background" style={{ width: -dx }}>
+          {left === "unpick" ? <SunDim className="size-5 shrink-0" /> : <Sun className="size-5 shrink-0" />}
         </div>
       )}
       <div

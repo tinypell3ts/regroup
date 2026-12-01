@@ -16,13 +16,14 @@ import { useStoreQuery } from "@/lib/use-store-query";
 import type { Opened, View } from "@/lib/view";
 import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 import { projectName, turnIntoLabel } from "@/lib/project-name";
+import { usePickedToday } from "@/lib/today";
 
 type Props = {
   projects: readonly Project[];
   /** A note is open, so it can be made a task. */
   noteOpen: boolean;
-  /** A task is open, so it can be given to someone. */
-  taskOpen: boolean;
+  /** The open task, which can be picked for today or given to someone. */
+  openTaskId: string | undefined;
   /** The area or project on the page, which can be turned into the other. */
   shown: Project | undefined;
   onSelect: (view: View) => void;
@@ -35,8 +36,10 @@ const mod = isMacOS ? "⌘" : "Ctrl+";
 
 // ⌘K (Ctrl+K elsewhere), from anywhere: go to What's on, a project, the
 // timeline or the Bin, find a task or note by its title, or do something.
-export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, taskOpen, shown }: Props) {
+export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, openTaskId, shown }: Props) {
   const { shared } = usePeopleHere();
+  const picked = usePickedToday();
+  const taskOpen = openTaskId !== undefined;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   // Each time it opens, it starts empty.
@@ -111,6 +114,13 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, tas
                 New section
                 <CommandShortcut>S</CommandShortcut>
               </CommandItem>
+              {openTaskId !== undefined && (
+                <CommandItem onSelect={() => run("do-today")}>
+                  <Sun />
+                  {picked.has(openTaskId) ? "Not today" : "Do today"}
+                  <CommandShortcut>D</CommandShortcut>
+                </CommandItem>
+              )}
               {taskOpen && shared && (
                 <CommandItem onSelect={() => run("give-to")}>
                   <UserRound />

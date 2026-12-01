@@ -1,6 +1,6 @@
 import { isFinished, isOverdue, localToday, placeAt, type Item, type Project } from "@regroup/core";
-import { Diamond, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Diamond, Sun, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Comments } from "@/components/Comments";
 import { DatePicker } from "@/components/DatePicker";
 import { Dependencies } from "@/components/Dependencies";
@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { projectName } from "@/lib/project-name";
 import { AssigneePicker } from "@/components/Assignee";
 import { usePeopleHere } from "@/lib/account";
+import { onCommand } from "@/lib/commands";
+import { setToday, usePickedToday } from "@/lib/today";
 
 type Props = {
   itemId: string;
@@ -63,21 +65,24 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
     <FullPage
       crumbs={crumbs}
       actions={
-        <button
-          type="button"
-          data-tap
-          aria-label="Delete task"
-          title="Delete task"
-          onClick={() => {
-            // Back to the parent for a subtask, else to the list.
-            if (item.parentItemId) onOpen(item.parentItemId);
-            else onClose();
-            void change((store) => store.remove("item", item.id));
-          }}
-          className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive"
-        >
-          <Trash2 className="size-4" />
-        </button>
+        <>
+          <TodayToggle item={item} />
+          <button
+            type="button"
+            data-tap
+            aria-label="Delete task"
+            title="Delete task"
+            onClick={() => {
+              // Back to the parent for a subtask, else to the list.
+              if (item.parentItemId) onOpen(item.parentItemId);
+              else onClose();
+              void change((store) => store.remove("item", item.id));
+            }}
+            className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-destructive"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        </>
       }
       title={
         <InlineText
@@ -152,6 +157,27 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
 
       <Comments ownerType="item" ownerId={item.id} />
     </FullPage>
+  );
+}
+
+// Do today, or Not today: the sun in the task's top bar, and D.
+function TodayToggle({ item }: { item: Item }) {
+  const picked = usePickedToday().has(item.id);
+  const { members } = usePeopleHere();
+  useEffect(() => onCommand("do-today", () => void setToday(item, !picked, members)), [item, picked, members]);
+  const label = picked ? "Not today" : "Do today";
+  return (
+    <button
+      type="button"
+      data-tap
+      aria-pressed={picked}
+      aria-label={label}
+      title={`${label} (D)`}
+      onClick={() => void setToday(item, !picked, members)}
+      className={cn("grid size-7 place-items-center rounded hover:bg-muted", picked ? "text-[var(--warning)]" : "text-muted-foreground hover:text-foreground")}
+    >
+      <Sun className="size-4" />
+    </button>
   );
 }
 

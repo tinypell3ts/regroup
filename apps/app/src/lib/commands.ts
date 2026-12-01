@@ -13,6 +13,7 @@ export type Command =
   | "new-area"
   | "turn-into"
   | "give-to"
+  | "do-today"
   | "open-command-menu"
   | "sign-out"
   | "invite"

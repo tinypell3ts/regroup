@@ -1,5 +1,5 @@
 import { ITEM_STATUSES, assigneeChoices, assigneeLabel, assigneeOf, type Item, type Label, type Project } from "@regroup/core";
-import { ArrowUpRight, CircleDot, FolderInput, SignalHigh, Tag, Trash2, UserRound } from "lucide-react";
+import { ArrowUpRight, CircleDot, FolderInput, SignalHigh, Sun, SunDim, Tag, Trash2, UserRound } from "lucide-react";
 import { ItemStatusIcon, itemStatuses } from "@/components/ItemStatus";
 import { PriorityIcon, priorities } from "@/components/Priority";
 import { ProjectIcon } from "@/components/ProjectStatus";
@@ -22,6 +22,7 @@ import { isTouchOnly } from "@/lib/pointer";
 import { projectName } from "@/lib/project-name";
 import { Avatar } from "@/components/Avatar";
 import { usePeopleHere } from "@/lib/account";
+import { setToday } from "@/lib/today";
 
 type Props = {
   item: Item;
@@ -29,14 +30,16 @@ type Props = {
   labels: readonly Label[];
   /** The labels this item has. */
   labelIds: readonly string[];
+  /** Whether you've picked it for today. */
+  today: boolean;
   onOpen: () => void;
   children: React.ReactNode;
 };
 
-// Right-click on an item, as in Linear: open it, change its status,
+// Right-click on an item, as in Linear: open it, pick it for today (or not), change its status,
 // priority, labels, project or (in a shared space) who's doing it, or delete it. Not on touch screens, where
 // pressing and holding drags.
-export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }: Props) {
+export function ItemMenu({ item, projects, labels, labelIds, today, onOpen, children }: Props) {
   const edit = (fields: Record<string, string | number | null>) => void change((store) => store.edit("item", item.id, fields));
   const { members, meId, shared } = usePeopleHere();
   return (
@@ -49,6 +52,11 @@ export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }:
           <ArrowUpRight />
           Open
           <ContextMenuShortcut>↵</ContextMenuShortcut>
+        </ContextMenuItem>
+        <ContextMenuItem onSelect={() => void setToday(item, !today, members)}>
+          {today ? <SunDim /> : <Sun />}
+          {today ? "Not today" : "Do today"}
+          <ContextMenuShortcut>D</ContextMenuShortcut>
         </ContextMenuItem>
         <ContextMenuSeparator />
 

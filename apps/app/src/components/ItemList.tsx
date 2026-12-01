@@ -19,6 +19,7 @@ import { ItemStatusIcon, isItemStatus, itemStatuses } from "@/components/ItemSta
 import { applyPlacement, change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { usePickedToday } from "@/lib/today";
 
 // Linear's order: what's moving first, what's finished last.
 const GROUPS: readonly ItemStatus[] = ["in_progress", "todo", "backlog", "done"];
@@ -43,6 +44,7 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
   const labels = useStoreQuery((store) => store.labels(), []) ?? [];
   const itemLabels = useStoreQuery((store) => store.itemLabels(), []) ?? new Map<string, string[]>();
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
+  const picked = usePickedToday();
   const subtaskCounts = useStoreQuery((store) => store.subtaskCounts(), []) ?? new Map<string, { done: number; total: number }>();
   const fresh = useStoreQuery(async (store) => store.unseen("item", (await store.projectItems(projectId)).map((i) => i.id)), [projectId]) ?? new Set<string>();
   // Which items wait on something unfinished, and which are caught in a loop of links.
@@ -123,12 +125,13 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
             <SortableContext items={inGroup(status).map((i) => i.id)} strategy={verticalListSortingStrategy}>
               {inGroup(status).map((item) => (
                 <SortableRow key={item.id} item={item} onNudge={(by) => nudge(item, by)}>
-                  <ItemMenu item={item} projects={projects} labels={labels} labelIds={itemLabels.get(item.id) ?? []} onOpen={() => onOpen(item.id)}>
+                  <ItemMenu item={item} projects={projects} labels={labels} labelIds={itemLabels.get(item.id) ?? []} today={picked.has(item.id)} onOpen={() => onOpen(item.id)}>
                     <ItemRow
                       item={item}
                       labels={labelsOf(item.id)}
                       subtasks={subtaskCounts.get(item.id)}
                       fresh={fresh.has(item.id)}
+                      today={picked.has(item.id)}
                       blocked={waiting.looped.has(item.id) ? "loop" : waiting.blocked.has(item.id) ? "blocked" : undefined}
                       open={item.id === openId}
                       onSave={(fields) => save(item.id, fields)}

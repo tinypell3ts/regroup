@@ -16,6 +16,16 @@ describe("swipeIntent", () => {
   test.each(cases)("%s", (_name, dx, dy, expected) => {
     expect(swipeIntent(dx, dy)).toBe(expected);
   });
+
+  const both: [string, number, number, Intent][] = [
+    ["left, straight, on a row that swipes both ways", -30, 0, "swipe"],
+    ["left and a little down", -30, 10, "swipe"],
+    ["left but diagonal is a scroll", -20, 20, "scroll"],
+    ["right still swipes", 30, 0, "swipe"],
+  ];
+  test.each(both)("%s", (_name, dx, dy, expected) => {
+    expect(swipeIntent(dx, dy, true)).toBe(expected);
+  });
 });
 
 describe("swipeDone", () => {

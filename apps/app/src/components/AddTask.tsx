@@ -1,5 +1,5 @@
-import { localToday, type Project } from "@regroup/core";
-import { Plus } from "lucide-react";
+import { claimsOnPick, localToday, type Project } from "@regroup/core";
+import { Plus, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { DatePicker } from "@/components/DatePicker";
 import { ProjectPicker } from "@/components/ProjectPicker";
@@ -15,18 +15,24 @@ import { lastProject, rememberProject } from "@/lib/last-project";
 import { addParagraphs } from "@/lib/paragraphs";
 import { isMacOS } from "@/lib/platform";
 import { AssigneePicker } from "@/components/Assignee";
+import { usePeopleHere } from "@/lib/account";
+import { cn } from "@/lib/utils";
 
 // A pill's outline around a picker, as on a project's page.
 const HOLDER = "flex h-8 items-center rounded-full border bg-background/60 px-1.5 text-sm pointer-coarse:h-12";
 
-// The round + at the bottom right of Me, and the form it opens: a task's
-// title, a description, its day (today, to start with) and its project.
+// The round + at the bottom right of What's on, and the form it opens: a
+// task's title, a description, whether it's for today (yes, to start
+// with), a due date only if you give it one, and its area or project. A
+// task only gets a deadline when it has one.
 // Enter in the title, or ⌘Enter (Ctrl+Enter) anywhere, adds it; C opens it.
 export function AddTask({ projects }: { projects: readonly Project[] }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [words, setWords] = useState("");
-  const [day, setDay] = useState(localToday);
+  const [day, setDay] = useState<string | null>(null);
+  const [today, setToday] = useState(true);
+  const { members } = usePeopleHere();
   const [projectId, setProjectId] = useState<string | null>(null);
   const [assigneeId, setAssigneeId] = useState<string | null>(null);
   useBackButton(open, () => setOpen(false));
@@ -36,7 +42,8 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
     if (!open) return;
     setTitle("");
     setWords("");
-    setDay(localToday());
+    setDay(null);
+    setToday(true);
     setProjectId(lastProject(projects));
     setAssigneeId(null);
     // Only on opening, not as projects change underneath.
@@ -46,7 +53,11 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
     const typed = title.trim();
     // Until the space's first project arrives, there's nowhere to put it.
     if (!typed || !projectId) return;
-    const id = await change((store) => store.addTask(projectId, "todo", { title: typed, due_date: day, assignee_id: assigneeId }));
+    const id = await change(async (store) => {
+      const made = await store.addTask(projectId, "todo", { title: typed, due_date: day, assignee_id: assigneeId });
+      if (today) await store.pick(made, localToday(), claimsOnPick({ assigneeId }, members));
+      return made;
+    });
     rememberProject(projectId);
     setOpen(false);
     // The description is the task's own document, as if typed on its page.
@@ -72,7 +83,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="top-1/4 max-w-md translate-y-0">
           <DialogTitle>New task</DialogTitle>
-          <DialogDescription className="sr-only">A task's title, description, the day it's due and its project</DialogDescription>
+          <DialogDescription className="sr-only">A task's title, description, whether it's for today, when it's due and where it goes</DialogDescription>
           <Input
             autoFocus
             value={title}
@@ -87,8 +98,18 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
           />
           <Textarea value={words} placeholder="Add a description…" aria-label="Description" className="min-h-20" onChange={(e) => setWords(e.target.value)} onKeyDown={addOnModEnter} />
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-tap
+              aria-pressed={today}
+              onClick={() => setToday((on) => !on)}
+              className={cn(HOLDER, "gap-1.5 px-3", today ? "border-[var(--warning)] text-foreground" : "text-muted-foreground")}
+            >
+              <Sun className={cn("size-4", today && "text-[var(--warning)]")} />
+              Today
+            </button>
             <div className={HOLDER}>
-              <DatePicker value={day} label="Due" className="rounded-full" onChange={(picked) => picked && setDay(picked)} />
+              <DatePicker value={day} label="Due" placeholder="Due" className="rounded-full" onChange={setDay} />
             </div>
             <div className={HOLDER}>
               <ProjectPicker value={projectId} projects={projects} onChange={setProjectId} />
