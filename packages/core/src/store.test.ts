@@ -1054,6 +1054,15 @@ describe("areas", () => {
     ["something newer", "project"],
   ] as [string | null, string][])("a project's kind %p reads as %p", (stored, shown) => expect<string>(shownProjectKind(stored)).toBe(shown));
 
+  test("areas list before projects, each in its own order", async () => {
+    const { store } = await device();
+    await store.create("project", { title: "Garden", sort_key: "a" });
+    await store.create("project", { title: "Kids", kind: "area", sort_key: "c" });
+    await store.create("project", { title: "Kitchen", sort_key: "b" });
+    await store.create("project", { title: "Everyday", kind: "area", sort_key: "d" });
+    expect((await store.projects()).map((p) => p.title)).toEqual(["Kids", "Everyday", "Garden", "Kitchen"]);
+  });
+
   test("a project from before areas is a project", async () => {
     const { store } = await device();
     await store.create("project", { title: "Kitchen" });

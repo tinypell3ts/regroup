@@ -1,12 +1,12 @@
 import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { moveTo, placeAt, type Project } from "@regroup/core";
+import { moveTo, placeAt, type FieldValue, type Project, type ProjectKind } from "@regroup/core";
 import { ChartGantt, Plus, Search, Trash2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccountMenu, type Account } from "@/components/AccountMenu";
 import { ProjectMenu } from "@/components/ProjectMenu";
-import { ProjectStatusIcon } from "@/components/ProjectStatus";
+import { ProjectIcon } from "@/components/ProjectStatus";
 import { SyncStatus } from "@/components/SyncStatus";
 import {
   Sidebar,
@@ -26,6 +26,7 @@ import {
 import { applyPlacement, change } from "@/lib/change";
 import { onCommand, runCommand } from "@/lib/commands";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { projectName } from "@/lib/project-name";
 import { sameView, type View } from "@/lib/view";
 
 type Props = {
@@ -41,23 +42,18 @@ let refocus: string | undefined;
 
 export function AppSidebar({ projects, view, onSelect, account }: Props) {
   const { setOpenMobile, isMobile } = useSidebar();
-  // A short drag with the mouse, or a press and hold on a touch screen, so clicks and scrolling still work.
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
-  );
 
-  // + opens a field for the new project's name; Enter creates it.
-  const [naming, setNaming] = useState(false);
-  // New project in the command menu: the same field, with the sidebar open on a phone so it shows.
-  useEffect(
-    () =>
-      onCommand("new-project", () => {
-        if (isMobile) setOpenMobile(true);
-        setNaming(true);
-      }),
-    [isMobile, setOpenMobile],
-  );
+  // + opens a field for the new area's or project's name; Enter creates it.
+  const [naming, setNaming] = useState<ProjectKind>();
+  // New area and New project in the command menu: the same field, with the sidebar open on a phone so it shows.
+  useEffect(() => {
+    const name = (kind: ProjectKind) => () => {
+      if (isMobile) setOpenMobile(true);
+      setNaming(kind);
+    };
+    const offs = [onCommand("new-area", name("area")), onCommand("new-project", name("project"))];
+    return () => offs.forEach((off) => off());
+  }, [isMobile, setOpenMobile]);
 
   const trashed = useStoreQuery(async (store) => (await store.trash()).length, []) ?? 0;
 
@@ -66,26 +62,40 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
     setOpenMobile(false);
   };
 
-  async function move(id: string, toIndex: number) {
-    if (toIndex < 0 || toIndex >= projects.length) return;
-    await change((store) => applyPlacement(store, "project", id, moveTo(projects, id, toIndex)));
+  // Areas and projects each keep their own order, among their own kind.
+  const areas = projects.filter((p) => p.kind === "area");
+  const onlyProjects = projects.filter((p) => p.kind === "project");
+
+  async function move(group: readonly Project[], id: string, toIndex: number) {
+    if (toIndex < 0 || toIndex >= group.length) return;
+    await change((store) => applyPlacement(store, "project", id, moveTo(group, id, toIndex)));
   }
 
-  async function newProject(title: string) {
-    setNaming(false);
+  async function create(kind: ProjectKind, title: string) {
+    setNaming(undefined);
+    const group = kind === "area" ? areas : onlyProjects;
     const id = await change(async (store) => {
-      const placement = placeAt(projects, projects.length);
-      const created = await store.create("project", { title, status: "planned", sort_key: placement.key });
+      const placement = placeAt(group, group.length);
+      // An area has no status; a project starts Planned.
+      const shape: Record<string, FieldValue> = kind === "area" ? { kind } : { kind, status: "planned" };
+      const created = await store.create("project", { title, ...shape, sort_key: placement.key });
       for (const row of placement.rekey) await store.edit("project", row.id, { sort_key: row.key });
       return created;
     });
     select({ kind: "project", id });
   }
 
-  function onDragEnd({ active, over }: DragEndEvent) {
-    if (!over || active.id === over.id) return;
-    void move(String(active.id), projects.findIndex((p) => p.id === over.id));
-  }
+  const groupProps = (kind: ProjectKind, group: readonly Project[]) => ({
+    kind,
+    group,
+    last: projects.length === 1,
+    view,
+    naming: naming === kind,
+    onName: () => setNaming(kind),
+    onNamed: (title: string) => (title ? void create(kind, title) : setNaming(undefined)),
+    onSelect: (id: string) => select({ kind: "project", id }),
+    onMove: (id: string, toIndex: number) => void move(group, id, toIndex),
+  });
 
   return (
     <Sidebar>
@@ -121,39 +131,8 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Projects</SidebarGroupLabel>
-          <SidebarGroupAction data-tap title="New project" onClick={() => setNaming(true)}>
-            <Plus />
-            <span className="sr-only">New project</span>
-          </SidebarGroupAction>
-          <SidebarGroupContent>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-              <SortableContext items={projects.map((p) => p.id)} strategy={verticalListSortingStrategy}>
-                <SidebarMenu>
-                  {projects.map((project, index) => (
-                    <SortableProject
-                      key={project.id}
-                      project={project}
-                      last={projects.length === 1}
-                      active={sameView(view, { kind: "project", id: project.id })}
-                      onSelect={() => select({ kind: "project", id: project.id })}
-                      onMove={(by) => {
-                        refocus = project.id;
-                        void move(project.id, index + by);
-                      }}
-                    />
-                  ))}
-                  {naming && (
-                    <SidebarMenuItem>
-                      <NewProjectName onDone={(title) => (title ? void newProject(title) : setNaming(false))} />
-                    </SidebarMenuItem>
-                  )}
-                </SidebarMenu>
-              </SortableContext>
-            </DndContext>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <ProjectGroup {...groupProps("area", areas)} />
+        <ProjectGroup {...groupProps("project", onlyProjects)} />
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -180,8 +159,71 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
   );
 }
 
-// The name of a project about to be made: Enter makes it, Escape or an empty field doesn't.
-function NewProjectName({ onDone }: { onDone: (title: string) => void }) {
+type GroupProps = {
+  kind: ProjectKind;
+  group: readonly Project[];
+  /** Whether this is the space's only area or project, which can't be deleted. */
+  last: boolean;
+  view: View;
+  naming: boolean;
+  onName: () => void;
+  onNamed: (title: string) => void;
+  onSelect: (id: string) => void;
+  onMove: (id: string, toIndex: number) => void;
+};
+
+// Areas, or projects: a heading with + to add one, and the list, dragged
+// (or moved with ⌥↑ and ⌥↓) into order among its own kind.
+function ProjectGroup({ kind, group, last, view, naming, onName, onNamed, onSelect, onMove }: GroupProps) {
+  // A short drag with the mouse, or a press and hold on a touch screen, so clicks and scrolling still work.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
+  );
+  const add = kind === "area" ? "New area" : "New project";
+  function onDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return;
+    onMove(String(active.id), group.findIndex((p) => p.id === over.id));
+  }
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>{kind === "area" ? "Areas" : "Projects"}</SidebarGroupLabel>
+      <SidebarGroupAction data-tap title={add} onClick={onName}>
+        <Plus />
+        <span className="sr-only">{add}</span>
+      </SidebarGroupAction>
+      <SidebarGroupContent>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={group.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+            <SidebarMenu>
+              {group.map((project, index) => (
+                <SortableProject
+                  key={project.id}
+                  project={project}
+                  last={last}
+                  active={sameView(view, { kind: "project", id: project.id })}
+                  onSelect={() => onSelect(project.id)}
+                  onMove={(by) => {
+                    refocus = project.id;
+                    onMove(project.id, index + by);
+                  }}
+                />
+              ))}
+              {naming && (
+                <SidebarMenuItem>
+                  <NewProjectName kind={kind} onDone={onNamed} />
+                </SidebarMenuItem>
+              )}
+            </SidebarMenu>
+          </SortableContext>
+        </DndContext>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
+
+// The name of an area or project about to be made: Enter makes it, Escape or an empty field doesn't.
+function NewProjectName({ kind, onDone }: { kind: ProjectKind; onDone: (title: string) => void }) {
   const [title, setTitle] = useState("");
   const done = useRef(false);
   const finish = (text: string) => {
@@ -192,8 +234,8 @@ function NewProjectName({ onDone }: { onDone: (title: string) => void }) {
   return (
     <input
       autoFocus
-      aria-label="New project name"
-      placeholder="Project name"
+      aria-label={kind === "area" ? "New area name" : "New project name"}
+      placeholder={kind === "area" ? "Area name" : "Project name"}
       value={title}
       onChange={(e) => setTitle(e.target.value)}
       onBlur={() => finish(title)}
@@ -208,7 +250,7 @@ function NewProjectName({ onDone }: { onDone: (title: string) => void }) {
 
 type RowProps = { project: Project; last: boolean; active: boolean; onSelect: () => void; onMove: (by: -1 | 1) => void };
 
-// A project in the list: click to open it, drag it (or ⌥↑ and ⌥↓) to move it.
+// An area or project in the list: click to open it, drag it (or ⌥↑ and ⌥↓) to move it.
 function SortableProject({ project, last, active, onSelect, onMove }: RowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: project.id });
   const button = useRef<HTMLButtonElement>(null);
@@ -239,8 +281,8 @@ function SortableProject({ project, last, active, onSelect, onMove }: RowProps) 
             onMove(e.key === "ArrowUp" ? -1 : 1);
           }}
         >
-          <ProjectStatusIcon status={project.status} />
-          <span className="truncate">{project.title || "Untitled project"}</span>
+          <ProjectIcon project={project} />
+          <span className="truncate">{projectName(project)}</span>
         </SidebarMenuButton>
       </ProjectMenu>
     </SidebarMenuItem>

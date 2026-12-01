@@ -1084,7 +1084,8 @@ export class LocalStore {
   }
 
   async projects(): Promise<Project[]> {
-    const rows = await this.sql.select(`SELECT id, title, status, sort_key, start_date, target_date, image_hash, image_preview_hash, kind FROM project WHERE deleted_at IS NULL ${BY_SORT_KEY}`);
+    const rows = await this.sql.select(// Areas first, then projects, each in its own order.
+      `SELECT id, title, status, sort_key, start_date, target_date, image_hash, image_preview_hash, kind FROM project WHERE deleted_at IS NULL ORDER BY kind IS NOT 'area', sort_key IS NULL, sort_key, id`);
     return rows.map((row) => Project.parse(row));
   }
 

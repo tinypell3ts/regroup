@@ -1,5 +1,5 @@
-import { PROJECT_STATUSES, shownProjectStatus, type ProjectStatus } from "@regroup/core";
-import { CircleCheck, CircleDashed, CircleDot, CirclePause, type LucideIcon } from "lucide-react";
+import { PROJECT_STATUSES, shownProjectStatus, type Project, type ProjectStatus } from "@regroup/core";
+import { CircleCheck, CircleDashed, CircleDot, CirclePause, Layers, type LucideIcon } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,12 @@ export const isProjectStatus = (value: string | null): value is ProjectStatus =>
 export function ProjectStatusIcon({ status, className }: { status: string | null; className?: string }) {
   const { Icon, className: colour } = projectStatuses[shownProjectStatus(status) ?? "planned"];
   return <Icon aria-hidden className={cn("size-4 shrink-0", colour, className)} />;
+}
+
+/** An area's mark, which has no status, or a project's status. */
+export function ProjectIcon({ project, className }: { project: Pick<Project, "kind" | "status">; className?: string }) {
+  if (project.kind === "area") return <Layers aria-hidden className={cn("size-4 shrink-0 text-muted-foreground", className)} />;
+  return <ProjectStatusIcon status={project.status} className={className} />;
 }
 
 export function ProjectStatusSelect({ status, onChange, className }: { status: string | null; onChange: (status: ProjectStatus) => void; className?: string }) {

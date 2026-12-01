@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ProjectStatusIcon } from "@/components/ProjectStatus";
+import { ProjectIcon } from "@/components/ProjectStatus";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { projectName } from "@/lib/project-name";
 
@@ -10,17 +10,17 @@ type Props = {
   onChange: (projectId: string) => void;
 };
 
-// Which project a task or note is in, and moving it.
+// Which area or project a task or note is in, areas first, and moving it.
 export function ProjectPicker({ value, projects, onChange }: Props) {
   return (
     <Select value={value ?? ""} onValueChange={onChange}>
-      <SelectTrigger data-tap size="sm" aria-label="Project" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
-        <SelectValue placeholder="Pick a project" />
+      <SelectTrigger data-tap size="sm" aria-label="Area or project" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
+        <SelectValue placeholder="Pick an area or project" />
       </SelectTrigger>
       <SelectContent position="popper">
         {projects.map((project) => (
           <SelectItem key={project.id} value={project.id}>
-            <ProjectStatusIcon status={project.status} />
+            <ProjectIcon project={project} />
             {projectName(project)}
           </SelectItem>
         ))}

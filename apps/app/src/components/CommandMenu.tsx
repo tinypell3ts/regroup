@@ -3,7 +3,7 @@ import { ArrowRightLeft, ChartGantt, LayoutList, ListTodo, Moon, NotebookPen, Pa
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { ItemStatusIcon } from "@/components/ItemStatus";
-import { ProjectStatusIcon } from "@/components/ProjectStatus";
+import { ProjectIcon } from "@/components/ProjectStatus";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { switchSpace } from "@/lib/account";
@@ -106,6 +106,10 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
                 New section
                 <CommandShortcut>S</CommandShortcut>
               </CommandItem>
+              <CommandItem onSelect={() => run("new-area")}>
+                <Plus />
+                New area
+              </CommandItem>
               <CommandItem onSelect={() => run("new-project")}>
                 <Plus />
                 New project
@@ -206,7 +210,7 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
               </CommandItem>
               {projects.map((project) => (
                 <CommandItem key={project.id} value={`${project.title ?? ""} ${project.id}`} onSelect={() => go({ kind: "project", id: project.id })}>
-                  <ProjectStatusIcon status={project.status} />
+                  <ProjectIcon project={project} />
                   {projectName(project)}
                 </CommandItem>
               ))}

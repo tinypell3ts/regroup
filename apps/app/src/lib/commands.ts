@@ -1,5 +1,5 @@
 // Commands that the keyboard and the command menu send to whichever part
-// of the screen handles them: the sidebar makes projects, the item list
+// of the screen handles them: the sidebar makes areas and projects, the item list
 // adds items, a project's tabs switch and make notes, the command menu
 // opens itself, the account menu invites, joins and asks before signing out.
 export type Command =
@@ -10,6 +10,7 @@ export type Command =
   | "theme"
   | "profile"
   | "new-project"
+  | "new-area"
   | "open-command-menu"
   | "sign-out"
   | "invite"

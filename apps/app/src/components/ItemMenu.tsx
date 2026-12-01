@@ -2,7 +2,7 @@ import { ITEM_STATUSES, type Item, type Label, type Project } from "@regroup/cor
 import { ArrowUpRight, CircleDot, FolderInput, SignalHigh, Tag, Trash2 } from "lucide-react";
 import { ItemStatusIcon, itemStatuses } from "@/components/ItemStatus";
 import { PriorityIcon, priorities } from "@/components/Priority";
-import { ProjectStatusIcon } from "@/components/ProjectStatus";
+import { ProjectIcon } from "@/components/ProjectStatus";
 import {
   ContextMenu,
   ContextMenuCheckboxItem,
@@ -119,7 +119,7 @@ export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }:
             >
               {projects.map((project) => (
                 <ContextMenuRadioItem key={project.id} value={project.id}>
-                  <ProjectStatusIcon status={project.status} />
+                  <ProjectIcon project={project} />
                   {projectName(project)}
                 </ContextMenuRadioItem>
               ))}
