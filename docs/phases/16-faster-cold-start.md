@@ -102,6 +102,8 @@ Each change, measured with the script (median and slowest of 10 cold starts, ful
 
 Filmed, the app now goes from the splash screen straight to What's on with your name, photo and tasks: no black screen, and no placeholder avatar.
 
+In aeroplane mode, with the network off (10 cold starts started 3 seconds after switching it on): a median of **677 ms**, slowest **767 ms**. The first two runs were the slowest (757 and 767 ms), with the page's script taking about 50 ms longer to load and run than in the rest; the other eight were 653 to 739 ms. Nothing on the way to the first draw waits for the network: the steps are the same as online.
+
 Where the 681 ms goes: about 120 ms before the process starts and about 185 ms from there to the page starting (Android, Tauri and the WebView, none of it our code), then about 175 ms for the page's script to load and run, then about 200 ms reading the session, the database and What's on's tasks and drawing them. So about 480 ms passes before the page could read anything, which is why 500 ms hasn't been reached.
 
 ## Risks and open questions
