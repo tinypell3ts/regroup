@@ -26,7 +26,7 @@ export function TrashView() {
         ) : (
           <ul className="flex flex-col">
             {trash.map((thing) => (
-              <li key={thing.id} className="flex h-11 items-center gap-2.5 rounded-md px-2 hover:bg-muted/40">
+              <li key={thing.id} className="flex min-h-11 items-center gap-2.5 rounded-md px-2 py-1 hover:bg-muted/40">
                 {thing.kind === "project" && thing.isArea ? (
                   <Layers aria-label="Area" className="size-4 shrink-0 text-muted-foreground" />
                 ) : thing.kind === "project" ? (
@@ -36,12 +36,15 @@ export function TrashView() {
                 ) : (
                   <Circle aria-label="Task" className="size-4 shrink-0 text-muted-foreground" />
                 )}
-                <span className="min-w-0 truncate">{thing.title || "Untitled"}</span>
-                <span className="min-w-0 truncate text-muted-foreground">
-                  {thing.kind === "project" ? "with its tasks and notes" : thing.parentTitle ? `in ${thing.parentTitle}` : thing.projectTitle ? `in ${thing.projectTitle}` : ""}
+                {/* Its name over where it was, as on What's on, so neither is cut short beside the other. */}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate">{thing.title || "Untitled"}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {thing.kind === "project" ? "With its tasks and notes" : thing.parentTitle ? `In ${thing.parentTitle}` : thing.projectTitle ? `In ${thing.projectTitle}` : ""}
+                  </span>
                 </span>
-                <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(thing.deletedAt)}</span>
-                <Button variant="ghost" size="sm" onClick={() => void change((store) => store.restore(thing.kind, thing.id))}>
+                <span className="shrink-0 text-xs text-muted-foreground">{ago(thing.deletedAt)}</span>
+                <Button data-tap variant="ghost" size="sm" onClick={() => void change((store) => store.restore(thing.kind, thing.id))}>
                   <RotateCcw />
                   Restore
                 </Button>

@@ -17,7 +17,7 @@ British English throughout: colour, bin, organise.
 | "Pick a project" | a project picker with none chosen yet, for a moment before a space's first project arrives | |
 | **Everyday** | the area a space starts with (`firstProjectId`, `FIRST_AREA_NAME`) | "A space needs at least one area or project.", when the last one is deleted |
 | **Space** | space | A group of projects shared by its members, such as "Us" or "Me" |
-| **Bin** | Trash (soft-deleted rows) | Deleted things, which can be restored for 30 days; "Kept for 30 days" |
+| **Bin** | Trash (soft-deleted rows) | Deleted things, which can be restored for 30 days; "Kept for 30 days". Each shows where it was under its name: "In Life Admin", "With its tasks and notes"; **Restore** |
 | **Label** | label | |
 | **Note** | note: a card of words, a link and (later) files; everything kept that isn't a task ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)) | New note, Delete note, Find a note; "Write something…" |
 | **Tasks**, **Notes** | a project's two tabs | Show tasks, Show notes |
