@@ -1,9 +1,11 @@
-import { dueGroups, localToday, nameOf, type DueGroup, type Item, type ItemStatus } from "@regroup/core";
+import { dueGroups, isFinished, localToday, nameOf, type DueGroup, type Item, type ItemStatus } from "@regroup/core";
+import { useEffect, useState } from "react";
 import { Check, Diamond } from "lucide-react";
 import { AddTask } from "@/components/AddTask";
 import { Avatar } from "@/components/Avatar";
 import { ItemStatusMenu } from "@/components/ItemStatus";
 import { TopBar } from "@/components/TopBar";
+import { Button } from "@/components/ui/button";
 import { useMe } from "@/lib/account";
 import { change } from "@/lib/change";
 import { formatDay } from "@/lib/day";
@@ -12,12 +14,16 @@ import { useSwipe } from "@/lib/swipe";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
+// How long "Done · Undo" stays.
+const UNDO_MS = 5000;
+
 const HEADINGS: Record<DueGroup, string> = { overdue: "Overdue", today: "Today", week: "This week", later: "Later" };
 
 // Where the app opens: your photo, a greeting for the time of day, and
 // every unfinished task in the space with a due date, overdue first, then
 // soonest first. Tapping one opens it; Back comes back here. The round +
-// (or C) adds one.
+// (or C) adds one. A task done here, swiped or from its status, can be
+// undone for a few seconds.
 export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
   const me = useMe();
   const today = localToday();
@@ -38,6 +44,17 @@ export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
     return item.parentItemId ? `${place} › ${parents.get(item.parentItemId) ?? ""}` : place;
   };
   const greeting = greetingAt(new Date().getHours());
+  // The task last done here, for a few seconds, so a slip can be undone.
+  const [undoing, setUndoing] = useState<{ id: string; title: string; was: string | null }>();
+  useEffect(() => {
+    if (!undoing) return;
+    const gone = setTimeout(() => setUndoing(undefined), UNDO_MS);
+    return () => clearTimeout(gone);
+  }, [undoing]);
+  const setStatus = (task: Item, status: ItemStatus) => {
+    void change((store) => store.edit("item", task.id, { status }));
+    if (status === "done" && !isFinished(task.status)) setUndoing({ id: task.id, title: task.title || "Untitled", was: task.status });
+  };
 
   return (
     <div className="flex flex-col">
@@ -61,7 +78,7 @@ export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
               </h3>
               <ul className="flex flex-col">
                 {tasks.map((task) => (
-                  <DueRow key={task.id} task={task} where={whereOf(task)} today={today} overdue={group === "overdue"} onOpen={onOpen} />
+                  <DueRow key={task.id} task={task} where={whereOf(task)} today={today} overdue={group === "overdue"} onOpen={onOpen} onStatus={(status) => setStatus(task, status)} />
                 ))}
               </ul>
             </section>
@@ -69,18 +86,38 @@ export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
         </div>
       </div>
       <AddTask projects={projects} />
+      {undoing && (
+        <div
+          role="status"
+          className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-4 right-24 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-lg border bg-popover py-2 pr-2 pl-3 text-popover-foreground shadow-lg"
+        >
+          <span className="min-w-0 flex-1 truncate">
+            Done · <span className="text-muted-foreground">{undoing.title}</span>
+          </span>
+          <Button
+            data-tap
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              const { id, was } = undoing;
+              setUndoing(undefined);
+              void change((store) => store.edit("item", id, { status: was }));
+            }}
+          >
+            Undo
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
 
-type RowProps = { task: Item & { dueDate: string }; where: string; today: string; overdue: boolean; onOpen: (id: string) => void };
-
-const setStatus = (id: string, status: ItemStatus) => void change((store) => store.edit("item", id, { status }));
+type RowProps = { task: Item & { dueDate: string }; where: string; today: string; overdue: boolean; onOpen: (id: string) => void; onStatus: (status: ItemStatus) => void };
 
 // One due task: its status, title and place, and its day. Swiped right
 // with a finger, it's done.
-function DueRow({ task, where, today, overdue, onOpen }: RowProps) {
-  const { dx, handlers } = useSwipe(() => setStatus(task.id, "done"));
+function DueRow({ task, where, today, overdue, onOpen, onStatus }: RowProps) {
+  const { dx, handlers } = useSwipe(() => onStatus("done"));
   return (
     <li {...handlers} className="relative touch-pan-y overflow-hidden rounded-md">
       {dx > 0 && (
@@ -92,7 +129,7 @@ function DueRow({ task, where, today, overdue, onOpen }: RowProps) {
         className={cn("flex min-h-10 items-center gap-1.5 px-2 hover:bg-muted/40 pointer-coarse:min-h-12", dx === 0 && "transition-transform")}
         style={{ transform: `translateX(${dx}px)` }}
       >
-        <ItemStatusMenu status={task.status} onChange={(status) => setStatus(task.id, status)} />
+        <ItemStatusMenu status={task.status} onChange={onStatus} />
         <button
           type="button"
           data-item-title={task.id}
