@@ -25,6 +25,19 @@ Measured on 1 December 2026, on the A001 (MediaTek, Android 17), with the releas
 | 600 to 650 ms | "Good evening" with a placeholder avatar (an orange "T", then a pink "A"), then your name |
 | about 750 ms | Your photo and tasks |
 
+**Measured by the script** before any change (`bun run --cwd apps/app cold-start`, 10 cold starts): fully drawn in a median of **813 ms**, slowest **887 ms**. The steps of one run, in milliseconds since the process started:
+
+| Step | Takes | Ends at |
+|---|---|---|
+| Process starting to the page starting (Android, Tauri, the WebView) | about 250 | about 250 |
+| The page's script loaded and running | about 290 | about 540 |
+| Session read | about 30 | about 570 |
+| The app's first draw | about 55 | about 625 |
+| Database open | about 55 | about 680 |
+| What's on's tasks read | about 75 | about 755 |
+
+Android counts from the tap, about 60 ms before the process starts.
+
 So there are two costs:
 
 1. **About 350 ms of black screen** before anything of ours is drawn.
@@ -68,14 +81,28 @@ So there are two costs:
 
 ## Acceptance criteria
 
-- [ ] `bun run --cwd apps/app cold-start` (the script) runs 10 cold starts of the release build on a connected phone. It prints each run's fully-drawn time and marks, and the median and the slowest. The baseline it measured before any change is recorded here.
+- [x] `bun run --cwd apps/app cold-start` (the script) runs 10 cold starts of the release build on a connected phone. It prints each run's fully-drawn time and marks, and the median and the slowest. The baseline it measured before any change is recorded here.
 - [ ] On the A001, What's on is fully drawn in under **500 ms**, the median of 10 cold starts, with the slowest under **650 ms**. The baseline is about 750 ms.
 - [ ] The same is true in aeroplane mode, so the network is nowhere on the path to the first draw.
-- [ ] Filmed, the app goes from Android's splash screen straight to What's on, with no black screen between them.
-- [ ] Filmed, What's on's first draw already has your name and photo. The greeting never appears without your name, and no placeholder avatar shows first.
+- [x] Filmed, the app goes from Android's splash screen straight to What's on, with no black screen between them.
+- [x] Filmed, What's on's first draw already has your name and photo. The greeting never appears without your name, and no placeholder avatar shows first.
 - [ ] Sync still starts on opening, shows Up to date, and picks up a change made on another device while the app was closed.
 - [ ] The Mac app opens and works as before.
-- [ ] `bun run check` passes. If sync or the Worker changes, so do `smoke` and `sync-e2e`.
+- [x] `bun run check` passes. If sync or the Worker changes, so do `smoke` and `sync-e2e`.
+
+## Progress
+
+Each change, measured with the script (median and slowest of 10 cold starts, fully drawn, as Android counts it):
+
+| After | Median | Slowest |
+|---|---|---|
+| Nothing changed (the baseline) | 813 ms | 887 ms |
+| The editor and the calendar loading apart; the database opening as soon as the session is known; sync waiting; your name and photo drawn once; the splash screen held | 694 ms | 713 ms |
+| The stores opening in fewer trips; the other pages, Search and the dialogs loading apart | 681 ms | 732 ms |
+
+Filmed, the app now goes from the splash screen straight to What's on with your name, photo and tasks: no black screen, and no placeholder avatar.
+
+Where the 681 ms goes: about 120 ms before the process starts and about 185 ms from there to the page starting (Android, Tauri and the WebView, none of it our code), then about 175 ms for the page's script to load and run, then about 200 ms reading the session, the database and What's on's tasks and drawing them. So about 480 ms passes before the page could read anything, which is why 500 ms hasn't been reached.
 
 ## Risks and open questions
 
