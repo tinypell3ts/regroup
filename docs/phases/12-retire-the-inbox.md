@@ -1,8 +1,8 @@
 # Phase 12. Retire the Inbox
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-12-01
-- **Finished:** —
+- **Finished:** 2026-12-01
 
 ## Goal
 
@@ -29,10 +29,10 @@ It comes now because Me's New task already leaves the Inbox out, and the share m
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with table-driven tests for First project's id, binning what has no project, restoring it into a project, and refusing to delete the last project; the smoke script and `sync-e2e` still pass.
+- [x] `bun run check` passes, with table-driven tests for First project's id, binning what has no project, restoring it into a project, and refusing to delete the last project; the smoke script and `sync-e2e` still pass.
 - [ ] After updating, tasks and notes that were in the Inbox are in the Bin, on the Mac and the phone, and nothing says Inbox anywhere.
 - [ ] Restoring one of them from the Bin puts it in the space's first project.
-- [ ] A new space starts with First project, on one device or on two at once, without a second copy; the last project can't be deleted.
+- [x] A new space starts with First project, on one device or on two at once, without a second copy; the last project can't be deleted.
 - [ ] Sharing a link or photo to Regroup on the phone starts on the last project used, and saves the note there.
 - [ ] Moving a task or note offers only projects; Search, the sidebar and the breadcrumbs never offer the Inbox.
 - [ ] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
@@ -45,4 +45,19 @@ It comes now because Me's New task already leaves the Inbox out, and the share m
 
 ## Outcome
 
-Filled in when the phase ends.
+**Every task and note is in a project now, and the Inbox is gone.** Anything in no project goes to the Bin, from which it comes back in the space's first project; a space with no projects gets First project; and the share menu starts on the project last added to on the device.
+
+**Criteria:** the check (861 tests), the smoke script and `sync-e2e` pass, including two simulated devices opening a new space at once and making one First project. The human closed the phase before trying it on the Mac and the phone, so the other criteria (the old Inbox in the Bin, restoring, the share menu, the pickers and Search, and the themes) are left unticked here, to be tried with phases 13 to 15.
+
+**Built:**
+
+- **The rule, in core:** binning what's in no project, restoring it into the first project, First project's id worked out from the space's, and refusing to delete the last project, each with table-driven tests.
+- **On each device, once it's caught up:** what's in no project goes to the Bin, and a space with none gets First project.
+- **The Inbox off the screens:** its page, its place in the sidebar and Search, the pickers, and the labels saying something was in it.
+- **The project last added to** moved into one place on the device, shared by Me's New task and the share menu.
+
+**Changed from the plan:** Delete project is greyed out on a space's last project, saying why, rather than saying it after you've tried.
+
+**Left for later:** First project becomes an area called Everyday in phase 13.
+
+**ADRs:** [0025](../adrs/0025-put-every-task-and-note-in-a-project.md) (every task and note in a project).
