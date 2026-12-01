@@ -78,7 +78,7 @@ British English throughout: colour, bin, organise.
 | **Key date** | a milestone (`is_milestone`): a single day, its due date |
 | **Today**, **Tomorrow**, **Yesterday**, **Fri**, **15 Mar**, **15 Mar 2028** | a task's day on its row, everywhere (`formatRowDay`): the weekday for the rest of the coming week, the year only when it isn't this one; "Due tomorrow" in a sentence. On What's on, a task due today shows no day, being under Today |
 | **Finish by** | a project's `target_date` |
-| **No date yet** | unscheduled |
+| **No date yet** | unscheduled: "Drag one onto a day to schedule it.", or on a touch screen "Press and hold one, then drag it onto a day." |
 | **Timeline**, **List**; zoom **Weeks**, **Months**, **Year** | the project's views; zooms `weeks`, `months`, `quarters` |
 | **Timeline**, in the sidebar | the space timeline: every project |
 

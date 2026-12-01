@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Segments } from "@/components/Segments";
 import { formatShortDay } from "@/lib/day";
+import { isTouchOnly } from "@/lib/pointer";
 import { usePressDrag } from "@/lib/use-press-drag";
 import { cn } from "@/lib/utils";
 
@@ -85,11 +86,13 @@ export function Timeline({ rows: all, links, allTasks, words, openId, onOpen, on
   });
   const dropDay = scheduling.drag?.started ? dayUnder(scheduling.drag.x, scheduling.drag.y) : undefined;
 
-  // Opens on today, a week or so in from the left. In braces, so it returns
-  // nothing: newer web views return a promise from scrollTo, and React
-  // would call whatever the effect returns as its clean-up.
+  // Opens on today, a week or so in from the left, or a quarter of the way
+  // across on a screen too narrow for a week before it. In braces, so it
+  // returns nothing: newer web views return a promise from scrollTo, and
+  // React would call whatever the effect returns as its clean-up.
   const scrollToToday = (): void => {
-    scroller.current?.scrollTo({ left: Math.max(0, dayX(today, from, dayWidth) - 7 * dayWidth) });
+    const before = Math.min(7 * dayWidth, (scroller.current?.clientWidth ?? 0) / 4);
+    scroller.current?.scrollTo({ left: Math.max(0, dayX(today, from, dayWidth) - before) });
   };
   useLayoutEffect(scrollToToday, [zoom, resetKey, from]);
   useEffect(() => {
@@ -134,7 +137,8 @@ export function Timeline({ rows: all, links, allTasks, words, openId, onOpen, on
                 className={cn("flex w-full items-center gap-2 truncate px-3 text-left hover:bg-muted/40", ROW, row.id === openId && "bg-muted/60")}
               >
                 {row.icon}
-                <span className="truncate">{row.title}</span>
+                {/* Two lines in the narrower column of a phone, rather than a few letters. */}
+                <span className="truncate pointer-coarse:line-clamp-2 pointer-coarse:text-xs pointer-coarse:leading-tight pointer-coarse:whitespace-normal">{row.title}</span>
               </button>
             ))}
           </div>
@@ -191,7 +195,7 @@ export function Timeline({ rows: all, links, allTasks, words, openId, onOpen, on
       {unscheduled.length > 0 && (
         <section aria-label="No date yet" className="flex flex-col gap-1 px-4">
           <h3 className="font-medium text-muted-foreground">No date yet</h3>
-          <p className="text-muted-foreground">Drag one onto a day to schedule it.</p>
+          <p className="text-muted-foreground">{isTouchOnly ? "Press and hold one, then drag it onto a day." : "Drag one onto a day to schedule it."}</p>
           {unscheduled.map((row) => (
             <button
               key={row.id}
