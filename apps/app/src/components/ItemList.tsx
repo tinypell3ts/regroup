@@ -11,10 +11,11 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { inLoops, isBlocked, moveTo, placeAt, shownItemStatus, type Item, type ItemStatus } from "@regroup/core";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ItemMenu } from "@/components/ItemMenu";
 import { isTouchOnly } from "@/lib/pointer";
+import { cn } from "@/lib/utils";
 import { ItemRow, type ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, isItemStatus, itemStatuses } from "@/components/ItemStatus";
 import { applyPlacement, change } from "@/lib/change";
@@ -43,6 +44,16 @@ type Props = {
 // How little a held finger can move and still count as held still, not dragged.
 const HELD_STILL_PX = 8;
 
+const DONE_KEY = "regroup.doneFolded";
+
+function savedDoneFolded(): boolean {
+  try {
+    return localStorage.getItem(DONE_KEY) !== "shown";
+  } catch {
+    return true;
+  }
+}
+
 export function ItemList({ projectId, openId, onOpen }: Props) {
   const items = useStoreQuery((store) => store.projectItems(projectId), [projectId]) ?? [];
   const labels = useStoreQuery((store) => store.labels(), []) ?? [];
@@ -69,6 +80,16 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
       }),
     [],
   );
+  // Done is folded away until asked for, remembered on this device.
+  const [doneFolded, setDoneFolded] = useState(savedDoneFolded);
+  const foldDone = (folded: boolean) => {
+    setDoneFolded(folded);
+    try {
+      localStorage.setItem(DONE_KEY, folded ? "folded" : "shown");
+    } catch {
+      // Storage can be unavailable; it's just not remembered.
+    }
+  };
   // The task whose menu a press and hold opened, and where.
   const [menuAt, setMenuAt] = useState<{ id: string; x: number; y: number }>();
   // A short drag with the mouse, or a press and hold on a touch screen, so clicks, typing and scrolling still work.
@@ -133,7 +154,16 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
       <div data-item-list className="flex flex-col">
         {shown.map((status) => (
-          <Group key={status} status={status} count={inGroup(status).length} onAdd={() => setAdding(status)}>
+          <Group
+            key={status}
+            status={status}
+            count={inGroup(status).length}
+            onAdd={() => {
+              if (status === "done") foldDone(false);
+              setAdding(status);
+            }}
+            {...(status === "done" ? { folded: doneFolded, onFold: () => foldDone(!doneFolded) } : {})}
+          >
             <SortableContext items={inGroup(status).map((i) => i.id)} strategy={verticalListSortingStrategy}>
               {inGroup(status).map((item) => (
                 <SortableRow key={item.id} item={item} onNudge={(by) => nudge(item, by)}>
@@ -172,17 +202,37 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
   );
 }
 
-type GroupProps = { status: ItemStatus; count: number; onAdd: () => void; children: React.ReactNode };
+type GroupProps = {
+  status: ItemStatus;
+  count: number;
+  onAdd: () => void;
+  /** Folded away, showing only its heading: Done, until it's asked for. */
+  folded?: boolean;
+  onFold?: () => void;
+  children: React.ReactNode;
+};
 
 // A status's heading (icon, name, how many, +) and its items. Dropping an item here moves it to the end.
-function Group({ status, count, onAdd, children }: GroupProps) {
+function Group({ status, count, onAdd, folded, onFold, children }: GroupProps) {
   const { setNodeRef, isOver } = useDroppable({ id: `${GROUP_ID}${status}` });
+  const label = (
+    <>
+      <ItemStatusIcon status={status} />
+      <span className="font-medium">{itemStatuses[status].label}</span>
+      <span className="text-muted-foreground">{count}</span>
+    </>
+  );
   return (
     <section ref={setNodeRef} aria-label={itemStatuses[status].label} className={isOver ? "bg-muted/30" : undefined}>
       <h3 className="flex h-9 items-center gap-2 rounded-md bg-muted/50 px-3 text-sm">
-        <ItemStatusIcon status={status} />
-        <span className="font-medium">{itemStatuses[status].label}</span>
-        <span className="text-muted-foreground">{count}</span>
+        {onFold ? (
+          <button type="button" data-tap aria-expanded={!folded} onClick={onFold} className="-ml-1.5 flex h-full items-center gap-2 rounded px-1.5 hover:bg-muted">
+            {label}
+            <ChevronRight className={cn("size-3.5 text-muted-foreground transition-transform", !folded && "rotate-90")} />
+          </button>
+        ) : (
+          label
+        )}
         <button
           type="button"
           data-tap
@@ -193,7 +243,7 @@ function Group({ status, count, onAdd, children }: GroupProps) {
           <Plus className="size-4" />
         </button>
       </h3>
-      <ul className="flex flex-col py-1">{children}</ul>
+      {!folded && <ul className="flex flex-col py-1">{children}</ul>}
     </section>
   );
 }
