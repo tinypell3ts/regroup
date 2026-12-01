@@ -1151,12 +1151,18 @@ export class LocalStore {
 
   /** Every dependency between projects. */
   async projectDependencies(): Promise<Dependency[]> {
-    return this.dependencies("project");
+    const scheduled = new Set((await this.scheduledProjects()).map((project) => project.id));
+    return (await this.dependencies("project")).filter((d) => scheduled.has(d.blockerId) && scheduled.has(d.blockedId));
   }
 
   /** Every project as the scheduling rules see it, by id. */
   async projectTasks(): Promise<Map<string, Task>> {
-    return new Map((await this.projects()).map((project) => [project.id, projectTaskOf(project)]));
+    return new Map((await this.scheduledProjects()).map((project) => [project.id, projectTaskOf(project)]));
+  }
+
+  /** The projects the timeline and scheduling see: not areas, whose dates and links are kept but unused. */
+  async scheduledProjects(): Promise<Project[]> {
+    return (await this.projects()).filter((project) => project.kind === "project");
   }
 
   /** Every item as the scheduling rules see it, by id. */

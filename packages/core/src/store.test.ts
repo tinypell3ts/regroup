@@ -1076,6 +1076,19 @@ describe("areas", () => {
     expect(await a.store.dependencies("project")).toHaveLength(1);
   });
 
+  test("the timeline and scheduling leave areas and their links out", async () => {
+    const { store } = await device();
+    const kitchen = await store.create("project", { title: "Kitchen", start_date: "2026-12-01", target_date: "2027-01-01", sort_key: "a" });
+    const garden = await store.create("project", { title: "Garden", sort_key: "b" });
+    const hall = await store.create("project", { title: "Hall", sort_key: "c" });
+    await store.create("project_dependency", { blocker_id: kitchen, blocked_id: garden });
+    await store.create("project_dependency", { blocker_id: garden, blocked_id: hall });
+    await store.edit("project", kitchen, { kind: "area" });
+    expect([...(await store.projectTasks()).keys()].sort()).toEqual([garden, hall].sort());
+    expect(await store.projectDependencies()).toEqual([{ blockerId: garden, blockedId: hall }]);
+    expect((await store.scheduledProjects()).map((p) => p.title)).toEqual(["Garden", "Hall"]);
+  });
+
   test("a space can start with an area, which has no status", async () => {
     const { store } = await device();
     const id = await firstProjectId("01a22b7d-3293-73c7-b22d-fcfc427968d7");
