@@ -126,6 +126,7 @@ item           id, project_id, parent_item_id,      -- one level of subtasks
                start_date, due_date, is_milestone, sort_key, completed_at
                                                     -- its description: a Yjs document named by its id
 item_dependency     id, blocker_item_id, blocked_item_id   -- finish → start
+today_pick     id, item_id, day                      -- a task someone (created_by) picked to do that day
 
 label          id, space_id, name, color
 item_label     id, item_id, label_id

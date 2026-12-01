@@ -1,7 +1,7 @@
 # Phase 15. What's on
 
-- **Status:** Agreed
-- **Started:** —
+- **Status:** In progress
+- **Started:** 2026-12-01
 - **Finished:** —
 
 ## Goal

@@ -54,6 +54,10 @@ export const SYNCED_FIELDS = {
   attachment: ["note_id", "file_hash", "name", "mime", "size", "preview_hash", "sort_key", "deleted_at"],
   comment: ["owner_type", "owner_id", "body", "deleted_at"],
   reaction: ["owner_type", "owner_id", "emoji", "deleted_at"],
+  // A task someone picked to do on a day: who picked it is the row's
+  // created_by, so each person's Today is their own while everyone in the
+  // space can see it.
+  today_pick: ["item_id", "day", "deleted_at"],
 } as const satisfies Record<string, readonly string[]>;
 export type SyncedTable = keyof typeof SYNCED_FIELDS;
 
@@ -157,6 +161,11 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
   [`ALTER TABLE project ADD COLUMN kind TEXT`],
   // Schema version 10: who's doing a task, by their account's id, or nobody.
   [`ALTER TABLE item ADD COLUMN assignee_id TEXT`],
+  // Schema version 11: the tasks each person picked to do on a day.
+  [
+    `CREATE TABLE today_pick (id TEXT PRIMARY KEY, item_id TEXT, day TEXT, deleted_at TEXT, ${COMMON_COLUMNS.map((c) => `${c} TEXT`).join(", ")})`,
+    `CREATE INDEX today_pick_by_day ON today_pick (day)`,
+  ],
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
@@ -330,6 +339,12 @@ export type Reactions = { emoji: ReactionEmoji; count: number; mine: boolean }[]
 
 export const Label = z.object({ id: z.string(), name: text, color: text });
 export type Label = z.infer<typeof Label>;
+
+const TodayPickRow = z
+  .object({ id: z.string(), item_id: z.string(), day: StoredDate, created_by: text })
+  .transform((r) => ({ id: r.id, itemId: r.item_id, day: r.day, by: r.created_by }));
+/** A task someone picked for a day; `by` is who. */
+export type TodayPick = { id: string; itemId: string; day: string; by: string | null };
 
 // Something in the Trash: a deleted project, or a deleted item that isn't
 // inside something deleted already (its project, or its parent), so each
@@ -892,6 +907,30 @@ export class LocalStore {
     }
     const now = new Date(this.now()).toISOString();
     for (const row of yours) await this.edit("reaction", String(row["id"]), { deleted_at: now });
+  }
+
+  /** Every pick from `since` on (YYYY-MM-DD), everyone's, oldest first. */
+  async picks(since: string): Promise<TodayPick[]> {
+    const rows = await this.sql.select("SELECT id, item_id, day, created_by FROM today_pick WHERE deleted_at IS NULL AND day >= ? ORDER BY id", [since]);
+    return rows.map((row) => TodayPickRow.parse(row)).filter((pick): pick is TodayPick => pick.day !== null);
+  }
+
+  /**
+   * Picks a task for your `day`, unless it's picked already; `claim` also
+   * makes it yours if it's nobody's (in a shared space, picking one is
+   * saying you'll do it).
+   */
+  async pick(itemId: string, day: string, claim: boolean): Promise<void> {
+    const yours = await this.sql.select("SELECT id FROM today_pick WHERE item_id = ? AND day = ? AND created_by = ? AND deleted_at IS NULL", [itemId, day, this.userId]);
+    if (yours.length === 0) await this.create("today_pick", { item_id: itemId, day });
+    if (claim && (await this.item(itemId))?.assigneeId === null) await this.edit("item", itemId, { assignee_id: this.userId });
+  }
+
+  /** Takes a task off your `day`. */
+  async unpick(itemId: string, day: string): Promise<void> {
+    const yours = await this.sql.select("SELECT id FROM today_pick WHERE item_id = ? AND day = ? AND created_by = ? AND deleted_at IS NULL", [itemId, day, this.userId]);
+    const now = new Date(this.now()).toISOString();
+    for (const row of yours) await this.edit("today_pick", String(row["id"]), { deleted_at: now });
   }
 
   /** Queues a file kept on this device to send to the server. */

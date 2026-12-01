@@ -3,6 +3,7 @@
 // no platform imports, so the app and the Worker can both run it.
 export * as hlc from "./hlc";
 export type { Hlc } from "./hlc";
+export { claimsOnPick, leftoverDayName, leftoversOf, todayChoices, whatsOn, type Leftovers, type Suggestion, type TodayEntry, type WhatsOn, type Who } from "./today";
 export { assigneeChoices, assigneeLabel, assigneeOf, sharesTasks } from "./assignee";
 export { Change, EncodedHlc, FieldValue, MAX_FIELD_TEXT, MIN_SCHEMA_VERSION, SCHEMA_VERSION } from "./change";
 export { applyChange, applyChanges, valuesOf, wins, type FieldVersion, type RowVersions } from "./merge";
@@ -20,7 +21,7 @@ export {
   parseServerMessage,
 } from "./protocol";
 export { uuidv7 } from "./id";
-export { Attachment, Comment, ITEM_STATUSES, Item, LAST_PROJECT, MAX_COMMENT, Note, NoteSection, REACTIONS, type Commentable, type NewAttachment, type Reactable, type ReactionEmoji, type Reactions, isFinished, projectTaskOf, shownItemStatus, shownProjectKind, shownProjectStatus, taskOf, Label, LocalStore, Trashed, PRIORITIES, PROJECT_KINDS, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectKind, type ProjectStatus, type SyncedTable, type Linkable } from "./store";
+export { Attachment, Comment, ITEM_STATUSES, Item, LAST_PROJECT, MAX_COMMENT, Note, NoteSection, REACTIONS, type Commentable, type NewAttachment, type Reactable, type ReactionEmoji, type Reactions, isFinished, projectTaskOf, shownItemStatus, shownProjectKind, shownProjectStatus, taskOf, Label, LocalStore, Trashed, type TodayPick, PRIORITIES, PROJECT_KINDS, PROJECT_STATUSES, Project, COMMON_COLUMNS, MIGRATIONS, SYNCED_FIELDS, migrate, type Sql, type SqlValue, type Statement, type ItemStatus, type ProjectKind, type ProjectStatus, type SyncedTable, type Linkable } from "./store";
 export {
   MAX_RETRY_MS,
   PING_EVERY_MS,

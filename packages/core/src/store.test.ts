@@ -1139,6 +1139,44 @@ describe("who's doing a task", () => {
   });
 });
 
+describe("picking for today", () => {
+  test("each person's picks are their own, everyone sees them, and picking twice is once", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const task = await a.store.create("item", { title: "Get a haircut" });
+    await a.store.pick(task, "2026-12-03", false);
+    await a.store.pick(task, "2026-12-03", false);
+    await deliver(a.store, b.store);
+    await b.store.pick(task, "2026-12-03", false);
+    await deliver(b.store, a.store);
+    // Two made in the same moment come in either order.
+    expect((await a.store.picks("2026-12-01")).map((p) => [p.itemId, p.day, p.by]).sort()).toEqual([
+      [task, "2026-12-03", "user_a"],
+      [task, "2026-12-03", "user_b"],
+    ]);
+    await a.store.unpick(task, "2026-12-03");
+    expect((await a.store.picks("2026-12-01")).map((p) => p.by)).toEqual(["user_b"]);
+  });
+
+  test("picking a task that's nobody's can make it yours, and never takes someone else's", async () => {
+    const { store } = await device("user_a");
+    const free = await store.create("item", { title: "Book the dentist" });
+    const sams = await store.create("item", { title: "Sign the form", assignee_id: "user_b" });
+    await store.pick(free, "2026-12-03", true);
+    await store.pick(sams, "2026-12-03", true);
+    expect((await store.item(free))?.assigneeId).toBe("user_a");
+    expect((await store.item(sams))?.assigneeId).toBe("user_b");
+  });
+
+  test("only picks from the day given on are read", async () => {
+    const { store } = await device();
+    const task = await store.create("item", { title: "Milk" });
+    await store.pick(task, "2026-11-01", false);
+    await store.pick(task, "2026-12-03", false);
+    expect((await store.picks("2026-12-01")).map((p) => p.day)).toEqual(["2026-12-03"]);
+  });
+});
+
 describe("adding tasks", () => {
   // The list groups tasks by status, each group in its own order.
   const groupOf = async (store: LocalStore, projectId: string, status: ItemStatus) =>
