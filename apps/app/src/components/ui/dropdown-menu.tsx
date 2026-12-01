@@ -4,8 +4,11 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 import { useClosesOnBack } from "@/lib/back"
 import { CheckIcon, ChevronRightIcon } from "lucide-react"
 
-// The menu's open state, for its trigger to open it on a tap.
-const MenuOpen = React.createContext<{ open: boolean; onOpenChange: (open: boolean) => void } | undefined>(undefined)
+// The menu's open state, for its trigger to open it on a tap, and whether
+// a finger opened it.
+const MenuOpen = React.createContext<
+  { open: boolean; onOpenChange: (open: boolean) => void; touched: React.RefObject<boolean> } | undefined
+>(undefined)
 
 function DropdownMenu({
   open,
@@ -14,8 +17,9 @@ function DropdownMenu({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   const state = useClosesOnBack(open, defaultOpen, onOpenChange)
+  const touched = React.useRef(false)
   return (
-    <MenuOpen.Provider value={state}>
+    <MenuOpen.Provider value={{ ...state, touched }}>
       <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} {...state} />
     </MenuOpen.Provider>
   )
@@ -39,20 +43,19 @@ function DropdownMenuTrigger({
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
   const menu = React.useContext(MenuOpen)
-  const touched = React.useRef(false)
   return (
     <DropdownMenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
       onPointerDown={(e) => {
         onPointerDown?.(e)
-        touched.current = e.pointerType !== "mouse"
+        if (!menu) return
+        menu.touched.current = e.pointerType !== "mouse"
         // Stops Radix opening it now.
-        if (touched.current) e.preventDefault()
+        if (menu.touched.current) e.preventDefault()
       }}
       onClick={(e) => {
         onClick?.(e)
-        if (!touched.current || e.defaultPrevented || !menu) return
-        touched.current = false
+        if (!menu?.touched.current || e.defaultPrevented) return
         menu.onOpenChange(!menu.open)
       }}
       {...props}
@@ -64,11 +67,19 @@ function DropdownMenuContent({
   className,
   align = "start",
   sideOffset = 4,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const menu = React.useContext(MenuOpen)
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
+        // Opened by a finger, focus isn't put back on the button once it
+        // closes, where it would show a keyboard's focus ring.
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e)
+          if (menu?.touched.current) e.preventDefault()
+        }}
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         align={align}
