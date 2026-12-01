@@ -1,12 +1,15 @@
 import { localToday } from "@regroup/core";
 import { CalendarDays, X } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatDay, fromPickerDate, toPickerDate } from "@/lib/day";
 import { PROPERTY } from "@/lib/pill";
+import { loadCalendar } from "@/lib/later";
 import { cn } from "@/lib/utils";
+
+// The calendar loads apart from the rest of the app, the first time a date is picked.
+const Calendar = lazy(() => loadCalendar().then((m) => ({ default: m.Calendar })));
 
 type Props = {
   /** The day, YYYY-MM-DD, or null for none. */
@@ -57,14 +60,17 @@ export function DatePicker({ value, onChange, label, placeholder = "Set date", n
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
-        <Calendar
-          mode="single"
-          weekStartsOn={1}
-          selected={value ? toPickerDate(value) : undefined}
-          defaultMonth={toPickerDate(value ?? today)}
-          disabled={disabled}
-          onSelect={(picked) => pick(picked ? fromPickerDate(picked) : null)}
-        />
+        {/* Its own size while it loads, so the popover doesn't jump. */}
+        <Suspense fallback={<div className="h-72 w-64" />}>
+          <Calendar
+            mode="single"
+            weekStartsOn={1}
+            selected={value ? toPickerDate(value) : undefined}
+            defaultMonth={toPickerDate(value ?? today)}
+            disabled={disabled}
+            onSelect={(picked) => pick(picked ? fromPickerDate(picked) : null)}
+          />
+        </Suspense>
         <div className="flex justify-between gap-2 border-t p-2">
           <Button data-tap variant="ghost" size="sm" disabled={!todayAllowed} onClick={() => pick(today)}>
             Today

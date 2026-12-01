@@ -20,6 +20,7 @@ import { useSwipe } from "@/lib/swipe";
 import { setToday } from "@/lib/today";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { markStartup, reportFullyDrawn } from "@/lib/startup";
+import { loadTheRestSoon } from "@/lib/later";
 import { cn } from "@/lib/utils";
 
 // How long "Done · Undo" stays.
@@ -68,7 +69,9 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
     if (found) markStartup("tasks read");
   }, [found]);
   useEffect(() => {
-    if (ready) requestAnimationFrame(reportFullyDrawn);
+    if (!ready) return;
+    requestAnimationFrame(reportFullyDrawn);
+    loadTheRestSoon();
   }, [ready]);
   const items = found?.items ?? [];
   const projects = found?.projects ?? [];
