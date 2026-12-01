@@ -472,6 +472,20 @@ export class LocalStore {
       deviceId = uuidv7();
       await sql.batch([{ sql: "INSERT INTO meta (key, value) VALUES ('device_id', ?)", params: [deviceId] }]);
     }
+    // A version that didn't know some fields or tables skipped changes to
+    // them, though they still moved its place in the log. After an update
+    // it reads the whole log again to pick them up: merging a change it
+    // already has changes nothing.
+    const readUnder = Number((await readMeta(sql, "log_read_under")) ?? 0);
+    if (readUnder < SCHEMA_VERSION) {
+      await sql.batch([
+        { sql: "DELETE FROM meta WHERE key = 'last_seq'", params: [] },
+        {
+          sql: "INSERT INTO meta (key, value) VALUES ('log_read_under', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+          params: [String(SCHEMA_VERSION)],
+        },
+      ]);
+    }
     const saved = await readMeta(sql, "clock");
     const clock = (saved && decode(saved)) || start(deviceId);
     return new LocalStore(sql, options.spaceId, options.userId, clock, options.now ?? Date.now);

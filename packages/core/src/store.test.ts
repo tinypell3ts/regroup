@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 import * as Y from "yjs";
 import { describe, expect, test } from "bun:test";
-import { MAX_FIELD_TEXT, type Change } from "./change";
+import { MAX_FIELD_TEXT, SCHEMA_VERSION, type Change } from "./change";
 import { inLoops, isBlocked } from "./schedule";
 import { firstProjectId } from "./spaces";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
@@ -66,6 +66,40 @@ describe("opening", () => {
     expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: MIGRATIONS.length });
     expect((await store.items()).map((i) => i.title)).toEqual(["Kept"]);
     expect(await store.loadDoc("notes")).toBeUndefined();
+  });
+
+  // An older version skipped changes to what it didn't know, so an
+  // updated one reads the server's whole log again.
+  test.each([
+    ["by this version", String(SCHEMA_VERSION), 42],
+    ["by an older version", String(SCHEMA_VERSION - 1), 0],
+    ["before versions were recorded", undefined, 0],
+  ])("keeps or restarts its place in the log when the log was read %s", async (_, readUnder, expected) => {
+    const db = new Database(":memory:");
+    const { store } = await device("user_a", clock(), bunSql(db));
+    const [change] = await (await device("user_b")).store.edit("item", "0193f6c2-7a1e-7c3d-9f00-000000000001", { title: "x" });
+    if (change) await store.applyRemote([{ seq: 42, change }]);
+    if (readUnder === undefined) db.run("DELETE FROM meta WHERE key = 'log_read_under'");
+    else db.run("UPDATE meta SET value = ? WHERE key = 'log_read_under'", [readUnder]);
+    const again = await device("user_a", clock(), bunSql(db));
+    expect(await again.store.lastSeq()).toBe(expected);
+    expect((await again.store.items()).map((i) => i.title)).toEqual(["x"]);
+  });
+
+  test("a change an older version skipped is picked up once the log is read again", async () => {
+    const db = new Database(":memory:");
+    const other = await device("user_b");
+    const [change] = await other.store.edit("project", "0193f6c2-7a1e-7c3d-9f00-000000000002", { title: "Life admin", kind: "area" });
+    const [kind] = (await other.store.outbox()).filter((c) => c.field === "kind");
+    const { store } = await device("user_a", clock(), bunSql(db));
+    // What an older version did: kept the title, skipped the kind, moved on past both.
+    if (change && kind) await store.applyRemote([{ seq: 1, change }, { seq: 2, change: { ...kind, field: "colour" } }]);
+    db.run("UPDATE meta SET value = ? WHERE key = 'log_read_under'", [String(SCHEMA_VERSION - 1)]);
+    const updated = (await device("user_a", clock(), bunSql(db))).store;
+    expect(await updated.lastSeq()).toBe(0);
+    if (change && kind) await updated.applyRemote([{ seq: 1, change }, { seq: 2, change: kind }]);
+    expect((await updated.projects()).map((p) => [p.title, p.kind])).toEqual([["Life admin", "area"]]);
+    expect(await updated.lastSeq()).toBe(2);
   });
 });
 
