@@ -117,27 +117,28 @@ export function ItemMenu({ item, projects, labels, labelIds, today, onOpen, chil
           </ContextMenuSubContent>
         </ContextMenuSub>
 
+        {/* A step belongs to its task's person, so only tasks are given to someone. */}
+        {shared && !item.parentItemId && (
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>
+              <UserRound />
+              Give to…
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              <ContextMenuRadioGroup value={assigneeOf(item, members) ?? ""} onValueChange={(id) => edit({ assignee_id: id || null })}>
+                <ContextMenuRadioItem value="">Anyone</ContextMenuRadioItem>
+                {assigneeChoices(members, meId).map((member) => (
+                  <ContextMenuRadioItem key={member.id} value={member.id}>
+                    <Avatar person={member} id={member.id} className="size-4 text-[0.5rem]" />
+                    {assigneeLabel(member.id, members, meId)}
+                  </ContextMenuRadioItem>
+                ))}
+              </ContextMenuRadioGroup>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+        )}
+
         <ContextMenuSub>
-          {/* A step belongs to its task's person, so only tasks are given to someone. */}
-          {shared && !item.parentItemId && (
-            <ContextMenuSub>
-              <ContextMenuSubTrigger>
-                <UserRound />
-                Give to…
-              </ContextMenuSubTrigger>
-              <ContextMenuSubContent>
-                <ContextMenuRadioGroup value={assigneeOf(item, members) ?? ""} onValueChange={(id) => edit({ assignee_id: id || null })}>
-                  <ContextMenuRadioItem value="">Anyone</ContextMenuRadioItem>
-                  {assigneeChoices(members, meId).map((member) => (
-                    <ContextMenuRadioItem key={member.id} value={member.id}>
-                      <Avatar person={member} id={member.id} className="size-4 text-[0.5rem]" />
-                      {assigneeLabel(member.id, members, meId)}
-                    </ContextMenuRadioItem>
-                  ))}
-                </ContextMenuRadioGroup>
-              </ContextMenuSubContent>
-            </ContextMenuSub>
-          )}
           {/* A subtask belongs to its parent's project. */}
           <ContextMenuSubTrigger disabled={item.parentItemId !== null}>
             <FolderInput />
