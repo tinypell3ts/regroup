@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 // The app opening: when it's ready to show (Android keeps its splash
 // screen up until then), and how long it took, step by step: each step's time since
 // the page started, and, once What's on is drawn with your tasks, the
@@ -30,6 +32,19 @@ if (typeof window !== "undefined") setTimeout(() => markOpened(), OPENED_AT_MOST
  */
 export function whenOpened(): Promise<void> {
   return opened;
+}
+
+/** Whether the app has opened yet (`whenOpened`), for what can wait to be drawn. */
+export function useOpened(): boolean {
+  const [is, set] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void opened.then(() => live && set(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return is;
 }
 
 const steps: Step[] = [];

@@ -1,20 +1,22 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Account } from "@/components/AccountMenu";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BackButton } from "@/components/BackButton";
-import { markStartup } from "@/lib/startup";
-import { CommandMenu } from "@/components/CommandMenu";
-import { ItemDetail } from "@/components/ItemDetail";
+import { markStartup, useOpened } from "@/lib/startup";
+import {
+  loadCommandMenu,
+  loadItemDetail,
+  loadNoteDetail,
+  loadProfileDialog,
+  loadProjectView,
+  loadSaveToRegroup,
+  loadSpaceTimeline,
+  loadThemePicker,
+  loadTrashView,
+} from "@/lib/later";
 import { WhatsOnView } from "@/components/WhatsOnView";
-import { NoteDetail } from "@/components/NoteDetail";
-import { ProfileDialog } from "@/components/ProfileDialog";
-import { ProjectView } from "@/components/ProjectView";
-import { SaveToRegroup } from "@/components/SaveToRegroup";
-import { SpaceTimeline } from "@/components/SpaceTimeline";
 import { showNotes } from "@/components/TasksAndNotes";
-import { ThemePicker } from "@/components/ThemePicker";
-import { TrashView } from "@/components/TrashView";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { beforeCommands, isTyping, runCommand, type Command } from "@/lib/commands";
@@ -24,9 +26,23 @@ import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { openOn, sameView, type Opened, type View } from "@/lib/view";
 
+// Everything but What's on loads apart from it, so the app opens sooner:
+// a page the first time it's opened, Search and the dialogs once the app
+// has opened (and all of them in the background then).
+const ItemDetail = lazy(() => loadItemDetail().then((m) => ({ default: m.ItemDetail })));
+const NoteDetail = lazy(() => loadNoteDetail().then((m) => ({ default: m.NoteDetail })));
+const ProjectView = lazy(() => loadProjectView().then((m) => ({ default: m.ProjectView })));
+const SpaceTimeline = lazy(() => loadSpaceTimeline().then((m) => ({ default: m.SpaceTimeline })));
+const TrashView = lazy(() => loadTrashView().then((m) => ({ default: m.TrashView })));
+const CommandMenu = lazy(() => loadCommandMenu().then((m) => ({ default: m.CommandMenu })));
+const ThemePicker = lazy(() => loadThemePicker().then((m) => ({ default: m.ThemePicker })));
+const ProfileDialog = lazy(() => loadProfileDialog().then((m) => ({ default: m.ProfileDialog })));
+const SaveToRegroup = lazy(() => loadSaveToRegroup().then((m) => ({ default: m.SaveToRegroup })));
+
 export function App({ account }: { account: Account }) {
   // The app's first draw, before its data is in.
   useEffect(() => markStartup("app drawn"), []);
+  const appOpened = useOpened();
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   // Until you pick something, or once the project you picked is deleted, Me is shown.
   const [picked, setPicked] = useState<View>();
@@ -170,61 +186,71 @@ export function App({ account }: { account: Account }) {
     <TooltipProvider>
       <SidebarProvider>
         <AppSidebar projects={projects} view={view} onSelect={select} account={account} />
-        <CommandMenu
-          projects={projects}
-          onSelect={select}
-          onFind={(found, projectId) => {
-            const there = placeOf(projectId);
-            open(found);
-            if (!sameView(there, view)) pageScroll.current = 0;
-            setPicked(there);
-            if (found.kind === "note") showNotes();
-          }}
-          account={account}
-          noteOpen={opened?.kind === "note"}
-          shown={project}
-          openTaskId={opened?.kind === "item" ? opened.id : undefined}
-        />
-        <ThemePicker />
-        <ProfileDialog />
-        <SaveToRegroup
-          projects={projects}
-          onSaved={(projectId) => {
-            select({ kind: "project", id: projectId });
-            showNotes();
-          }}
-        />
+        {appOpened && (
+          <Suspense fallback={null}>
+            <CommandMenu
+              projects={projects}
+              onSelect={select}
+              onFind={(found, projectId) => {
+                const there = placeOf(projectId);
+                open(found);
+                if (!sameView(there, view)) pageScroll.current = 0;
+                setPicked(there);
+                if (found.kind === "note") showNotes();
+              }}
+              account={account}
+              noteOpen={opened?.kind === "note"}
+              shown={project}
+              openTaskId={opened?.kind === "item" ? opened.id : undefined}
+            />
+            <ThemePicker />
+            <ProfileDialog />
+            <SaveToRegroup
+              projects={projects}
+              onSaved={(projectId) => {
+                select({ kind: "project", id: projectId });
+                showNotes();
+              }}
+            />
+          </Suspense>
+        )}
         <BackButton pageOpen={pageOpen} goBack={back} away={view.kind !== "me"} goHome={() => select({ kind: "me" })} />
         <SidebarInset className="min-w-0 flex-row">
           {opened && (
             <div className="flex min-w-0 flex-1 flex-col">
-              {opened.kind === "item" ? (
-                <ItemDetail key={opened.id} itemId={opened.id} onOpen={setOpenItem} onOpenNote={setOpenNote} onOpenProject={openProject} onClose={back} />
-              ) : (
-                <NoteDetail key={opened.id} noteId={opened.id} onOpenTask={setOpenItem} onOpenProject={openProject} onClose={back} />
-              )}
+              <Suspense fallback={null}>
+                {opened.kind === "item" ? (
+                  <ItemDetail key={opened.id} itemId={opened.id} onOpen={setOpenItem} onOpenNote={setOpenNote} onOpenProject={openProject} onClose={back} />
+                ) : (
+                  <NoteDetail key={opened.id} noteId={opened.id} onOpenTask={setOpenItem} onOpenProject={openProject} onClose={back} />
+                )}
+              </Suspense>
             </div>
           )}
           {/* Kept behind an open task or note, so its tabs, list and timeline are as you left them. */}
           <div className={cn("flex min-w-0 flex-1 flex-col", pageOpen && "hidden")}>
             {view.kind === "me" ? (
               <WhatsOnView onOpen={setOpenItem} />
-            ) : view.kind === "trash" ? (
-              <TrashView />
-            ) : view.kind === "timeline" ? (
-              <SpaceTimeline onOpen={(id) => select({ kind: "project", id })} />
             ) : (
-              // Empty for the moment between making a project and the list showing it.
-              project && (
-                <ProjectView
-                  project={project}
-                  openId={openItem}
-                  onOpen={setOpenItem}
-                  openNoteId={openNote}
-                  onOpenNote={setOpenNote}
-                  onOpenProject={openProject}
-                />
-              )
+              <Suspense fallback={null}>
+                {view.kind === "trash" ? (
+                  <TrashView />
+                ) : view.kind === "timeline" ? (
+                  <SpaceTimeline onOpen={(id) => select({ kind: "project", id })} />
+                ) : (
+                  // Empty for the moment between making a project and the list showing it.
+                  project && (
+                    <ProjectView
+                      project={project}
+                      openId={openItem}
+                      onOpen={setOpenItem}
+                      openNoteId={openNote}
+                      onOpenNote={setOpenNote}
+                      onOpenProject={openProject}
+                    />
+                  )
+                )}
+              </Suspense>
             )}
           </div>
         </SidebarInset>
