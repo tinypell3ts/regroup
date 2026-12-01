@@ -3,9 +3,10 @@ import * as Y from "yjs";
 import { describe, expect, test } from "bun:test";
 import { MAX_FIELD_TEXT, type Change } from "./change";
 import { inLoops, isBlocked } from "./schedule";
+import { firstProjectId } from "./spaces";
 import { MAX_DRIFT_MS, compare, decode } from "./hlc";
 import type { LoggedChange } from "./protocol";
-import { LocalStore, MIGRATIONS, isFinished, shownItemStatus, shownProjectStatus, type ItemStatus, type Sql } from "./store";
+import { LAST_PROJECT, LocalStore, MIGRATIONS, isFinished, shownItemStatus, shownProjectStatus, type ItemStatus, type Sql } from "./store";
 import { bunSql } from "./test-sql";
 
 const spaceId = "0193f6c2-7a1e-7c3d-9f00-1a2b3c4d5e6f";
@@ -432,13 +433,15 @@ describe("projects, items and labels", () => {
 describe("deleting and the Trash", () => {
   test("a deleted project hides its items with it, and restoring it brings them back as they were", async () => {
     const { store } = await device();
-    const project = await store.create("project", { title: "Kitchen" });
+    const project = await store.create("project", { title: "Kitchen", sort_key: "a" });
+    // A space keeps a project of its own, so deleting another is allowed.
+    await store.create("project", { title: "Garden", sort_key: "b" });
     const item = await store.create("item", { title: "Get quotes", project_id: project });
     await store.remove("project", project);
-    expect(await store.projects()).toEqual([]);
+    expect((await store.projects()).map((p) => p.title)).toEqual(["Garden"]);
     expect((await store.trash()).map((t) => [t.kind, t.title])).toEqual([["project", "Kitchen"]]);
     await store.restore("project", project);
-    expect((await store.projects()).map((p) => p.title)).toEqual(["Kitchen"]);
+    expect((await store.projects()).map((p) => p.title)).toEqual(["Kitchen", "Garden"]);
     expect((await store.projectItems(project)).map((i) => i.id)).toEqual([item]);
     expect(await store.trash()).toEqual([]);
   });
@@ -467,6 +470,8 @@ describe("deleting and the Trash", () => {
   test("an item deleted before its project shows once the project is restored, still deleted", async () => {
     const { store, time } = await device();
     const project = await store.create("project", { title: "Kitchen" });
+    // A space keeps a project of its own, so deleting another is allowed.
+    await store.create("project", { title: "Garden" });
     const item = await store.create("item", { title: "Get quotes", project_id: project });
     await store.remove("item", item);
     time.advance(1000);
@@ -491,14 +496,15 @@ describe("deleting and the Trash", () => {
     const a = await device("user_a");
     const b = await device("user_b");
     const project = await a.store.create("project", { title: "Kitchen" });
+    await a.store.create("project", { title: "Garden" });
     await deliver(a.store, b.store);
     await a.store.remove("project", project);
     await deliver(a.store, b.store);
-    expect(await b.store.projects()).toEqual([]);
+    expect((await b.store.projects()).map((p) => p.title)).toEqual(["Garden"]);
     a.time.advance(1000);
     await a.store.restore("project", project);
     await deliver(a.store, b.store);
-    expect((await b.store.projects()).map((p) => p.title)).toEqual(["Kitchen"]);
+    expect((await b.store.projects()).map((p) => p.title).sort()).toEqual(["Garden", "Kitchen"]);
   });
 });
 
@@ -857,6 +863,8 @@ describe("notes and tasks", () => {
   test("a note inside a deleted project shows only as the project, in the Bin", async () => {
     const { store } = await device();
     const project = await store.create("project", { title: "Wedding" });
+    // A space keeps a project of its own, so deleting another is allowed.
+    await store.create("project", { title: "Garden" });
     const note = await store.create("note", { title: "Cake ideas", project_id: project });
     await store.remove("note", note);
     await store.remove("project", project);
@@ -965,6 +973,76 @@ describe("making and placing notes", () => {
     const previews = await store.notePreviews([withWords, without]);
     expect([...previews]).toEqual([[withWords, "Lemon and elderflower"]]);
     expect(await store.notePreviews([])).toEqual(new Map());
+  });
+});
+
+describe("every task and note in a project", () => {
+  test("the last project in a space can't be deleted, and the others can", async () => {
+    const { store } = await device();
+    const kitchen = await store.create("project", { title: "Kitchen" });
+    const garden = await store.create("project", { title: "Garden" });
+    await store.remove("project", kitchen);
+    await expect(store.remove("project", garden)).rejects.toThrow(LAST_PROJECT);
+    expect((await store.projects()).map((p) => p.title)).toEqual(["Garden"]);
+  });
+
+  test("tasks, their steps and notes in no project go to the Bin, and those in one stay", async () => {
+    const { store } = await device();
+    const project = await store.create("project", { title: "Garden" });
+    const kept = await store.create("item", { title: "Dig", project_id: project });
+    const keptNote = await store.create("note", { title: "Seeds", project_id: project });
+    const loose = await store.create("item", { title: "Call mum" });
+    await store.createSubtask(loose, { title: "Find number" });
+    await store.create("note", { title: "Loose idea" });
+    expect(await store.binUnplaced()).toBe(3);
+    expect((await store.items()).map((i) => i.id)).toEqual([kept]);
+    expect((await store.allNotes()).map((n) => n.id)).toEqual([keptNote]);
+    expect(await store.binUnplaced()).toBe(0);
+  });
+
+  const restores: [string, "item" | "note"][] = [
+    ["a task", "item"],
+    ["a note", "note"],
+  ];
+  test.each(restores)("%s from no project comes back in the space's first project", async (_name, table) => {
+    const { store } = await device();
+    const first = await store.create("project", { title: "Kitchen", sort_key: "a" });
+    await store.create("project", { title: "Garden", sort_key: "b" });
+    const id = await store.create(table, { title: "Loose" });
+    await store.binUnplaced();
+    await store.restore(table, id);
+    const back = table === "item" ? await store.item(id) : await store.note(id);
+    expect(back?.projectId).toBe(first);
+  });
+
+  test("a step from no project comes back with its task's project", async () => {
+    const { store } = await device();
+    await store.create("project", { title: "Kitchen", sort_key: "a" });
+    const garden = await store.create("project", { title: "Garden", sort_key: "b" });
+    const task = await store.create("item", { title: "Dig", project_id: garden });
+    const step = await store.create("item", { title: "Find spade", parent_item_id: task });
+    await store.binUnplaced();
+    await store.restore("item", step);
+    expect((await store.item(step))?.projectId).toBe(garden);
+  });
+
+  test("a space with no project gets the one given, once, and the same on every device", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const id = await firstProjectId("01a22b7d-3293-73c7-b22d-fcfc427968d7");
+    expect(await a.store.ensureProject(id, "First project")).toBe(true);
+    expect(await a.store.ensureProject(id, "First project")).toBe(false);
+    expect(await b.store.ensureProject(id, "First project")).toBe(true);
+    await deliver(a.store, b.store);
+    await deliver(b.store, a.store);
+    for (const { store } of [a, b]) expect((await store.projects()).map((p) => [p.id, p.title])).toEqual([[id, "First project"]]);
+  });
+
+  test("a space that has a project gets no other", async () => {
+    const { store } = await device();
+    await store.create("project", { title: "Garden" });
+    expect(await store.ensureProject(await firstProjectId("01a22b7d-3293-73c7-b22d-fcfc427968d7"), "First project")).toBe(false);
+    expect((await store.projects()).map((p) => p.title)).toEqual(["Garden"]);
   });
 });
 
@@ -1296,6 +1374,8 @@ describe("a project's photo", () => {
   test("a project's description is a document kept in step, like a task's", async () => {
     const { store } = await device();
     const project = await store.create("project", { title: "The Farm" });
+    // A space keeps a project of its own, so deleting another is allowed.
+    await store.create("project", { title: "Garden" });
     expect(await store.documentIds()).toContain(project);
     await store.remove("project", project);
     expect(await store.documentIds()).not.toContain(project);

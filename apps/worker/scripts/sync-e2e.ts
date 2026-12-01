@@ -138,6 +138,8 @@ await until("both have both labels on the item", async () => (await labelsOn(a))
 check("different labels added to one item on both while offline: both kept", true);
 
 // Deleting: a project deleted on one disappears on the other, and comes back when restored.
+// A space keeps its last project, so the test's space gets another first.
+await a.store.create("project", { title: "Kept" });
 await a.store.remove("project", project);
 a.sync.changed();
 await until("B no longer lists the project", async () => !(await b.store.projects()).some((p) => p.id === project));

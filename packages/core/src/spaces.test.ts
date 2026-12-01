@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { INVITE_MS, SignUp, inviteState, newInviteCode, normalizeInviteCode, signupKeyMatches } from "./spaces";
+import { INVITE_MS, SignUp, firstProjectId, inviteState, newInviteCode, normalizeInviteCode, signupKeyMatches } from "./spaces";
 import { toBase64 } from "./bytes";
 
 describe("newInviteCode", () => {
@@ -76,4 +76,22 @@ describe("signupKeyMatches", () => {
     ["nothing typed", "", "019AH-JZ0Z8", false],
     ["something that isn't a code", "hello", "019AH-JZ0Z8", false],
   ])("%s → %p", (_, typed, expected, matches) => expect(signupKeyMatches(typed, expected)).toBe(matches));
+});
+
+describe("firstProjectId", () => {
+  const space = "01a22b7d-3293-73c7-b22d-fcfc427968d7";
+  test("is a UUIDv7 with the space's time, the same each time", async () => {
+    const id = await firstProjectId(space);
+    expect(id).toMatch(/^01a22b7d-3293-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(await firstProjectId(space)).toBe(id);
+    expect(id).not.toBe(space);
+  });
+
+  test("differs from space to space", async () => {
+    expect(await firstProjectId(space)).not.toBe(await firstProjectId("01a22b7d-3293-73c7-b22d-fcfc427968d8"));
+  });
+
+  test("refuses what isn't a space id", async () => {
+    await expect(firstProjectId("not an id")).rejects.toThrow();
+  });
 });

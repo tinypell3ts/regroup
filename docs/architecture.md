@@ -131,7 +131,7 @@ label          id, space_id, name, color
 item_label     id, item_id, label_id
 
 note_section   id, project_id, name, sort_key
-note           id, project_id (null: the Inbox), section_id (null: unsorted), title, link_url,
+note           id, project_id (null only from before every note had a project), section_id (null: unsorted), title, link_url,
                link_title, link_image, sort_key   -- its words: a Yjs document named by its id
 note_item      id, note_id, item_id                 -- a note linked to a task
 section_item   id, section_id, item_id              -- a whole section linked to a task
@@ -270,7 +270,7 @@ The sync client (`packages/core/src/sync.ts`) runs beside the UI and never block
 A project holds two kinds of thing: tasks, and **notes**, everything kept that isn't something to do ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)).
 
 - **A note is a card** with a title and any mix of words (from a line to a long document, in **TipTap**), a link (shown with its page's title and picture, which the Worker fetches, since the web view can't read other sites) and, later, photos and files.
-- **A note belongs to a project, or to the Inbox** until it's given one, and is shared with everyone in the space.
+- **A note belongs to a project**, as every task does, and is shared with everyone in the space. A task or note in no project (the old Inbox, or an older version's) goes to the Bin, and comes back in the space's first project if restored; a space always has a project, starting with **First project**, whose id every device works out from the space's, and its last can't be deleted ([ADR-0025](adrs/0025-put-every-task-and-note-in-a-project.md)).
 - **A project's notes are sorted into sections** ([ADR-0011](adrs/0011-sort-notes-into-sections.md)), such as Dresses and outfits or Planning permission: a note is in one, or **Unsorted**. Sections are for notes only; tasks stay grouped by status.
 - **Notes and tasks connect** through links: a task links to single notes (`note_item`) and to whole sections (`section_item`, [ADR-0012](adrs/0012-link-tasks-to-sections-as-well-as-notes.md)), showing whatever notes a section holds now; a note shows its tasks; and a note can be turned into a task, linked to it. Making a task puts it to do, at the end of the note's project (or the Inbox). A deleted note goes to the Bin, and its links come back with it.
 - **A task has a description** ([ADR-0013](adrs/0013-give-tasks-a-description.md)), written and synced exactly as a note's words are, under the title on its page.

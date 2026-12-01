@@ -7,7 +7,7 @@ import { decode, encode, receive, start, tick, type Hlc } from "./hlc";
 import { uuidv7 } from "./id";
 import { KEEP_DELETED_MS, MAX_FILE_BYTES, isFileHash } from "./files";
 import { previewOf } from "./preview";
-import { moveTo, placeAt } from "./sortkey";
+import { keyBetween, moveTo, placeAt } from "./sortkey";
 import { wouldLoop, type Dependency, type Task } from "./schedule";
 import type { Refusal } from "./judge";
 import type { LoggedChange } from "./protocol";
@@ -163,6 +163,9 @@ export const ITEM_STATUSES = ["backlog", "todo", "in_progress", "done"] as const
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
 
 /** The status an item shows as: cancelled as done, and anything unknown as none. */
+/** Why a space's last project can't be deleted. */
+export const LAST_PROJECT = "a space needs at least one project";
+
 export function shownItemStatus(status: string | null): ItemStatus | null {
   if (status === "cancelled") return "done";
   return ITEM_STATUSES.find((s) => s === status) ?? null;
@@ -550,13 +553,52 @@ export class LocalStore {
    * from the Bin for 30 days. A project's items, and an item's subtasks, are hidden
    * with it without being deleted themselves, so they come back with it.
    */
+  /** Deletes a project, task or note, to the Bin. A space's last project stays: it needs one. */
   async remove(table: "project" | "item" | "note", id: string): Promise<void> {
+    if (table === "project" && (await this.projects()).every((p) => p.id === id)) throw new Error(LAST_PROJECT);
     await this.edit(table, id, { deleted_at: new Date(this.now()).toISOString() });
   }
 
-  /** Brings a deleted row back. */
+  /**
+   * Brings a deleted row back. A task or note in no project (from when
+   * there was an Inbox) comes back in the space's first project, and a
+   * step in its task's.
+   */
   async restore(table: "project" | "item" | "note", id: string): Promise<void> {
+    const [row] = table === "project" ? [] : await this.sql.select(`SELECT project_id, ${table === "item" ? "parent_item_id" : "NULL"} AS parent FROM ${table} WHERE id = ?`, [id]);
+    const placed = z.object({ project_id: z.string().nullable(), parent: z.string().nullable() }).optional().parse(row);
+    if (placed && placed.project_id === null) {
+      const [parent] = placed.parent ? await this.sql.select("SELECT project_id FROM item WHERE id = ?", [placed.parent]) : [];
+      const projectId = z.object({ project_id: z.string().nullable() }).optional().parse(parent)?.project_id ?? (await this.projects())[0]?.id ?? null;
+      await this.edit(table, id, { deleted_at: null, project_id: projectId });
+      return;
+    }
     await this.edit(table, id, { deleted_at: null });
+  }
+
+  /**
+   * Every task and note belongs to a project: any in none (the Inbox, from
+   * before, or an older version's) goes to the Bin. How many went.
+   */
+  async binUnplaced(): Promise<number> {
+    const rows = await this.sql.select(
+      `SELECT 'item' AS kind, id FROM item WHERE project_id IS NULL AND deleted_at IS NULL
+       UNION ALL SELECT 'note', id FROM note WHERE project_id IS NULL AND deleted_at IS NULL`,
+    );
+    const unplaced = z.array(z.object({ kind: z.enum(["item", "note"]), id: z.string() })).parse(rows);
+    for (const { kind, id } of unplaced) await this.remove(kind, id);
+    return unplaced.length;
+  }
+
+  /**
+   * Makes sure the space has a project: if it has none, the one given,
+   * with the id every device works out for it, so they all make the same.
+   * Whether it made it.
+   */
+  async ensureProject(id: string, title: string): Promise<boolean> {
+    if ((await this.projects()).length > 0) return false;
+    await this.edit("project", id, { title, status: "planned", sort_key: keyBetween(null, null), deleted_at: null });
+    return true;
   }
 
   /** What's in the Trash, most recently deleted first. */

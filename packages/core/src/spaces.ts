@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Credentials, sameText } from "./auth";
+import { uuidv7 } from "./id";
 
 // Spaces, members and invites: the rules the device and the Worker share.
 // A space is a group of projects; every member can see and edit all of
@@ -7,6 +8,22 @@ import { Credentials, sameText } from "./auth";
 
 export const SpaceName = z.string().trim().min(1).max(60);
 export const DEFAULT_SPACE_NAME = "My space";
+
+/** What the project every space starts with is called, until it's renamed. */
+export const FIRST_PROJECT_NAME = "First project";
+
+/**
+ * The id of the project a space starts with, worked out from the space's
+ * own: every device that makes it makes the same row, so two doing it at
+ * once still give one project. A UUIDv7 with the space's time and bits
+ * from a hash of its id.
+ */
+export async function firstProjectId(spaceId: string): Promise<string> {
+  const time = Number.parseInt(spaceId.replaceAll("-", "").slice(0, 12), 16);
+  if (!Number.isFinite(time)) throw new RangeError("not a space id");
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`first project of ${spaceId}`)));
+  return uuidv7(time, hash);
+}
 
 export const Space = z.object({ id: z.string(), name: SpaceName });
 export type Space = z.infer<typeof Space>;
