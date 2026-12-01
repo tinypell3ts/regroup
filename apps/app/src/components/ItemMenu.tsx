@@ -23,6 +23,7 @@ import { projectName } from "@/lib/project-name";
 import { Avatar } from "@/components/Avatar";
 import { usePeopleHere } from "@/lib/account";
 import { setToday } from "@/lib/today";
+import { useEffect, useRef } from "react";
 
 type Props = {
   item: Item;
@@ -33,19 +34,29 @@ type Props = {
   /** Whether you've picked it for today. */
   today: boolean;
   onOpen: () => void;
+  /** On a touch screen, where a press and hold let go without moving opens it. */
+  openAt?: { x: number; y: number } | undefined;
+  /** It's closed, after being opened at `openAt`. */
+  onClosed?: () => void;
   children: React.ReactNode;
 };
 
 // Right-click on an item, as in Linear: open it, pick it for today (or not), change its status,
-// priority, labels, project or (in a shared space) who's doing it, or delete it. Not on touch screens, where
-// pressing and holding drags.
-export function ItemMenu({ item, projects, labels, labelIds, today, onOpen, children }: Props) {
+// priority, labels, project or (in a shared space) who's doing it, or delete it. On a touch
+// screen, where pressing and holding drags, it opens where a press and hold is let go without
+// moving (`openAt`), as a right-click there would.
+export function ItemMenu({ item, projects, labels, labelIds, today, onOpen, openAt, onClosed, children }: Props) {
+  const trigger = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!openAt) return;
+    trigger.current?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: openAt.x, clientY: openAt.y }));
+  }, [openAt]);
   const edit = (fields: Record<string, string | number | null>) => void change((store) => store.edit("item", item.id, fields));
   const { members, meId, shared } = usePeopleHere();
   return (
-    <ContextMenu>
-      <ContextMenuTrigger asChild disabled={isTouchOnly}>
-        <div>{children}</div>
+    <ContextMenu onOpenChange={(open) => !open && onClosed?.()}>
+      <ContextMenuTrigger asChild disabled={isTouchOnly && !openAt}>
+        <div ref={trigger}>{children}</div>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-56">
         <ContextMenuItem onSelect={onOpen}>

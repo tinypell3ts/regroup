@@ -1,12 +1,27 @@
 import * as React from "react"
 import { cn } from "cn"
 import { ContextMenu as ContextMenuPrimitive } from "radix-ui"
+import { useBackButton } from "@/lib/back"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
+// Radix doesn't let a context menu be told it's closed, so Back closes it
+// as Escape does.
 function ContextMenu({
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.Root>) {
-  return <ContextMenuPrimitive.Root data-slot="context-menu" {...props} />
+  const [open, setOpen] = React.useState(false)
+  useBackButton(open, () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })))
+  return (
+    <ContextMenuPrimitive.Root
+      data-slot="context-menu"
+      {...props}
+      onOpenChange={(next) => {
+        setOpen(next)
+        onOpenChange?.(next)
+      }}
+    />
+  )
 }
 
 function ContextMenuTrigger({

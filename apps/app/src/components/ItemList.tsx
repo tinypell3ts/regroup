@@ -14,6 +14,7 @@ import { inLoops, isBlocked, moveTo, placeAt, shownItemStatus, type Item, type I
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ItemMenu } from "@/components/ItemMenu";
+import { isTouchOnly } from "@/lib/pointer";
 import { ItemRow, type ItemFields } from "@/components/ItemRow";
 import { ItemStatusIcon, isItemStatus, itemStatuses } from "@/components/ItemStatus";
 import { applyPlacement, change } from "@/lib/change";
@@ -39,6 +40,9 @@ type Props = {
 };
 
 /** A project's items, grouped by status. */
+// How little a held finger can move and still count as held still, not dragged.
+const HELD_STILL_PX = 8;
+
 export function ItemList({ projectId, openId, onOpen }: Props) {
   const items = useStoreQuery((store) => store.projectItems(projectId), [projectId]) ?? [];
   const labels = useStoreQuery((store) => store.labels(), []) ?? [];
@@ -65,6 +69,8 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
       }),
     [],
   );
+  // The task whose menu a press and hold opened, and where.
+  const [menuAt, setMenuAt] = useState<{ id: string; x: number; y: number }>();
   // A short drag with the mouse, or a press and hold on a touch screen, so clicks, typing and scrolling still work.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
@@ -94,7 +100,13 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
     });
   }
 
-  function onDragEnd({ active, over }: DragEndEvent) {
+  function onDragEnd({ active, over, delta, activatorEvent }: DragEndEvent) {
+    // A press and hold let go without moving opens the task's menu.
+    if (isTouchOnly && Math.hypot(delta.x, delta.y) < HELD_STILL_PX) {
+      const touch = "touches" in activatorEvent && activatorEvent.touches instanceof TouchList ? activatorEvent.touches[0] : undefined;
+      if (touch) setMenuAt({ id: String(active.id), x: touch.clientX, y: touch.clientY });
+      return;
+    }
     const item = items.find((i) => i.id === active.id);
     if (!item || !over || active.id === over.id) return;
     const overId = String(over.id);
@@ -125,7 +137,16 @@ export function ItemList({ projectId, openId, onOpen }: Props) {
             <SortableContext items={inGroup(status).map((i) => i.id)} strategy={verticalListSortingStrategy}>
               {inGroup(status).map((item) => (
                 <SortableRow key={item.id} item={item} onNudge={(by) => nudge(item, by)}>
-                  <ItemMenu item={item} projects={projects} labels={labels} labelIds={itemLabels.get(item.id) ?? []} today={picked.has(item.id)} onOpen={() => onOpen(item.id)}>
+                  <ItemMenu
+                    item={item}
+                    projects={projects}
+                    labels={labels}
+                    labelIds={itemLabels.get(item.id) ?? []}
+                    today={picked.has(item.id)}
+                    onOpen={() => onOpen(item.id)}
+                    openAt={menuAt?.id === item.id ? menuAt : undefined}
+                    onClosed={() => setMenuAt(undefined)}
+                  >
                     <ItemRow
                       item={item}
                       labels={labelsOf(item.id)}
