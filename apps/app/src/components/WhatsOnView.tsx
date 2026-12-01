@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Segments } from "@/components/Segments";
 import { useMe, usePeopleHere } from "@/lib/account";
+import { usePhoto } from "@/lib/people";
 import { change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
 import { formatRowDay } from "@/lib/day";
@@ -63,8 +64,9 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
     const [items, projects, picks] = await Promise.all([store.items(), store.projects(), store.picks(addDays(today, -PICKS_DAYS))]);
     return { items, projects, picks };
   }, [today]);
-  // Opening is done once your name and tasks are drawn.
-  const ready = found !== undefined && me !== undefined;
+  // Opening is done once your name, photo and tasks are drawn.
+  const myPhoto = usePhoto(me);
+  const ready = found !== undefined && me !== undefined && myPhoto.looked;
   useEffect(() => {
     if (found) markStartup("tasks read");
   }, [found]);
@@ -140,7 +142,8 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
         )}
       </TopBar>
       <TabsContent value={who} className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-24 text-base">
-        <div className="flex items-center gap-4">
+        {/* Drawn once you're known, so the greeting never shows without your name. */}
+        <div className={cn("flex items-center gap-4", !me && "invisible")}>
           <Avatar person={me} id={me?.id ?? "me"} className="size-16 text-xl" />
           <h2 className="text-2xl font-semibold">{me ? `${greeting}, ${nameOf(me)}` : greeting}</h2>
         </div>

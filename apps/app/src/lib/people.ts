@@ -37,33 +37,55 @@ export async function removeMyPhoto(): Promise<void> {
   await refreshMembers(currentSpaceId());
 }
 
-/** Someone's photo, to show: from this device, else fetched once and kept; undefined without one. */
-export function usePhotoUrl(person: Pick<Member, "id" | "photoHash"> | undefined): string | undefined {
-  const [url, setUrl] = useState<string>();
+// Photos read from this device, by hash, each once while the app runs, so
+// a person shown in several places is read once, and shows at once after.
+const onDevice = new Map<string, Promise<string | undefined>>();
+
+function readOnDevice(hash: string): Promise<string | undefined> {
+  let read = onDevice.get(hash);
+  if (!read) {
+    read = (async () => ((await photos.has(hash)) ? URL.createObjectURL(new Blob([await photos.read(hash)], { type: "image/jpeg" })) : undefined))().catch(
+      () => undefined,
+    );
+    onDevice.set(hash, read);
+  }
+  return read;
+}
+
+// A photo this device doesn't have yet: fetched once and kept, if it's what its hash says.
+async function fetchAndKeep(id: string, hash: string): Promise<string | undefined> {
+  const fetched = await worker.personPhoto(await signedInToken(), id, hash);
+  if (!fetched || (await hashOf(fetched)) !== hash) return undefined;
+  await photos.write(hash, fetched);
+  onDevice.delete(hash);
+  return readOnDevice(hash);
+}
+
+/**
+ * Someone's photo, to show: from this device, else fetched and kept. And
+ * whether this device has looked yet, so a photo on its way isn't stood in
+ * for by initials that change a moment later. (One that has to be fetched
+ * shows initials until it comes.)
+ */
+export function usePhoto(person: Pick<Member, "id" | "photoHash"> | undefined): { url: string | undefined; looked: boolean } {
   const id = person?.id;
-  const hash = person?.photoHash;
+  const hash = person?.photoHash ?? undefined;
+  const [found, setFound] = useState<{ hash: string; url: string | undefined }>();
   useEffect(() => {
     if (!id || !hash) return;
     let live = true;
-    let made: string | undefined;
-    void (async () => {
-      let bytes = (await photos.has(hash)) ? await photos.read(hash) : undefined;
-      if (!bytes) {
-        const fetched = await worker.personPhoto(await signedInToken(), id, hash);
-        // Kept only if it's what its hash says.
-        if (!fetched || (await hashOf(fetched)) !== hash) return;
-        await photos.write(hash, fetched);
-        bytes = fetched;
-      }
+    void readOnDevice(hash).then(async (url) => {
       if (!live) return;
-      made = URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" }));
-      setUrl(made);
-    })().catch(() => undefined); // Offline: initials until it can be fetched.
+      setFound({ hash, url });
+      if (url) return;
+      // Offline: initials until it can be fetched.
+      const fetched = await fetchAndKeep(id, hash).catch(() => undefined);
+      if (live && fetched) setFound({ hash, url: fetched });
+    });
     return () => {
       live = false;
-      setUrl(undefined);
-      if (made) URL.revokeObjectURL(made);
     };
   }, [id, hash]);
-  return url;
+  const current = found?.hash === hash ? found : undefined;
+  return { url: current?.url, looked: !hash || current !== undefined };
 }
