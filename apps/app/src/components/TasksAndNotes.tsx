@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Segments } from "@/components/Segments";
 import { change } from "@/lib/change";
+import { markJustMade } from "@/lib/just-made";
 import { isTyping, onCommand, runCommand } from "@/lib/commands";
 import { linkFrom, makeLinkNote } from "@/lib/link-notes";
 import { isMacOS } from "@/lib/platform";
@@ -53,7 +54,10 @@ export function useTab(projectId: string, onOpenNote: (id: string) => void): [Ta
       onCommand("new-note", () => {
         pick("notes");
         change((store) => store.addNote(projectId))
-          .then(onOpenNote)
+          .then((id) => {
+            markJustMade(id);
+            onOpenNote(id);
+          })
           .catch((e: unknown) => console.error("new note:", e));
       }),
     [projectId, onOpenNote],

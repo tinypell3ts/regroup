@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { linkIn, type LocalStore } from "@regroup/core";
 import { ExternalLink, Trash2 } from "lucide-react";
 import { InlineText } from "@/components/InlineText";
@@ -15,6 +16,7 @@ import { linkNote } from "@/lib/link-notes";
 import { noteName } from "@/lib/note-names";
 import { openLink } from "@/lib/open-link";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { takeJustMade } from "@/lib/just-made";
 import { projectName } from "@/lib/project-name";
 
 type Props = {
@@ -31,6 +33,8 @@ type Props = {
 // side.
 export function NoteDetail({ noteId, onOpenTask, onOpenProject, onClose }: Props) {
   const note = useStoreQuery((store) => store.note(noteId), [noteId]);
+  // Read once, on opening: whether this is the note just made here.
+  const [justMade] = useState(() => takeJustMade(noteId));
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   const doc = useDoc(noteId);
   const sections = useStoreQuery(async (store) => {
@@ -71,8 +75,8 @@ export function NoteDetail({ noteId, onOpenTask, onOpenProject, onClose }: Props
           aria-label="Title"
           value={note.title}
           placeholder={note.linkTitle || "Untitled"}
-          // A note just made has nothing yet: start with its title.
-          autoFocus={!note.title && !note.linkUrl}
+          // A note just made here has nothing yet: start with its title.
+          autoFocus={justMade}
           onSave={(title) => {
             // A link typed or pasted as a new note's title becomes its link.
             const url = note.linkUrl === null ? linkIn(title) : undefined;
