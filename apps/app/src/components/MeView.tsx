@@ -1,5 +1,6 @@
 import { dueGroups, localToday, nameOf, type DueGroup, type Item } from "@regroup/core";
 import { Diamond } from "lucide-react";
+import { AddTask } from "@/components/AddTask";
 import { Avatar } from "@/components/Avatar";
 import { ItemStatusMenu } from "@/components/ItemStatus";
 import { TopBar } from "@/components/TopBar";
@@ -14,7 +15,8 @@ const HEADINGS: Record<DueGroup, string> = { overdue: "Overdue", today: "Today",
 
 // Where the app opens: your photo, a greeting for the time of day, and
 // every unfinished task in the space with a due date, overdue first, then
-// soonest first. Tapping one opens it; Back comes back here.
+// soonest first. Tapping one opens it; Back comes back here. The round +
+// (or C) adds one.
 export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
   const me = useMe();
   const today = localToday();
@@ -43,7 +45,7 @@ export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
           Me
         </h1>
       </TopBar>
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-6">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-24">
         <div className="flex items-center gap-4">
           <Avatar person={me} id={me?.id ?? "me"} className="size-16 text-xl" />
           <h2 className="text-2xl font-semibold">{me ? `${greeting}, ${nameOf(me)}` : greeting}</h2>
@@ -80,6 +82,7 @@ export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
           ))}
         </div>
       </div>
+      <AddTask projects={projects} />
     </div>
   );
 }

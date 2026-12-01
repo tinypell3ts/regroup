@@ -10,10 +10,12 @@ type Props = {
   value: string | null;
   projects: readonly Project[];
   onChange: (projectId: string | null) => void;
+  /** Offers the Inbox too (it does unless told not to). */
+  inbox?: boolean;
 };
 
 // Which project a task or note is in, or the Inbox, and moving it.
-export function ProjectPicker({ value, projects, onChange }: Props) {
+export function ProjectPicker({ value, projects, onChange, inbox = true }: Props) {
   return (
     <Select value={value ?? NO_PROJECT} onValueChange={(id) => onChange(id === NO_PROJECT ? null : id)}>
       <SelectTrigger data-tap size="sm" aria-label="Project" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
@@ -26,10 +28,12 @@ export function ProjectPicker({ value, projects, onChange }: Props) {
             {project.title || "Untitled project"}
           </SelectItem>
         ))}
-        <SelectItem value={NO_PROJECT}>
-          <Inbox />
-          Inbox
-        </SelectItem>
+        {(inbox || value === null) && (
+          <SelectItem value={NO_PROJECT}>
+            <Inbox />
+            Inbox
+          </SelectItem>
+        )}
       </SelectContent>
     </Select>
   );
