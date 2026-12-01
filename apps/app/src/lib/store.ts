@@ -1,6 +1,7 @@
 import { LocalStore } from "@regroup/core";
 import { coalesce } from "./coalesce";
 import { tauriSql } from "./sql";
+import { markStartup } from "./startup";
 
 // The space the app shows, and who's editing it: set once the app knows
 // who's signed in, before anything opens a store.
@@ -30,6 +31,7 @@ export function openStore(spaceId = current?.spaceId): Promise<LocalStore> {
   let store = opening.get(spaceId);
   if (!store) {
     store = LocalStore.open(tauriSql(spaceId), { spaceId, userId: current.userId });
+    if (spaceId === current.spaceId) void store.then(() => markStartup("database"), () => undefined);
     opening.set(spaceId, store);
   }
   return store;

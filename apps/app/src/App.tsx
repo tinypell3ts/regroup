@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import type { Account } from "@/components/AccountMenu";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BackButton } from "@/components/BackButton";
+import { markStartup } from "@/lib/startup";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
 import { WhatsOnView } from "@/components/WhatsOnView";
@@ -24,6 +25,8 @@ import { useStoreQuery } from "@/lib/use-store-query";
 import { openOn, sameView, type Opened, type View } from "@/lib/view";
 
 export function App({ account }: { account: Account }) {
+  // The app's first draw, before its data is in.
+  useEffect(() => markStartup("app drawn"), []);
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
   // Until you pick something, or once the project you picked is deleted, Me is shown.
   const [picked, setPicked] = useState<View>();

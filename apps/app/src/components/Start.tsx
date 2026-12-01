@@ -5,6 +5,7 @@ import { SignIn } from "@/components/SignIn";
 import { checkSession, savedSession } from "@/lib/account";
 import { openSpace } from "@/lib/store";
 import { stopSync, syncOtherSpaces } from "@/lib/sync";
+import { markStartup } from "@/lib/startup";
 
 type State = { kind: "starting" } | { kind: "signed-out"; email?: string; notice?: string } | { kind: "signed-in"; account: Account };
 
@@ -19,6 +20,7 @@ export function Start() {
     let live = true;
     void (async () => {
       const session = await savedSession();
+      markStartup("session");
       if (!live) return;
       if (!session) return setState({ kind: "signed-out" });
       openSpace(session.space.id, session.user.id);

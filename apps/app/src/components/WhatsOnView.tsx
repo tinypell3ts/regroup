@@ -19,6 +19,7 @@ import { projectName } from "@/lib/project-name";
 import { useSwipe } from "@/lib/swipe";
 import { setToday } from "@/lib/today";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { markStartup, reportFullyDrawn } from "@/lib/startup";
 import { cn } from "@/lib/utils";
 
 // How long "Done · Undo" stays.
@@ -61,6 +62,14 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
     const [items, projects, picks] = await Promise.all([store.items(), store.projects(), store.picks(addDays(today, -PICKS_DAYS))]);
     return { items, projects, picks };
   }, [today]);
+  // Opening is done once your name and tasks are drawn.
+  const ready = found !== undefined && me !== undefined;
+  useEffect(() => {
+    if (found) markStartup("tasks read");
+  }, [found]);
+  useEffect(() => {
+    if (ready) requestAnimationFrame(reportFullyDrawn);
+  }, [ready]);
   const items = found?.items ?? [];
   const projects = found?.projects ?? [];
   const live = new Set(items.map((item) => item.id));

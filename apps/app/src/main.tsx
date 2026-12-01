@@ -5,6 +5,10 @@ import "./index.css";
 import { markPlatform } from "./lib/platform";
 import { followSavedTheme } from "./lib/theme";
 import { restoreZoom } from "./lib/zoom";
+import { markStartup } from "./lib/startup";
+
+// The page's code has loaded and started to run.
+markStartup("script");
 
 markPlatform();
 restoreZoom();

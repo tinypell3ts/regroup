@@ -36,6 +36,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(shared, "RegroupShare")
     webView.addJavascriptInterface(FileOpener(this), "RegroupFiles")
     webView.addJavascriptInterface(WindowLook(this), "RegroupWindow")
+    webView.addJavascriptInterface(Startup(this), "RegroupStartup")
   }
 
   // Files are copied off the main thread, then the page is told to look;
