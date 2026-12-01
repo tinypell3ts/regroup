@@ -14,6 +14,7 @@ export type Command =
   | "turn-into"
   | "give-to"
   | "do-today"
+  | "choose-today"
   | "open-command-menu"
   | "sign-out"
   | "invite"

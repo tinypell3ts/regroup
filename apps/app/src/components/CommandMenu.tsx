@@ -114,6 +114,18 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, ope
                 New section
                 <CommandShortcut>S</CommandShortcut>
               </CommandItem>
+              <CommandItem
+                onSelect={() =>
+                  choose(() => {
+                    onSelect({ kind: "me" });
+                    // Once What's on is showing, so it can open the sheet.
+                    requestAnimationFrame(() => runCommand("choose-today"));
+                  })
+                }
+              >
+                <Sun />
+                Choose for today
+              </CommandItem>
               {openTaskId !== undefined && (
                 <CommandItem onSelect={() => run("do-today")}>
                   <Sun />

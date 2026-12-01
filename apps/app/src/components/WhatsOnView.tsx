@@ -1,7 +1,8 @@
-import { addDays, localToday, nameOf, whatsOn, type Item, type ItemStatus, type Who, isFinished } from "@regroup/core";
+import { addDays, leftoverDayName, localToday, nameOf, whatsOn, type Item, type ItemStatus, type Who, isFinished } from "@regroup/core";
 import { useEffect, useState } from "react";
 import { Check, Diamond, Sun, SunDim } from "lucide-react";
 import { AddTask } from "@/components/AddTask";
+import { ChooseForToday } from "@/components/ChooseForToday";
 import { AssigneeMark } from "@/components/Assignee";
 import { Avatar } from "@/components/Avatar";
 import { ItemStatusMenu } from "@/components/ItemStatus";
@@ -9,6 +10,7 @@ import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { useMe, usePeopleHere } from "@/lib/account";
 import { change } from "@/lib/change";
+import { onCommand } from "@/lib/commands";
 import { formatDay } from "@/lib/day";
 import { greetingAt } from "@/lib/greeting";
 import { projectName } from "@/lib/project-name";
@@ -96,6 +98,16 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
     />
   );
   const coming = page.thisWeek.length + page.later.length;
+  // Choose for today, and whether it was opened to choose among leftovers.
+  const [choosing, setChoosing] = useState<"all" | "leftovers">();
+  useEffect(() => onCommand("choose-today", () => setChoosing("all")), []);
+  const leftovers = page.leftovers;
+  const keepAll = () => {
+    if (!leftovers) return;
+    void change(async (store) => {
+      for (const task of leftovers.tasks) await store.pick(task.id, today, false);
+    });
+  };
 
   return (
     <div className="flex flex-col">
@@ -125,6 +137,19 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
           <Avatar person={me} id={me?.id ?? "me"} className="size-16 text-xl" />
           <h2 className="text-2xl font-semibold">{me ? `${greeting}, ${nameOf(me)}` : greeting}</h2>
         </div>
+        {leftovers && (
+          <div className="flex items-center gap-3 rounded-lg bg-muted/60 py-1.5 pr-1.5 pl-3">
+            <span className="flex-1">
+              {leftovers.tasks.length} from {leftoverDayName(leftovers.day, today)}
+            </span>
+            <Button data-tap variant="ghost" size="sm" onClick={keepAll}>
+              Keep all
+            </Button>
+            <Button data-tap variant="ghost" size="sm" onClick={() => setChoosing("leftovers")}>
+              Choose
+            </Button>
+          </div>
+        )}
         {found && page.today.length === 0 && coming === 0 && (
           <p className="text-muted-foreground">Nothing on today. What's due soon, and what you choose to do today, shows here.</p>
         )}
@@ -134,6 +159,10 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
               {page.today.map(({ task, why }) => row(task, why === "overdue", why === "picked" ? "unpick" : undefined))}
             </Section>
           )}
+          <Button data-tap variant="outline" className="self-start" onClick={() => setChoosing("all")}>
+            <Sun />
+            Choose for today
+          </Button>
           {coming > 0 && (
             <div className="flex flex-col gap-3">
               <h3 className="font-medium">Coming up</h3>
@@ -144,6 +173,15 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
         </div>
       </div>
       <AddTask projects={projects} />
+      <ChooseForToday
+        open={choosing !== undefined}
+        onClose={() => setChoosing(undefined)}
+        tasks={shown}
+        projects={projects}
+        picks={found?.picks ?? []}
+        today={today}
+        leftovers={choosing === "leftovers" ? leftovers : undefined}
+      />
       {undoing && (
         <div
           role="status"
