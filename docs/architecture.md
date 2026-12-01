@@ -122,7 +122,7 @@ project        id, space_id, title, kind (area or project), status, lead_id,
 project_dependency  id, blocker_project_id, blocked_project_id
 
 item           id, project_id, parent_item_id,      -- one level of subtasks
-               title, status, priority, assignee_id,
+               title, status, priority, assignee_id,   -- one member or none (anyone); not on steps
                start_date, due_date, is_milestone, sort_key, completed_at
                                                     -- its description: a Yjs document named by its id
 item_dependency     id, blocker_item_id, blocked_item_id   -- finish → start

@@ -3,6 +3,7 @@
 // no platform imports, so the app and the Worker can both run it.
 export * as hlc from "./hlc";
 export type { Hlc } from "./hlc";
+export { assigneeOf, sharesTasks } from "./assignee";
 export { Change, EncodedHlc, FieldValue, MAX_FIELD_TEXT, MIN_SCHEMA_VERSION, SCHEMA_VERSION } from "./change";
 export { applyChange, applyChanges, valuesOf, wins, type FieldVersion, type RowVersions } from "./merge";
 export { OWNED_TABLES, Refusal, judge, type JudgeContext, type Verdict } from "./judge";

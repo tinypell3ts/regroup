@@ -1124,6 +1124,21 @@ describe("areas", () => {
   });
 });
 
+describe("who's doing a task", () => {
+  test("a task is nobody's to start with, and its person syncs", async () => {
+    const a = await device("user_a");
+    const b = await device("user_b");
+    const task = await a.store.create("item", { title: "Book the dentist" });
+    expect((await a.store.item(task))?.assigneeId).toBeNull();
+    await a.store.edit("item", task, { assignee_id: "user_b" });
+    await deliver(a.store, b.store);
+    expect((await b.store.item(task))?.assigneeId).toBe("user_b");
+    await b.store.edit("item", task, { assignee_id: null });
+    await deliver(b.store, a.store);
+    expect((await a.store.item(task))?.assigneeId).toBeNull();
+  });
+});
+
 describe("adding tasks", () => {
   // The list groups tasks by status, each group in its own order.
   const groupOf = async (store: LocalStore, projectId: string, status: ItemStatus) =>

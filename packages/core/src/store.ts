@@ -32,7 +32,7 @@ export interface Sql {
 // put into SQL as a name.
 export const SYNCED_FIELDS = {
   project: ["title", "status", "sort_key", "deleted_at", "start_date", "target_date", "image_hash", "image_preview_hash", "kind"],
-  item: ["title", "status", "deleted_at", "project_id", "parent_item_id", "priority", "sort_key", "start_date", "due_date", "is_milestone"],
+  item: ["title", "status", "deleted_at", "project_id", "parent_item_id", "priority", "sort_key", "start_date", "due_date", "is_milestone", "assignee_id"],
   label: ["name", "color", "deleted_at"],
   // An item's labels: one row per item and label. Two devices adding the
   // same label offline make two rows, which read as one.
@@ -155,6 +155,8 @@ export const MIGRATIONS: readonly (readonly string[])[] = [
   [`ALTER TABLE project ADD COLUMN image_hash TEXT`, `ALTER TABLE project ADD COLUMN image_preview_hash TEXT`],
   // Schema version 9: whether a project is an area, kept up with and never finished.
   [`ALTER TABLE project ADD COLUMN kind TEXT`],
+  // Schema version 10: who's doing a task, by their account's id, or nobody.
+  [`ALTER TABLE item ADD COLUMN assignee_id TEXT`],
 ];
 
 // An item's status, as stored. Blocked isn't one: it's worked out from dependencies.
@@ -230,6 +232,7 @@ export const Item = z
     start_date: StoredDate,
     due_date: StoredDate,
     is_milestone: flag,
+    assignee_id: text,
   })
   .transform((r) => ({
     id: r.id,
@@ -243,6 +246,8 @@ export const Item = z
     dueDate: r.due_date,
     /** A single day: its due date. */
     isMilestone: r.is_milestone,
+    /** Who's doing it, by account id, as stored; `assigneeOf` says who that is now. */
+    assigneeId: r.assignee_id,
   }));
 export type Item = z.output<typeof Item>;
 
@@ -345,7 +350,7 @@ export const Trashed = z
   }));
 export type Trashed = z.output<typeof Trashed>;
 
-const ITEM_COLUMNS = "id, title, status, project_id, parent_item_id, priority, sort_key, start_date, due_date, is_milestone";
+const ITEM_COLUMNS = "id, title, status, project_id, parent_item_id, priority, sort_key, start_date, due_date, is_milestone, assignee_id";
 // The order rows show in: by sort key, then id, with rows without a key last (as compareBySortKey).
 const BY_SORT_KEY = "ORDER BY sort_key IS NULL, sort_key, id";
 
