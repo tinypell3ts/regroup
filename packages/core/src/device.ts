@@ -73,8 +73,8 @@ export class DeviceStore {
 
   /** The space the app shows: the one last chosen if it's still in the list, otherwise the first. */
   async currentSpace(): Promise<Space | undefined> {
-    const spaces = await this.spaces();
-    const [row] = await this.sql.select("SELECT value FROM setting WHERE key = 'current_space'");
+    // Side by side, as both are on the way to the app's first draw.
+    const [spaces, [row]] = await Promise.all([this.spaces(), this.sql.select("SELECT value FROM setting WHERE key = 'current_space'")]);
     const chosen = row === undefined ? undefined : SettingRow.parse(row).value;
     return spaces.find((space) => space.id === chosen) ?? spaces[0];
   }

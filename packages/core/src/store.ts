@@ -467,26 +467,34 @@ export class LocalStore {
     options: { spaceId: string; userId: string; now?: () => number },
   ): Promise<LocalStore> {
     await migrate(sql, MIGRATIONS);
-    let deviceId = await readMeta(sql, "device_id");
+    // What it keeps about itself, read in one go: each read is a trip to
+    // the database, and opening is on the way to the app's first draw.
+    const meta = new Map<string, string>();
+    for (const row of await sql.select("SELECT key, value FROM meta WHERE key IN ('device_id', 'log_read_under', 'clock')")) {
+      const { key, value } = row;
+      if (typeof key === "string" && typeof value === "string") meta.set(key, value);
+    }
+    const writes: Statement[] = [];
+    let deviceId = meta.get("device_id");
     if (!deviceId) {
       deviceId = uuidv7();
-      await sql.batch([{ sql: "INSERT INTO meta (key, value) VALUES ('device_id', ?)", params: [deviceId] }]);
+      writes.push({ sql: "INSERT INTO meta (key, value) VALUES ('device_id', ?)", params: [deviceId] });
     }
     // A version that didn't know some fields or tables skipped changes to
     // them, though they still moved its place in the log. After an update
     // it reads the whole log again to pick them up: merging a change it
     // already has changes nothing.
-    const readUnder = Number((await readMeta(sql, "log_read_under")) ?? 0);
-    if (readUnder < SCHEMA_VERSION) {
-      await sql.batch([
+    if (Number(meta.get("log_read_under") ?? 0) < SCHEMA_VERSION) {
+      writes.push(
         { sql: "DELETE FROM meta WHERE key = 'last_seq'", params: [] },
         {
           sql: "INSERT INTO meta (key, value) VALUES ('log_read_under', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
           params: [String(SCHEMA_VERSION)],
         },
-      ]);
+      );
     }
-    const saved = await readMeta(sql, "clock");
+    if (writes.length > 0) await sql.batch(writes);
+    const saved = meta.get("clock");
     const clock = (saved && decode(saved)) || start(deviceId);
     return new LocalStore(sql, options.spaceId, options.userId, clock, options.now ?? Date.now);
   }
