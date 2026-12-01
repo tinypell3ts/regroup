@@ -2,7 +2,7 @@ import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSens
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { moveTo, placeAt, type FieldValue, type Project, type ProjectKind } from "@regroup/core";
-import { ChartGantt, Plus, Search, Trash2, UserRound } from "lucide-react";
+import { ChartGantt, Plus, Search, Sun, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { AccountMenu, type Account } from "@/components/AccountMenu";
 import { ProjectMenu } from "@/components/ProjectMenu";
@@ -125,8 +125,8 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton data-tap isActive={view.kind === "me"} onClick={() => select({ kind: "me" })}>
-                <UserRound />
-                <span>Me</span>
+                <Sun />
+                <span>What's on</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

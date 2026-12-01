@@ -5,7 +5,7 @@ import { AppSidebar } from "@/components/AppSidebar";
 import { BackButton } from "@/components/BackButton";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
-import { MeView } from "@/components/MeView";
+import { WhatsOnView } from "@/components/WhatsOnView";
 import { NoteDetail } from "@/components/NoteDetail";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { ProjectView } from "@/components/ProjectView";
@@ -202,7 +202,7 @@ export function App({ account }: { account: Account }) {
           {/* Kept behind an open task or note, so its tabs, list and timeline are as you left them. */}
           <div className={cn("flex min-w-0 flex-1 flex-col", pageOpen && "hidden")}>
             {view.kind === "me" ? (
-              <MeView onOpen={setOpenItem} />
+              <WhatsOnView onOpen={setOpenItem} />
             ) : view.kind === "trash" ? (
               <TrashView />
             ) : view.kind === "timeline" ? (

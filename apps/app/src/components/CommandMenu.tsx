@@ -33,7 +33,7 @@ type Props = {
 
 const mod = isMacOS ? "⌘" : "Ctrl+";
 
-// ⌘K (Ctrl+K elsewhere), from anywhere: go to Me, a project, the
+// ⌘K (Ctrl+K elsewhere), from anywhere: go to What's on, a project, the
 // timeline or the Bin, find a task or note by its title, or do something.
 export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, taskOpen, shown }: Props) {
   const { shared } = usePeopleHere();
@@ -223,8 +223,8 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, tas
             {search.trim() !== "" && <Found projects={projects} onFind={(found, projectId) => choose(() => onFind(found, projectId))} />}
             <CommandGroup heading="Go to">
               <CommandItem onSelect={() => go({ kind: "me" })}>
-                <UserRound />
-                Me
+                <Sun />
+                What's on
               </CommandItem>
               {projects.map((project) => (
                 <CommandItem key={project.id} value={`${project.title ?? ""} ${project.id}`} onSelect={() => go({ kind: "project", id: project.id })}>

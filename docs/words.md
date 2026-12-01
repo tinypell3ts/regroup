@@ -36,11 +36,12 @@ British English throughout: colour, bin, organise.
 
 | On screen | In the code |
 |---|---|
-| **Me** | where the app opens (`MeView`): "Good morning, Andy", "Good afternoon", "Good evening"; "Nothing due. Tasks with a due date show here, soonest first." |
-| **Overdue**, **Today**, **This week**, **Later** | due tasks grouped by `dueGroupOf`: before today, today, the next seven days, after that |
-| **New task**, from the round **+** on Me (read out as "New task") | `AddTask`: "Task title", "Add a description…", the day it's due (today to start with) and the project; **Add task**. Added To do, at the end of the project's list |
+| **What's on** | where the app opens (`WhatsOnView`; the view's code name is still `me`): "Good morning, Andy", "Good afternoon", "Good evening"; "Nothing on today. What's due soon, and what you choose to do today, shows here." |
+| **Today**, then **Coming up**: **This week**, **Later** | `whatsOn`: Today is what's overdue (its day in red) or due today, then what's been picked for today, with no label of its own; Coming up is what's due in the next seven days, then after that |
+| **Everyone**, **Just me** (read out as "Whose day") | in a shared space only: everyone's tasks and picks, or yours and Anyone's tasks and your own picks; remembered on the device |
+| **New task**, from the round **+** on What's on (read out as "New task") | `AddTask`: "Task title", "Add a description…", the day it's due (today to start with) and the project; **Add task**. Added To do, at the end of the project's list |
 | **Swipe right** to mark a task done, on a touch screen | `useSwipe` and `swipeDone`: past a third of the row, mostly sideways |
-| **"Done · Undo"**, with the task's title, for five seconds | a task done on Me; Undo puts back its old status |
+| **"Done · Undo"**, with the task's title, for five seconds | a task done on What's on; Undo puts back its old status |
 | **Who's doing it**, on a task in a shared space: **Anyone**, **You**, or someone by name | `assignee_id`, one member or none ([ADR-0027](adrs/0027-give-each-task-one-person-or-nobody.md)); `assigneeOf`, `sharesTasks` | **Give to…** in a task's menu and Search (A); their photo or initials at the end of its row. Nothing about it shows in a space with only you in it |
 | **Your profile** | your account's `name` and `photo_hash`: "Everyone in your spaces sees your name and photo."; Your name; Add a photo, Change photo, Take a photo, Remove photo; Done |
 | A person's name, else the start of their email; their photo, else their initials | `nameOf`, `Avatar` |

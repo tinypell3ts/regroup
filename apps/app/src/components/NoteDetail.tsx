@@ -41,7 +41,7 @@ export function NoteDetail({ noteId, onOpenTask, onOpenProject, onClose }: Props
   const section = sections?.find((s) => s.id === note?.sectionId);
 
   const crumbs = [
-    { label: project ? projectName(project) : "Me", onClick: () => onOpenProject(project?.id ?? null) },
+    { label: project ? projectName(project) : "What's on", onClick: () => onOpenProject(project?.id ?? null) },
     ...(project && section ? [{ label: section.name || "Untitled section", onClick: () => onOpenProject(project.id, section.id) }] : []),
     { label: note ? noteName(note) || "Untitled" : "Deleted note" },
   ];
