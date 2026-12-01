@@ -146,7 +146,7 @@ export function AppSidebar({ projects, view, onSelect, account }: Props) {
                 <Trash2 />
                 <span>Bin</span>
               </SidebarMenuButton>
-              {trashed > 0 && <SidebarMenuBadge>{trashed}</SidebarMenuBadge>}
+              {trashed > 0 && <SidebarMenuBadge className="top-1/2! -translate-y-1/2">{trashed}</SidebarMenuBadge>}
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
@@ -188,7 +188,8 @@ function ProjectGroup({ kind, group, last, view, naming, onName, onNamed, onSele
   return (
     <SidebarGroup>
       <SidebarGroupLabel>{kind === "area" ? "Areas" : "Projects"}</SidebarGroupLabel>
-      <SidebarGroupAction data-tap title={add} onClick={onName}>
+      {/* Centred on its heading, however tall a finger needs it. */}
+      <SidebarGroupAction data-tap title={add} onClick={onName} className="top-6 -translate-y-1/2">
         <Plus />
         <span className="sr-only">{add}</span>
       </SidebarGroupAction>
