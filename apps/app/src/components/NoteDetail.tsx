@@ -15,6 +15,7 @@ import { linkNote } from "@/lib/link-notes";
 import { noteName } from "@/lib/note-names";
 import { openLink } from "@/lib/open-link";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { projectName } from "@/lib/project-name";
 
 type Props = {
   noteId: string;
@@ -40,7 +41,7 @@ export function NoteDetail({ noteId, onOpenTask, onOpenProject, onClose }: Props
   const section = sections?.find((s) => s.id === note?.sectionId);
 
   const crumbs = [
-    { label: project ? project.title || "Untitled project" : "Me", onClick: () => onOpenProject(project?.id ?? null) },
+    { label: project ? projectName(project) : "Me", onClick: () => onOpenProject(project?.id ?? null) },
     ...(project && section ? [{ label: section.name || "Untitled section", onClick: () => onOpenProject(project.id, section.id) }] : []),
     { label: note ? noteName(note) || "Untitled" : "Deleted note" },
   ];

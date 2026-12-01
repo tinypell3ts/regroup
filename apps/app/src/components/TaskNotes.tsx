@@ -5,6 +5,7 @@ import { AddLink, LinkedList, type Linked } from "@/components/Links";
 import { change } from "@/lib/change";
 import { noteName } from "@/lib/note-names";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { projectName } from "@/lib/project-name";
 
 type Props = { item: Item; onOpenNote: (id: string) => void };
 
@@ -88,5 +89,5 @@ const NOTE_ICON = <StickyNote className="size-4 shrink-0 text-muted-foreground" 
 /** Which project something is in, by name; nothing for none (on its way to the Bin). */
 function placeName(projects: readonly Project[], projectId: string | null): string {
   if (projectId === null) return "";
-  return projects.find((p) => p.id === projectId)?.title || "Untitled project";
+  return projectName(projects.find((p) => p.id === projectId));
 }

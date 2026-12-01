@@ -1,6 +1,7 @@
 import type { Project } from "@regroup/core";
 import { ProjectStatusIcon } from "@/components/ProjectStatus";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { projectName } from "@/lib/project-name";
 
 type Props = {
   /** The project it's in; null only for a moment, before a space's first project arrives. */
@@ -20,7 +21,7 @@ export function ProjectPicker({ value, projects, onChange }: Props) {
         {projects.map((project) => (
           <SelectItem key={project.id} value={project.id}>
             <ProjectStatusIcon status={project.status} />
-            {project.title || "Untitled project"}
+            {projectName(project)}
           </SelectItem>
         ))}
       </SelectContent>

@@ -4,6 +4,7 @@ import { Timeline, type TimelineRow } from "@/components/Timeline";
 import { DragSpace, TopBar } from "@/components/TopBar";
 import { change } from "@/lib/change";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { projectName } from "@/lib/project-name";
 
 // Every project in the space on one timeline, from each one's start to its
 // finish-by date, with what waits on what between them. Tapping one opens it.
@@ -44,7 +45,7 @@ function rowOf(project: Project): TimelineRow {
   const status = shownProjectStatus(project.status);
   return {
     id: project.id,
-    title: project.title || "Untitled project",
+    title: projectName(project),
     task: projectTaskOf(project),
     tone: status === "in_progress" ? "doing" : status === "completed" ? "done" : "not-started",
     icon: <ProjectStatusIcon status={project.status} />,

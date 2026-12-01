@@ -13,6 +13,7 @@ import { greetingAt } from "@/lib/greeting";
 import { useSwipe } from "@/lib/swipe";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
+import { projectName } from "@/lib/project-name";
 
 // How long "Done · Undo" stays.
 const UNDO_MS = 5000;
@@ -34,7 +35,7 @@ export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
   const items = found?.items ?? [];
   const projects = found?.projects ?? [];
   const live = new Set(items.map((item) => item.id));
-  const titles = new Map(projects.map((project) => [project.id, project.title || "Untitled project"]));
+  const titles = new Map(projects.map((project) => [project.id, projectName(project)]));
   // Not a task whose project or parent is in the Bin.
   const shown = items.filter((item) => (item.projectId === null || titles.has(item.projectId)) && (item.parentItemId === null || live.has(item.parentItemId)));
   const groups = dueGroups(shown, today);

@@ -8,6 +8,7 @@ import { useBackButton } from "@/lib/back";
 import { PILL } from "@/lib/pill";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
+import { projectName } from "@/lib/project-name";
 
 type Props = { project: Project; onOpen: (projectId: string) => void };
 
@@ -23,7 +24,7 @@ export function ProjectLinks({ project, onOpen }: Props) {
   const count = links.filter((d) => d.blockedId === project.id || d.blockerId === project.id).length;
   const things = projects.map((p) => ({
     id: p.id,
-    title: p.title || "Untitled project",
+    title: projectName(p),
     icon: <ProjectStatusIcon status={p.status} />,
     finished: projectTaskOf(p).finished,
   }));

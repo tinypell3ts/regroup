@@ -2,6 +2,7 @@ import { isFinished, type Item } from "@regroup/core";
 import { ItemStatusIcon } from "@/components/ItemStatus";
 import { WaitingOn } from "@/components/WaitingOn";
 import { useStoreQuery } from "@/lib/use-store-query";
+import { projectName } from "@/lib/project-name";
 
 type Props = { item: Item; onOpen: (id: string) => void };
 
@@ -12,7 +13,7 @@ export function Dependencies({ item, onOpen }: Props) {
   const tasks = useStoreQuery((store) => store.itemTasks(), []);
   const items = useStoreQuery((store) => store.items(), []) ?? [];
   const projects = useStoreQuery((store) => store.projects(), []) ?? [];
-  const projectTitle = new Map(projects.map((p) => [p.id, p.title ?? "Untitled project"]));
+  const projectTitle = new Map(projects.map((p) => [p.id, projectName(p)]));
   // Where a task is, when it isn't in this one's project.
   const place = (other: Item) =>
     other.projectId === item.projectId || other.projectId === null ? undefined : projectTitle.get(other.projectId);

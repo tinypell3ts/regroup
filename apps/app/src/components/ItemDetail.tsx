@@ -18,6 +18,7 @@ import { change } from "@/lib/change";
 import { useDoc } from "@/lib/doc";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
+import { projectName } from "@/lib/project-name";
 
 type Props = {
   itemId: string;
@@ -50,7 +51,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
   const project = projects.find((p) => p.id === item?.projectId);
 
   const crumbs = [
-    { label: project ? project.title || "Untitled project" : "Me", onClick: () => onOpenProject(project?.id ?? null) },
+    { label: project ? projectName(project) : "Me", onClick: () => onOpenProject(project?.id ?? null) },
     ...(parent ? [{ label: parent.title || "Untitled", onClick: () => onOpen(parent.id) }] : []),
     { label: item ? item.title || "Untitled" : "Deleted task" },
   ];
@@ -153,7 +154,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
 // A subtask shows its parent's project, and moves with its parent.
 function ItemProject({ item, projects }: { item: Item; projects: readonly Project[] }) {
   if (item.parentItemId) {
-    return <span className="px-1.5 text-muted-foreground">{projects.find((p) => p.id === item.projectId)?.title || "Untitled project"}</span>;
+    return <span className="px-1.5 text-muted-foreground">{projectName(projects.find((p) => p.id === item.projectId))}</span>;
   }
   // The item moves with its subtasks.
   return <ProjectPicker value={item.projectId} projects={projects} onChange={(id) => void change((store) => store.moveToProject(item.id, id))} />;

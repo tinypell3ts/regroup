@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/context-menu";
 import { change } from "@/lib/change";
 import { isTouchOnly } from "@/lib/pointer";
+import { projectName } from "@/lib/project-name";
 
 type Props = {
   item: Item;
@@ -119,7 +120,7 @@ export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }:
               {projects.map((project) => (
                 <ContextMenuRadioItem key={project.id} value={project.id}>
                   <ProjectStatusIcon status={project.status} />
-                  {project.title || "Untitled project"}
+                  {projectName(project)}
                 </ContextMenuRadioItem>
               ))}
             </ContextMenuRadioGroup>

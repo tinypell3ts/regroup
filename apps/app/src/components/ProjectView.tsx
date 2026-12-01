@@ -20,6 +20,7 @@ import { onCommand } from "@/lib/commands";
 import { useDoc } from "@/lib/doc";
 import { PILL } from "@/lib/pill";
 import { cn } from "@/lib/utils";
+import { projectName } from "@/lib/project-name";
 
 type Props = {
   project: Project;
@@ -52,7 +53,7 @@ export function ProjectView({ project, openId, onOpen, openNoteId, onOpenNote, o
   return (
     <div className="flex flex-col gap-4">
       <TopBar>
-        <span className="min-w-0 truncate font-medium">{project.title || "Untitled project"}</span>
+        <span className="min-w-0 truncate font-medium">{projectName(project)}</span>
         <DragSpace />
         {tab === "tasks" && (
           <button

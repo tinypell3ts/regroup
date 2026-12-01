@@ -15,6 +15,7 @@ import { BLACK, PRESETS, WHITE, showTheme } from "@/lib/theme";
 import { useStoreQuery } from "@/lib/use-store-query";
 import type { Opened, View } from "@/lib/view";
 import { resetZoom, zoomIn, zoomOut } from "@/lib/zoom";
+import { projectName } from "@/lib/project-name";
 
 type Props = {
   projects: readonly Project[];
@@ -206,7 +207,7 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
               {projects.map((project) => (
                 <CommandItem key={project.id} value={`${project.title ?? ""} ${project.id}`} onSelect={() => go({ kind: "project", id: project.id })}>
                   <ProjectStatusIcon status={project.status} />
-                  {project.title || "Untitled project"}
+                  {projectName(project)}
                 </CommandItem>
               ))}
               <CommandItem onSelect={() => go({ kind: "timeline" })}>
@@ -235,7 +236,7 @@ function Found({ projects, onFind }: FoundProps) {
     return { items, notes };
   }, []);
   if (!found) return null;
-  const placeOf = (projectId: string | null) => projects.find((p) => p.id === projectId)?.title || "Untitled project";
+  const placeOf = (projectId: string | null) => projectName(projects.find((p) => p.id === projectId));
   // A task or note in a deleted project (or, on its way to the Bin, in
   // none) is out of sight, so it isn't found either.
   const shown = new Set(projects.map((p) => p.id));
