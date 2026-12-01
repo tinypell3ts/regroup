@@ -96,7 +96,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
               void add();
             }}
           />
-          <Textarea value={words} placeholder="Add a description…" aria-label="Description" className="min-h-20" onChange={(e) => setWords(e.target.value)} onKeyDown={addOnModEnter} />
+          <Textarea value={words} placeholder="Add a description…" aria-label="Description" className="min-h-20 resize-none" onChange={(e) => setWords(e.target.value)} onKeyDown={addOnModEnter} />
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
