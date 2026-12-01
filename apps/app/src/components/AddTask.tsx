@@ -11,35 +11,12 @@ import { useBackButton } from "@/lib/back";
 import { change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
 import { openDoc } from "@/lib/doc";
+import { lastProject, rememberProject } from "@/lib/last-project";
 import { addParagraphs } from "@/lib/paragraphs";
 import { isMacOS } from "@/lib/platform";
 
 // A pill's outline around a picker, as on a project's page.
 const HOLDER = "flex h-8 items-center rounded-full border bg-background/60 px-1.5 text-sm pointer-coarse:h-12";
-
-// The project last added to from here, remembered on this device.
-const PROJECT_KEY = "regroup.add-task.project";
-
-function lastProject(): string | null {
-  try {
-    return localStorage.getItem(PROJECT_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function rememberProject(id: string | null): void {
-  try {
-    if (id) localStorage.setItem(PROJECT_KEY, id);
-  } catch {
-    // Not remembered.
-  }
-}
-
-/** The project to start on: the one last used if it's still there, else the first, else the Inbox. */
-function startingProject(projects: readonly Project[], last: string | null): string | null {
-  return projects.find((p) => p.id === last)?.id ?? projects[0]?.id ?? null;
-}
 
 // The round + at the bottom right of Me, and the form it opens: a task's
 // title, a description, its day (today, to start with) and its project.
@@ -58,7 +35,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
     setTitle("");
     setWords("");
     setDay(localToday());
-    setProjectId(startingProject(projects, lastProject()));
+    setProjectId(lastProject(projects));
     // Only on opening, not as projects change underneath.
   }, [open]);
 
