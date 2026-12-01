@@ -108,7 +108,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
             <>
               <dt className="text-muted-foreground">Start</dt>
               <dd>
-                <DatePicker label="Start date" value={item.startDate} notAfter={item.dueDate} onChange={(start_date) => save(item.id, { start_date })} />
+                <DatePicker label="Start date" placeholder="Start date" value={item.startDate} notAfter={item.dueDate} onChange={(start_date) => save(item.id, { start_date })} />
               </dd>
             </>
           )}
@@ -116,6 +116,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
           <dd className="flex flex-wrap items-center gap-1">
             <DatePicker
               label={item.isMilestone ? "Key date" : "Due date"}
+              placeholder={item.isMilestone ? "Key date" : "Due date"}
               value={item.dueDate}
               notBefore={item.isMilestone ? null : item.startDate}
               late={isOverdue(item.dueDate, isFinished(item.status), localToday())}

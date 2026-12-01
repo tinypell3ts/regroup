@@ -5,7 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePeopleHere } from "@/lib/account";
 import { onCommand } from "@/lib/commands";
-import { cn } from "@/lib/utils";
+import { PROPERTY_SELECT } from "@/lib/pill";
 
 // Nobody, in a picker: Select can't hold null.
 const ANYONE = "anyone";
@@ -31,12 +31,11 @@ type PickerProps = {
   onChange: (assigneeId: string | null) => void;
   /** Opens itself on Give to… (A, or from Search). */
   answersGiveTo?: boolean;
-  className?: string;
 };
 
 // Who's doing a task: Anyone, You, or someone else in the space. Only in a
 // shared space; elsewhere it isn't shown at all.
-export function AssigneePicker({ value, onChange, answersGiveTo, className }: PickerProps) {
+export function AssigneePicker({ value, onChange, answersGiveTo }: PickerProps) {
   const { members, meId, shared } = usePeopleHere();
   const [open, setOpen] = useState(false);
   useEffect(() => (answersGiveTo && shared ? onCommand("give-to", () => setOpen(true)) : undefined), [answersGiveTo, shared]);
@@ -44,7 +43,7 @@ export function AssigneePicker({ value, onChange, answersGiveTo, className }: Pi
   const current = assigneeOf({ assigneeId: value }, members);
   return (
     <Select open={open} onOpenChange={setOpen} value={current ?? ANYONE} onValueChange={(v) => onChange(v === ANYONE ? null : v)}>
-      <SelectTrigger data-tap size="sm" aria-label="Who's doing it" className={cn("border-transparent bg-transparent px-1.5 dark:bg-transparent", className)}>
+      <SelectTrigger data-tap size="sm" aria-label="Who's doing it" className={PROPERTY_SELECT}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">

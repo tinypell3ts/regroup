@@ -1,5 +1,6 @@
 import type { NoteSection } from "@regroup/core";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PROPERTY_SELECT } from "@/lib/pill";
 
 const UNSORTED = "unsorted";
 
@@ -14,7 +15,7 @@ type Props = {
 export function SectionPicker({ value, sections, onChange }: Props) {
   return (
     <Select value={value ?? UNSORTED} onValueChange={(id) => onChange(id === UNSORTED ? null : id)}>
-      <SelectTrigger data-tap size="sm" aria-label="Section" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
+      <SelectTrigger data-tap size="sm" aria-label="Section" className={PROPERTY_SELECT}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper">

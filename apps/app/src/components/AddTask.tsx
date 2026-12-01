@@ -32,7 +32,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
   const [words, setWords] = useState("");
   const [day, setDay] = useState<string | null>(null);
   const [today, setToday] = useState(true);
-  const { members } = usePeopleHere();
+  const { members, shared } = usePeopleHere();
   const [projectId, setProjectId] = useState<string | null>(null);
   const [assigneeId, setAssigneeId] = useState<string | null>(null);
   useBackButton(open, () => setOpen(false));
@@ -115,7 +115,11 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
               <ProjectPicker value={projectId} projects={projects} onChange={setProjectId} />
             </div>
             {/* In a shared space only; it starts on Anyone. */}
-            <AssigneePicker value={assigneeId} onChange={setAssigneeId} className="h-8 rounded-full border-border pointer-coarse:h-12" />
+            {shared && (
+              <div className={HOLDER}>
+                <AssigneePicker value={assigneeId} onChange={setAssigneeId} />
+              </div>
+            )}
             <Button data-tap className="ml-auto" disabled={!title.trim() || !projectId} onClick={() => void add()}>
               Add task
             </Button>

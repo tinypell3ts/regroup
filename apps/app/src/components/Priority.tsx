@@ -30,7 +30,8 @@ export function PriorityMenu({ priority, onChange, withLabel }: { priority: numb
         className={cn(PROPERTY, withLabel ? "px-1.5" : "w-6 justify-center")}
       >
         <PriorityIcon priority={priority} />
-        {withLabel && priorityOf(priority)?.label}
+        {/* Named in full where it stands alone, as a pill on a phone. */}
+        {withLabel && (priority ? priorityOf(priority)?.label : "No priority")}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         {priorities.map((p) => (

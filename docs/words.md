@@ -68,13 +68,13 @@ British English throughout: colour, bin, organise.
 | **Doing** | `in_progress` | |
 | **Done** | `done` (and `cancelled`, from before it was dropped) | [ADR-0009](adrs/0009-drop-the-cancelled-status.md) |
 | Projects: **Planned**, **Underway**, **Paused**, **Done** | `planned`, `in_progress`, `paused`, `completed` (and `cancelled`, read as done) | |
-| Priority: **Urgent**, **High**, **Medium**, **Low**, **None** | 1 to 4, and 0 | |
+| Priority: **Urgent**, **High**, **Medium**, **Low**, **None** | 1 to 4, and 0 | **No priority** on a task's page, where it stands without its name beside it |
 
 ## Dates and the timeline
 
 | On screen | In the code |
 |---|---|
-| **Start**, **Due** | `start_date`, `due_date` |
+| **Start**, **Due** (**Start date**, **Due date** on a task's page before one is set) | `start_date`, `due_date` |
 | **Key date** | a milestone (`is_milestone`): a single day, its due date |
 | **Today**, **Tomorrow**, **Yesterday**, **Fri**, **15 Mar**, **15 Mar 2028** | a task's day on its row, everywhere (`formatRowDay`): the weekday for the rest of the coming week, the year only when it isn't this one; "Due tomorrow" in a sentence. On What's on, a task due today shows no day, being under Today |
 | **Finish by** | a project's `target_date` |

@@ -1,6 +1,7 @@
 import type { Project } from "@regroup/core";
 import { ProjectIcon } from "@/components/ProjectStatus";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PROPERTY_SELECT } from "@/lib/pill";
 import { projectName } from "@/lib/project-name";
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
 export function ProjectPicker({ value, projects, onChange }: Props) {
   return (
     <Select value={value ?? ""} onValueChange={onChange}>
-      <SelectTrigger data-tap size="sm" aria-label="Area or project" className="border-transparent bg-transparent px-1.5 dark:bg-transparent">
+      <SelectTrigger data-tap size="sm" aria-label="Area or project" className={PROPERTY_SELECT}>
         <SelectValue placeholder="Pick an area or project" />
       </SelectTrigger>
       <SelectContent position="popper">
