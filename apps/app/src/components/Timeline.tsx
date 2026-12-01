@@ -2,6 +2,8 @@ import { ZOOMS, arrowPath, barOf, conflicts, dayAt, dayX, localToday, mondays, m
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { TimelineBar } from "@/components/TimelineBar";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Segments } from "@/components/Segments";
 import { formatShortDay } from "@/lib/day";
 import { usePressDrag } from "@/lib/use-press-drag";
 import { cn } from "@/lib/utils";
@@ -99,23 +101,9 @@ export function Timeline({ rows: all, links, allTasks, words, openId, onOpen, on
   }, [zoom]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <Tabs value={zoom} onValueChange={(z) => setZoom(z === "weeks" || z === "quarters" ? z : "months")} className="gap-2">
       <div className="flex flex-wrap items-center gap-1 px-4">
-        <div role="radiogroup" aria-label="Zoom" className="flex rounded-md border p-0.5">
-          {(Object.keys(ZOOMS) as Zoom[]).map((z) => (
-            <button
-              key={z}
-              type="button"
-              role="radio"
-              data-tap
-              aria-checked={zoom === z}
-              onClick={() => setZoom(z)}
-              className={cn("rounded px-2 py-0.5", zoom === z ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}
-            >
-              {ZOOM_NAMES[z]}
-            </button>
-          ))}
-        </div>
+        <Segments label="Zoom" options={(Object.keys(ZOOMS) as Zoom[]).map((z) => ({ value: z, label: ZOOM_NAMES[z] }))} />
         <Button data-tap variant="ghost" size="sm" onClick={scrollToToday}>
           Today
         </Button>
@@ -133,70 +121,72 @@ export function Timeline({ rows: all, links, allTasks, words, openId, onOpen, on
         )}
       </div>
 
-      <div className="flex border-y">
-        {/* Names, beside the rows they label. */}
-        <div className="w-44 shrink-0 border-r pointer-coarse:w-32">
-          <div className="h-12 border-b" />
-          {rows.map((row) => (
-            <button
-              key={row.id}
-              type="button"
-              onClick={() => onOpen(row.id)}
-              className={cn("flex w-full items-center gap-2 truncate px-3 text-left hover:bg-muted/40", ROW, row.id === openId && "bg-muted/60")}
-            >
-              {row.icon}
-              <span className="truncate">{row.title}</span>
-            </button>
-          ))}
-        </div>
+      <TabsContent value={zoom} asChild className="text-base">
+        <div className="flex border-y">
+          {/* Names, beside the rows they label. */}
+          <div className="w-44 shrink-0 border-r pointer-coarse:w-32">
+            <div className="h-12 border-b" />
+            {rows.map((row) => (
+              <button
+                key={row.id}
+                type="button"
+                onClick={() => onOpen(row.id)}
+                className={cn("flex w-full items-center gap-2 truncate px-3 text-left hover:bg-muted/40", ROW, row.id === openId && "bg-muted/60")}
+              >
+                {row.icon}
+                <span className="truncate">{row.title}</span>
+              </button>
+            ))}
+          </div>
 
-        <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
-          <div className="relative" style={{ width }}>
-            <div className="sticky top-0 h-12 border-b text-xs text-muted-foreground">
-              {months(from, to).map((m) => (
-                <div key={m.month} className="absolute top-0 h-6 border-l leading-6" style={{ left: dayX(m.firstDay, from, dayWidth), width: m.days * dayWidth }}>
-                  {/* The name stays in view while any of the month is. */}
-                  <span className="sticky left-0 block w-fit truncate px-2">{monthName(m.month, today)}</span>
-                </div>
-              ))}
-              {zoom !== "quarters" &&
-                mondays(from, to).map((monday) => (
-                  <div key={monday} className="absolute top-6 h-6 border-l px-1 leading-6" style={{ left: dayX(monday, from, dayWidth) }}>
-                    {Number(monday.slice(8))}
+          <div ref={scroller} className="min-w-0 flex-1 overflow-x-auto">
+            <div className="relative" style={{ width }}>
+              <div className="sticky top-0 h-12 border-b text-xs text-muted-foreground">
+                {months(from, to).map((m) => (
+                  <div key={m.month} className="absolute top-0 h-6 border-l leading-6" style={{ left: dayX(m.firstDay, from, dayWidth), width: m.days * dayWidth }}>
+                    {/* The name stays in view while any of the month is. */}
+                    <span className="sticky left-0 block w-fit truncate px-2">{monthName(m.month, today)}</span>
                   </div>
                 ))}
-            </div>
-            {/* Week lines down the rows, and today. */}
-            {mondays(from, to).map((monday) => (
-              <div key={monday} aria-hidden className="absolute top-12 bottom-0 border-l border-border/40" style={{ left: dayX(monday, from, dayWidth) }} />
-            ))}
-            <div
-              aria-hidden
-              className="absolute top-0 bottom-0 z-10 w-px bg-primary"
-              style={{ left: dayX(today, from, dayWidth) + dayWidth / 2 }}
-              title="Today"
-            />
-            {/* Room to drop onto, while nothing has a date. */}
-            <div ref={rowsBox} className={cn("relative", rows.length === 0 && "h-20")}>
-              {/* Under the bars, so they cover the arrows' ends. */}
-              <Arrows rows={rows} links={links} from={from} dayWidth={dayWidth} rowHeight={rowHeight} clashing={clashingLink} width={width} />
-              {rows.map((row) => (
-                <div key={row.id} data-row className={cn("relative", ROW)}>
-                  <TimelineBar
-                    row={row}
-                    from={from}
-                    dayWidth={dayWidth}
-                    open={row.id === openId}
-                    conflict={clashing.has(row.id)}
-                    onOpen={() => onOpen(row.id)}
-                    onDates={(dates) => onDates(row.id, dates)}
-                  />
-                </div>
+                {zoom !== "quarters" &&
+                  mondays(from, to).map((monday) => (
+                    <div key={monday} className="absolute top-6 h-6 border-l px-1 leading-6" style={{ left: dayX(monday, from, dayWidth) }}>
+                      {Number(monday.slice(8))}
+                    </div>
+                  ))}
+              </div>
+              {/* Week lines down the rows, and today. */}
+              {mondays(from, to).map((monday) => (
+                <div key={monday} aria-hidden className="absolute top-12 bottom-0 border-l border-border/40" style={{ left: dayX(monday, from, dayWidth) }} />
               ))}
+              <div
+                aria-hidden
+                className="absolute top-0 bottom-0 z-10 w-px bg-primary"
+                style={{ left: dayX(today, from, dayWidth) + dayWidth / 2 }}
+                title="Today"
+              />
+              {/* Room to drop onto, while nothing has a date. */}
+              <div ref={rowsBox} className={cn("relative", rows.length === 0 && "h-20")}>
+                {/* Under the bars, so they cover the arrows' ends. */}
+                <Arrows rows={rows} links={links} from={from} dayWidth={dayWidth} rowHeight={rowHeight} clashing={clashingLink} width={width} />
+                {rows.map((row) => (
+                  <div key={row.id} data-row className={cn("relative", ROW)}>
+                    <TimelineBar
+                      row={row}
+                      from={from}
+                      dayWidth={dayWidth}
+                      open={row.id === openId}
+                      conflict={clashing.has(row.id)}
+                      onOpen={() => onOpen(row.id)}
+                      onDates={(dates) => onDates(row.id, dates)}
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </TabsContent>
 
       {unscheduled.length > 0 && (
         <section aria-label="No date yet" className="flex flex-col gap-1 px-4">
@@ -233,7 +223,7 @@ export function Timeline({ rows: all, links, allTasks, words, openId, onOpen, on
           <span className="text-muted-foreground">{dropDay ? formatShortDay(dropDay, today) : "Drop it on a day"}</span>
         </div>
       )}
-    </div>
+    </Tabs>
   );
 }
 
