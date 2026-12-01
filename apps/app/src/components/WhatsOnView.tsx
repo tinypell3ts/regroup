@@ -8,7 +8,8 @@ import { Avatar } from "@/components/Avatar";
 import { ItemStatusMenu } from "@/components/ItemStatus";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Segments } from "@/components/Segments";
 import { useMe, usePeopleHere } from "@/lib/account";
 import { change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
@@ -27,11 +28,6 @@ const UNDO_MS = 5000;
 const PICKS_DAYS = 30;
 
 const WHO_KEY = "regroup.whatsOnWho";
-
-// Everyone / Just me sits in the 44-point top bar, too short for a 3rem
-// tab, so on a touch screen each tab's hit area reaches above and below it
-// instead of the tab growing (what data-tap would do).
-const WHO_TAB = "px-3 pointer-coarse:before:absolute pointer-coarse:before:-inset-y-2.5 pointer-coarse:before:inset-x-0";
 
 // Everyone's day or just yours, remembered on this device.
 function savedWho(): Who {
@@ -122,14 +118,13 @@ export function WhatsOnView({ onOpen }: { onOpen: (id: string) => void }) {
           What's on
         </h1>
         {shared && (
-          <TabsList aria-label="Whose day" className="shrink-0">
-            <TabsTrigger value="everyone" className={WHO_TAB}>
-              Everyone
-            </TabsTrigger>
-            <TabsTrigger value="me" className={WHO_TAB}>
-              Just me
-            </TabsTrigger>
-          </TabsList>
+          <Segments
+            label="Whose day"
+            options={[
+              { value: "everyone", label: "Everyone" },
+              { value: "me", label: "Just me" },
+            ]}
+          />
         )}
       </TopBar>
       <TabsContent value={who} className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pt-6 pb-24 text-base">
