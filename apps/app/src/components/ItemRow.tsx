@@ -6,6 +6,7 @@ import { PriorityMenu } from "@/components/Priority";
 import { formatDay, formatShortDay } from "@/lib/day";
 import { NewMark } from "@/components/NewMark";
 import { cn } from "@/lib/utils";
+import { AssigneeMark } from "@/components/Assignee";
 
 export type ItemFields = {
   title?: string;
@@ -14,6 +15,7 @@ export type ItemFields = {
   start_date?: string | null;
   due_date?: string | null;
   is_milestone?: boolean;
+  assignee_id?: string | null;
 };
 
 type Props = {
@@ -33,7 +35,7 @@ type Props = {
 
 // One item, laid out as Linear's: priority and status (each a menu), then
 // the title, which opens the item, then whether it has new comments,
-// whether it's blocked, its subtask progress, labels and due date.
+// whether it's blocked, its subtask progress, labels, due date and who's doing it.
 export function ItemRow({ item, labels, subtasks, blocked, open, fresh, onSave, onOpen }: Props) {
   return (
     <div className={cn("flex h-10 items-center gap-1.5 rounded-md px-2 hover:bg-muted/40 pointer-coarse:h-12 pointer-coarse:gap-0.5", open && "bg-muted/60")}>
@@ -60,6 +62,7 @@ export function ItemRow({ item, labels, subtasks, blocked, open, fresh, onSave, 
       )}
       <LabelChips labels={labels} />
       <DueDate item={item} />
+      <AssigneeMark item={item} />
     </div>
   );
 }

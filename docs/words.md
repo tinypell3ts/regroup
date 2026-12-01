@@ -41,6 +41,7 @@ British English throughout: colour, bin, organise.
 | **New task**, from the round **+** on Me (read out as "New task") | `AddTask`: "Task title", "Add a description…", the day it's due (today to start with) and the project; **Add task**. Added To do, at the end of the project's list |
 | **Swipe right** to mark a task done, on a touch screen | `useSwipe` and `swipeDone`: past a third of the row, mostly sideways |
 | **"Done · Undo"**, with the task's title, for five seconds | a task done on Me; Undo puts back its old status |
+| **Who's doing it**, on a task in a shared space: **Anyone**, **You**, or someone by name | `assignee_id`, one member or none ([ADR-0027](adrs/0027-give-each-task-one-person-or-nobody.md)); `assigneeOf`, `sharesTasks` | **Give to…** in a task's menu and Search (A); their photo or initials at the end of its row. Nothing about it shows in a space with only you in it |
 | **Your profile** | your account's `name` and `photo_hash`: "Everyone in your spaces sees your name and photo."; Your name; Add a photo, Change photo, Take a photo, Remove photo; Done |
 | A person's name, else the start of their email; their photo, else their initials | `nameOf`, `Avatar` |
 | "That photo can't be read on this device. Try another.", "That photo is too big. Try another." | a photo the web view can't draw, or still over 200 KB as a small square |

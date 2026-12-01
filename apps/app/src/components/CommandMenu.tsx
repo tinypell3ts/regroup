@@ -6,7 +6,7 @@ import { ItemStatusIcon } from "@/components/ItemStatus";
 import { ProjectIcon } from "@/components/ProjectStatus";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { switchSpace } from "@/lib/account";
+import { switchSpace, usePeopleHere } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
 import { onCommand, runCommand, type Command as AppCommand } from "@/lib/commands";
 import { noteName } from "@/lib/note-names";
@@ -21,6 +21,8 @@ type Props = {
   projects: readonly Project[];
   /** A note is open, so it can be made a task. */
   noteOpen: boolean;
+  /** A task is open, so it can be given to someone. */
+  taskOpen: boolean;
   /** The area or project on the page, which can be turned into the other. */
   shown: Project | undefined;
   onSelect: (view: View) => void;
@@ -33,7 +35,8 @@ const mod = isMacOS ? "⌘" : "Ctrl+";
 
 // ⌘K (Ctrl+K elsewhere), from anywhere: go to Me, a project, the
 // timeline or the Bin, find a task or note by its title, or do something.
-export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, shown }: Props) {
+export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, taskOpen, shown }: Props) {
+  const { shared } = usePeopleHere();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   // Each time it opens, it starts empty.
@@ -108,6 +111,13 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen, sho
                 New section
                 <CommandShortcut>S</CommandShortcut>
               </CommandItem>
+              {taskOpen && shared && (
+                <CommandItem onSelect={() => run("give-to")}>
+                  <UserRound />
+                  Give to…
+                  <CommandShortcut>A</CommandShortcut>
+                </CommandItem>
+              )}
               {shown && (
                 <CommandItem onSelect={() => run("turn-into")}>
                   <ArrowRightLeft />

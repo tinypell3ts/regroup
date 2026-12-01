@@ -1,5 +1,5 @@
-import { ITEM_STATUSES, type Item, type Label, type Project } from "@regroup/core";
-import { ArrowUpRight, CircleDot, FolderInput, SignalHigh, Tag, Trash2 } from "lucide-react";
+import { ITEM_STATUSES, assigneeChoices, assigneeLabel, assigneeOf, type Item, type Label, type Project } from "@regroup/core";
+import { ArrowUpRight, CircleDot, FolderInput, SignalHigh, Tag, Trash2, UserRound } from "lucide-react";
 import { ItemStatusIcon, itemStatuses } from "@/components/ItemStatus";
 import { PriorityIcon, priorities } from "@/components/Priority";
 import { ProjectIcon } from "@/components/ProjectStatus";
@@ -20,6 +20,8 @@ import {
 import { change } from "@/lib/change";
 import { isTouchOnly } from "@/lib/pointer";
 import { projectName } from "@/lib/project-name";
+import { Avatar } from "@/components/Avatar";
+import { usePeopleHere } from "@/lib/account";
 
 type Props = {
   item: Item;
@@ -32,10 +34,11 @@ type Props = {
 };
 
 // Right-click on an item, as in Linear: open it, change its status,
-// priority, labels or project, or delete it. Not on touch screens, where
+// priority, labels, project or (in a shared space) who's doing it, or delete it. Not on touch screens, where
 // pressing and holding drags.
 export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }: Props) {
-  const edit = (fields: Record<string, string | number>) => void change((store) => store.edit("item", item.id, fields));
+  const edit = (fields: Record<string, string | number | null>) => void change((store) => store.edit("item", item.id, fields));
+  const { members, meId, shared } = usePeopleHere();
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild disabled={isTouchOnly}>
@@ -107,6 +110,26 @@ export function ItemMenu({ item, projects, labels, labelIds, onOpen, children }:
         </ContextMenuSub>
 
         <ContextMenuSub>
+          {/* A step belongs to its task's person, so only tasks are given to someone. */}
+          {shared && !item.parentItemId && (
+            <ContextMenuSub>
+              <ContextMenuSubTrigger>
+                <UserRound />
+                Give to…
+              </ContextMenuSubTrigger>
+              <ContextMenuSubContent>
+                <ContextMenuRadioGroup value={assigneeOf(item, members) ?? ""} onValueChange={(id) => edit({ assignee_id: id || null })}>
+                  <ContextMenuRadioItem value="">Anyone</ContextMenuRadioItem>
+                  {assigneeChoices(members, meId).map((member) => (
+                    <ContextMenuRadioItem key={member.id} value={member.id}>
+                      <Avatar person={member} id={member.id} className="size-4 text-[0.5rem]" />
+                      {assigneeLabel(member.id, members, meId)}
+                    </ContextMenuRadioItem>
+                  ))}
+                </ContextMenuRadioGroup>
+              </ContextMenuSubContent>
+            </ContextMenuSub>
+          )}
           {/* A subtask belongs to its parent's project. */}
           <ContextMenuSubTrigger disabled={item.parentItemId !== null}>
             <FolderInput />

@@ -12,6 +12,7 @@ export type Command =
   | "new-project"
   | "new-area"
   | "turn-into"
+  | "give-to"
   | "open-command-menu"
   | "sign-out"
   | "invite"

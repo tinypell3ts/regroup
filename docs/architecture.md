@@ -308,6 +308,7 @@ A project holds two kinds of thing: tasks, and **notes**, everything kept that i
 
 ## Projects and items on screen
 
+- **Who's doing it:** in a space shared with someone else, a task is one member's or nobody's (Anyone): chosen on its page, from Give to… in its menu or Search, or with A, and shown as their photo at the end of its row. A step belongs to its task's person. In a space with only you, none of it shows ([ADR-0027](adrs/0027-give-each-task-one-person-or-nobody.md)).
 - **The sidebar** lists **Areas** above **Projects**, each in its own order, an area with an icon of its own and a project with its status icon; each heading's **+** asks for a new one's name. An area's page has no status, dates, waiting on or timeline, and the space timeline leaves areas out; either turns into the other from its menu or Search. Every task and note is in an area or project; there's no Inbox.
 - **A project's items** are grouped by status: Doing, To do, Someday, Done. Empty groups are hidden, except Todo, so there's always somewhere to add. Items without a status sit with the backlog.
 - **Rows open items.** An item's title is edited on its page, not in the row, so a tap on a phone opens it. The row's status and priority are menus, and it shows how many of its subtasks are finished (done or cancelled) out of how many.

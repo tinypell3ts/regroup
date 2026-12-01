@@ -1,4 +1,4 @@
-import { AccountClient, DeviceStore, type Invite, type LinkPreview, type Member, type Space, type User } from "@regroup/core";
+import { AccountClient, DeviceStore, sharesTasks, type Invite, type LinkPreview, type Member, type Space, type User } from "@regroup/core";
 import { useEffect, useState } from "react";
 import { HTTP_BASE } from "./server";
 import { keychain } from "./session-token";
@@ -122,6 +122,37 @@ export async function refreshMembers(spaceId: string | undefined): Promise<void>
   const fresh = await accounts.members(await signedInToken(), spaceId);
   await (await openDevice()).setMembers(spaceId, fresh);
   membersHeard.forEach((heard) => heard());
+  if (known?.spaceId === spaceId) await readKnown(spaceId);
+}
+
+// The shown space's members as this device last heard, read once and
+// shared by everything that shows who's doing a task, so a list of rows
+// doesn't each read them or ask the server.
+let known: { spaceId: string; members: readonly Member[] } | undefined;
+const knownHeard = new Set<() => void>();
+
+async function readKnown(spaceId: string): Promise<void> {
+  known = { spaceId, members: await (await openDevice()).members(spaceId) };
+  knownHeard.forEach((heard) => heard());
+}
+
+/**
+ * Who's in the shown space, who you are, and whether it's shared: only
+ * then does anything say who's doing a task.
+ */
+export function usePeopleHere(): { members: readonly Member[]; meId: string | undefined; shared: boolean } {
+  const spaceId = currentSpaceId();
+  const [, heard] = useState(0);
+  useEffect(() => {
+    const rerender = () => heard((n) => n + 1);
+    knownHeard.add(rerender);
+    if (spaceId && known?.spaceId !== spaceId) void readKnown(spaceId);
+    return () => {
+      knownHeard.delete(rerender);
+    };
+  }, [spaceId]);
+  const members = known !== undefined && known.spaceId === spaceId ? known.members : [];
+  return { members, meId: currentUserId(), shared: sharesTasks(members) };
 }
 
 /**

@@ -19,6 +19,8 @@ import { useDoc } from "@/lib/doc";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 import { projectName } from "@/lib/project-name";
+import { AssigneePicker } from "@/components/Assignee";
+import { usePeopleHere } from "@/lib/account";
 
 type Props = {
   itemId: string;
@@ -126,7 +128,9 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
               Key date
             </button>
           </dd>
-          <dt className="text-muted-foreground">Project</dt>
+          {/* A step belongs to its task's person. */}
+          {!item.parentItemId && <WhosDoingIt item={item} onSave={(assignee_id) => save(item.id, { assignee_id })} />}
+          <dt className="text-muted-foreground">{project?.kind === "area" ? "Area" : "Project"}</dt>
           <dd>
             <ItemProject item={item} projects={projects} />
           </dd>
@@ -148,6 +152,20 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
 
       <Comments ownerType="item" ownerId={item.id} />
     </FullPage>
+  );
+}
+
+// Who's doing it, in a shared space only.
+function WhosDoingIt({ item, onSave }: { item: Item; onSave: (assigneeId: string | null) => void }) {
+  const { shared } = usePeopleHere();
+  if (!shared) return null;
+  return (
+    <>
+      <dt className="text-muted-foreground">Who's doing it</dt>
+      <dd>
+        <AssigneePicker answersGiveTo value={item.assigneeId} onChange={onSave} />
+      </dd>
+    </>
   );
 }
 

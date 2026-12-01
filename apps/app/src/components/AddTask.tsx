@@ -14,6 +14,7 @@ import { openDoc } from "@/lib/doc";
 import { lastProject, rememberProject } from "@/lib/last-project";
 import { addParagraphs } from "@/lib/paragraphs";
 import { isMacOS } from "@/lib/platform";
+import { AssigneePicker } from "@/components/Assignee";
 
 // A pill's outline around a picker, as on a project's page.
 const HOLDER = "flex h-8 items-center rounded-full border bg-background/60 px-1.5 text-sm pointer-coarse:h-12";
@@ -27,6 +28,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
   const [words, setWords] = useState("");
   const [day, setDay] = useState(localToday);
   const [projectId, setProjectId] = useState<string | null>(null);
+  const [assigneeId, setAssigneeId] = useState<string | null>(null);
   useBackButton(open, () => setOpen(false));
   useEffect(() => onCommand("new-item", () => setOpen(true)), []);
   // Each time it opens: no title, today, and the project last added to.
@@ -36,6 +38,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
     setWords("");
     setDay(localToday());
     setProjectId(lastProject(projects));
+    setAssigneeId(null);
     // Only on opening, not as projects change underneath.
   }, [open]);
 
@@ -43,7 +46,7 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
     const typed = title.trim();
     // Until the space's first project arrives, there's nowhere to put it.
     if (!typed || !projectId) return;
-    const id = await change((store) => store.addTask(projectId, "todo", { title: typed, due_date: day }));
+    const id = await change((store) => store.addTask(projectId, "todo", { title: typed, due_date: day, assignee_id: assigneeId }));
     rememberProject(projectId);
     setOpen(false);
     // The description is the task's own document, as if typed on its page.
@@ -90,6 +93,8 @@ export function AddTask({ projects }: { projects: readonly Project[] }) {
             <div className={HOLDER}>
               <ProjectPicker value={projectId} projects={projects} onChange={setProjectId} />
             </div>
+            {/* In a shared space only; it starts on Anyone. */}
+            <AssigneePicker value={assigneeId} onChange={setAssigneeId} className="h-8 rounded-full border-border pointer-coarse:h-12" />
             <Button data-tap className="ml-auto" disabled={!title.trim() || !projectId} onClick={() => void add()}>
               Add task
             </Button>

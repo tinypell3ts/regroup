@@ -94,7 +94,7 @@ export function App({ account }: { account: Account }) {
   // The keyboard, when you're not typing: C adds a task, N a note and S a
   // section of a project's notes, T makes the open note a task, 1 and 2
   // show a project's tasks and notes, V switches its tasks between list
-  // and timeline, ↑ and ↓ move through the list (Enter opens the task),
+  // and timeline, A asks who's doing the open task, ↑ and ↓ move through the list (Enter opens the task),
   // Escape goes back from an open task or note.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -114,6 +114,9 @@ export function App({ account }: { account: Account }) {
       } else if (e.key === "1" || e.key === "2") {
         e.preventDefault();
         runCommand(e.key === "1" ? "show-tasks" : "show-notes");
+      } else if (e.key === "a" || e.key === "A") {
+        e.preventDefault();
+        runCommand("give-to");
       } else if (e.key === "v" || e.key === "V") {
         e.preventDefault();
         runCommand("toggle-timeline");
@@ -174,6 +177,7 @@ export function App({ account }: { account: Account }) {
           account={account}
           noteOpen={opened?.kind === "note"}
           shown={project}
+          taskOpen={opened?.kind === "item"}
         />
         <ThemePicker />
         <ProfileDialog />

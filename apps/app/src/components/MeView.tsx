@@ -14,6 +14,7 @@ import { useSwipe } from "@/lib/swipe";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 import { projectName } from "@/lib/project-name";
+import { AssigneeMark } from "@/components/Assignee";
 
 // How long "Done · Undo" stays.
 const UNDO_MS = 5000;
@@ -144,6 +145,7 @@ function DueRow({ task, where, today, overdue, onOpen, onStatus }: RowProps) {
           {task.isMilestone && <Diamond className="size-3.5 fill-current" />}
           {formatDay(task.dueDate, today)}
         </span>
+        <AssigneeMark item={task} />
       </div>
     </li>
   );
