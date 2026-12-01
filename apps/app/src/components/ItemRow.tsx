@@ -3,7 +3,7 @@ import { Diamond, OctagonAlert, Sun } from "lucide-react";
 import { ItemStatusMenu } from "@/components/ItemStatus";
 import { LabelChips } from "@/components/LabelChips";
 import { PriorityMenu } from "@/components/Priority";
-import { formatDay, formatShortDay } from "@/lib/day";
+import { formatDay, formatRowDay } from "@/lib/day";
 import { NewMark } from "@/components/NewMark";
 import { cn } from "@/lib/utils";
 import { AssigneeMark } from "@/components/Assignee";
@@ -72,8 +72,8 @@ export function ItemRow({ item, labels, subtasks, blocked, open, fresh, today, o
   );
 }
 
-// The due date, short ("15 Mar"), red once it's past and the item isn't
-// finished; a milestone shows a diamond.
+// The due date, as every row writes it ("Tomorrow", "Fri", "15 Mar"), red
+// once it's past and the item isn't finished; a milestone shows a diamond.
 function DueDate({ item }: { item: Item }) {
   if (!item.dueDate) return null;
   const today = localToday();
@@ -84,7 +84,7 @@ function DueDate({ item }: { item: Item }) {
       title={`${item.isMilestone ? "Key date" : "Due"} ${formatDay(item.dueDate, today)}${late ? ", late" : ""}`}
     >
       {item.isMilestone && <Diamond className="size-3 fill-current" />}
-      {formatShortDay(item.dueDate, today)}
+      {formatRowDay(item.dueDate, today)}
     </span>
   );
 }

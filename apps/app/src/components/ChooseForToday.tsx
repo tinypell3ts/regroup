@@ -8,7 +8,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { usePeopleHere } from "@/lib/account";
 import { useBackButton } from "@/lib/back";
 import { change } from "@/lib/change";
-import { formatShortDay } from "@/lib/day";
+import { formatRowDay } from "@/lib/day";
 import { projectName } from "@/lib/project-name";
 import { setToday, usePickedToday } from "@/lib/today";
 import { cn } from "@/lib/utils";
@@ -49,7 +49,7 @@ export function ChooseForToday({ open, onClose, tasks, projects, picks, today, l
   const found = search.trim().toLowerCase();
   const matches = (task: Item) => found === "" || (task.title ?? "").toLowerCase().includes(found);
   const reason = (why: Suggestion<Item>["why"]) =>
-    why.kind === "leftover" ? `From ${leftoverDayName(why.day, today)}` : why.kind === "doing" ? "Doing" : `Due ${formatShortDay(why.day, today)}`;
+    why.kind === "leftover" ? `From ${leftoverDayName(why.day, today)}` : why.kind === "doing" ? "Doing" : `Due ${formatRowDay(why.day, today, { midSentence: true })}`;
   const choice = (task: Item, note?: string) => (
     <Choice key={task.id} task={task} note={note} ticked={picked.has(task.id)} onTick={() => void setToday(task, !picked.has(task.id), members)} />
   );

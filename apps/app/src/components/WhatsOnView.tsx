@@ -13,7 +13,7 @@ import { Segments } from "@/components/Segments";
 import { useMe, usePeopleHere } from "@/lib/account";
 import { change } from "@/lib/change";
 import { onCommand } from "@/lib/commands";
-import { formatDay } from "@/lib/day";
+import { formatRowDay } from "@/lib/day";
 import { greetingAt } from "@/lib/greeting";
 import { projectName } from "@/lib/project-name";
 import { useSwipe } from "@/lib/swipe";
@@ -228,8 +228,8 @@ type RowProps = {
   onStatus: (status: ItemStatus) => void;
 };
 
-// One task: its status, title and place, and its day if it has one, red
-// when it's late. Swiped right with a finger, it's done; swiped left, it's
+// One task: its status, title and place, and its day if it has one and
+// it isn't today, red when it's late. Swiped right with a finger, it's done; swiped left, it's
 // picked for today, or taken off.
 function TaskRow({ task, where, today, late, left, onLeft, onOpen, onStatus }: RowProps) {
   const { dx, handlers } = useSwipe(() => onStatus("done"), left ? onLeft : undefined);
@@ -259,10 +259,11 @@ function TaskRow({ task, where, today, late, left, onLeft, onOpen, onStatus }: R
           <span className="truncate">{task.title || <span className="text-muted-foreground">Untitled</span>}</span>
           <span className="truncate text-xs text-muted-foreground">{where}</span>
         </button>
-        {task.dueDate && (
-          <span className={cn("flex shrink-0 items-center gap-1.5 text-muted-foreground", late && "text-destructive")}>
-            {task.isMilestone && <Diamond className="size-3.5 fill-current" />}
-            {formatDay(task.dueDate, today)}
+        {/* Not for a task due today, which is under Today already. */}
+        {task.dueDate && task.dueDate !== today && (
+          <span className={cn("flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground", late && "text-destructive")}>
+            {task.isMilestone && <Diamond className="size-3 fill-current" />}
+            {formatRowDay(task.dueDate, today)}
           </span>
         )}
         <AssigneeMark item={task} />

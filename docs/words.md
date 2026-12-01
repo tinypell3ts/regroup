@@ -41,7 +41,7 @@ British English throughout: colour, bin, organise.
 | **Everyone**, **Just me** (read out as "Whose day") | in a shared space only: everyone's tasks and picks, or yours and Anyone's tasks and your own picks; remembered on the device |
 | **New task**, from the round **+** on What's on (read out as "New task") | `AddTask`: "Task title", "Add a description…", **Today** (on to start with: picked for today), **Due** only if you give it a day, and the area or project; **Add task**. Added To do, at the end of its list |
 | **Do today**, **Not today** | `pick` and `unpick`: a task picked for your today (`today_pick`), from its menu, the sun on its page, Search or D; swiping left on What's on. A small sun marks it in its project's list. In a shared space, picking one that's Anyone's makes it yours |
-| **Choose for today** | `ChooseForToday` and `todayChoices`: a sheet (a panel on the Mac) of **Suggested** ("From yesterday", "Doing", "Due 12 Dec"), then each area's and project's tasks; **Find a task**; a tap ticks or unticks; "3 for today"; **Done**. On What's on and in Search |
+| **Choose for today** | `ChooseForToday` and `todayChoices`: a sheet (a panel on the Mac) of **Suggested** ("From yesterday", "Doing", "Due Fri"), then each area's and project's tasks; **Find a task**; a tap ticks or unticks; "3 for today"; **Done**. On What's on and in Search |
 | **"2 from yesterday"**, **"2 from Friday"**, with **Keep all** and **Choose** | `leftoversOf` and `leftoverDayName`: your unfinished picks from the last day you picked, at the top of What's on; Choose lets go of any left unticked |
 | **Swipe right** to mark a task done, on a touch screen | `useSwipe` and `swipeDone`: past a third of the row, mostly sideways |
 | **"Done · Undo"**, with the task's title, for five seconds | a task done on What's on; Undo puts back its old status |
@@ -76,6 +76,7 @@ British English throughout: colour, bin, organise.
 |---|---|
 | **Start**, **Due** | `start_date`, `due_date` |
 | **Key date** | a milestone (`is_milestone`): a single day, its due date |
+| **Today**, **Tomorrow**, **Yesterday**, **Fri**, **15 Mar**, **15 Mar 2028** | a task's day on its row, everywhere (`formatRowDay`): the weekday for the rest of the coming week, the year only when it isn't this one; "Due tomorrow" in a sentence. On What's on, a task due today shows no day, being under Today |
 | **Finish by** | a project's `target_date` |
 | **No date yet** | unscheduled |
 | **Timeline**, **List**; zoom **Weeks**, **Months**, **Year** | the project's views; zooms `weeks`, `months`, `quarters` |

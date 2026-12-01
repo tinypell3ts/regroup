@@ -1,4 +1,4 @@
-import { isDate } from "@regroup/core";
+import { daysBetween, isDate } from "@regroup/core";
 
 // Calendar days (YYYY-MM-DD) for people to read, and to and from the
 // date picker's Date objects, without ever passing through a time zone.
@@ -25,6 +25,29 @@ export function formatShortDay(date: string, today: string): string {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" }).format(
     new Date(Date.UTC(y, m - 1, d)),
   );
+}
+
+const NEAR = new Map([
+  [-1, "Yesterday"],
+  [0, "Today"],
+  [1, "Tomorrow"],
+]);
+
+/**
+ * A task's day on its row, the same everywhere: "Today", "Tomorrow" or
+ * "Yesterday", the weekday for the rest of the coming week ("Fri"), else
+ * "15 Mar" (with the year when it isn't this one). Lower case for the
+ * middle of a sentence: "Due tomorrow".
+ */
+export function formatRowDay(date: string, today: string, { midSentence = false } = {}): string {
+  const days = daysBetween(today, date);
+  const near = NEAR.get(days);
+  if (near) return midSentence ? near.toLowerCase() : near;
+  if (days > 1 && days < 7) {
+    const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+    return new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+  }
+  return formatShortDay(date, today);
 }
 
 /** The picker's local midnight for a day. */
