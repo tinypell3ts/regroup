@@ -1,8 +1,8 @@
 # Phase 11. Swipe and add on Me
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-12-01
-- **Finished:** —
+- **Finished:** 2026-12-01
 
 ## Goal
 
@@ -30,13 +30,13 @@ The task's order in its project's list is worked out the same way as adding from
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with table-driven tests for when a swipe counts (how far, how sideways), for the shared ordering of a new task, and for a description's lines becoming paragraphs; the smoke script still passes.
-- [ ] On the Mac and a phone, the round **+** on Me opens New task; a task added with a title, description, day and project shows under the right heading, in that project, with its description on its page; the project starts on the last one used on that device.
-- [ ] **C** on Me opens New task; Escape and Back close it.
-- [ ] On the phone, swiping a task right past a third marks it done and it leaves Me; a shorter swipe springs back; scrolling and tapping still work.
-- [ ] "Done · Undo" shows for five seconds after a task is done on Me, and Undo brings the task back with its old status, on the Mac and the phone.
-- [ ] A task added or done on one device shows on the other.
-- [ ] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
+- [x] `bun run check` passes, with table-driven tests for when a swipe counts (how far, how sideways), for the shared ordering of a new task, and for a description's lines becoming paragraphs; the smoke script still passes.
+- [x] On the Mac and a phone, the round **+** on Me opens New task; a task added with a title, description, day and project shows under the right heading, in that project, with its description on its page; the project starts on the last one used on that device.
+- [x] **C** on Me opens New task; Escape and Back close it.
+- [x] On the phone, swiping a task right past a third marks it done and it leaves Me; a shorter swipe springs back; scrolling and tapping still work.
+- [x] "Done · Undo" shows for five seconds after a task is done on Me, and Undo brings the task back with its old status, on the Mac and the phone.
+- [x] A task added or done on one device shows on the other.
+- [x] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
 
 ## Risks and open questions
 
@@ -46,4 +46,22 @@ The task's order in its project's list is worked out the same way as adding from
 
 ## Outcome
 
-Filled in when the phase ends.
+**Me is now somewhere to get things done.** A round **+** (or C) adds a task with its description, day and project; a task swiped right with a finger is done, and "Done · Undo" gives five seconds to take it back. All seven criteria pass, tested by the human on the Mac in Regroup Dev and on an Android phone against the deployed Worker, and on the emulator by hand.
+
+**Built:**
+
+- **Adding a task in the store** (`addTask`): last among its project's tasks with that status, shared with a project's list, which used to place it itself.
+- **New task**, from the round + at the bottom right of Me: its description is written into the task's own document as paragraphs, so it's there on the task's page as if typed there; the project is remembered on the device, and the Inbox is offered only when there are no projects.
+- **Swiping right**, on a touch screen only: mostly sideways swipes, mostly up or down scrolls, a start at the screen's edge is Android's Back, and past a third of the row is done. The rules are pure and tested.
+- **Done · Undo**, after a task is done on Me by a swipe or its status, putting back the status it had.
+
+**Learnt:**
+
+- **A tap after a short swipe was lost** on Android: the next touch went to the page rather than the row, so the row never cleared its "that was a swipe" flag and ate the real tap. Only a click straight after a swipe is ignored now. Found on the emulator by logging the pointer events.
+- **One round button beats a + per heading** on a phone: one place to reach, and empty headings can stay hidden.
+
+**Changed from the plan:** a single round + instead of one on each heading, with a description added, both from the human during the phase; the form closes once a task is added, and starts on today rather than opening the calendar.
+
+**Left for later:** retiring the Inbox, its own phase with an ADR; swiping in a project's list; a description from a project's quick row.
+
+**ADRs:** none; nothing here changes the architecture, the sync rules, the data model or the cost.
