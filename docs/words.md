@@ -12,13 +12,13 @@ British English throughout: colour, bin, organise.
 | **Step** | subtask (an item with a parent) | "Steps" in the task's panel |
 | **Description** | a task's or a project's words: a Yjs document named by its id ([ADR-0013](adrs/0013-give-tasks-a-description.md), [ADR-0023](adrs/0023-give-projects-a-photo-and-a-description.md)) | "Add a description…" |
 | **Photo**, on a project | `image_hash` and `image_preview_hash`; without one, the project's first letter on a colour of its own | Add a photo, Change photo, Remove photo; "… isn't a photo", "That photo couldn't be added. Try again." |
-| **Project** | project | A project's page: its photo, title, description and its status, dates and what it waits on as pills |
+| **Project** | project | A project's page: its photo, title, description and its status, dates and what it waits on as pills. Every task and note is in one |
+| **First project** | the project a space starts with (`firstProjectId`) | "A space needs at least one project.", when the last one is deleted |
 | **Space** | space | A group of projects shared by its members, such as "Us" or "Me" |
-| **Inbox** | no project (`project_id` null) | Where tasks and notes without a project go |
 | **Bin** | Trash (soft-deleted rows) | Deleted things, which can be restored for 30 days; "Kept for 30 days" |
 | **Label** | label | |
 | **Note** | note: a card of words, a link and (later) files; everything kept that isn't a task ([ADR-0010](adrs/0010-keep-everything-that-isnt-a-task-as-a-note.md)) | New note, Delete note, Find a note; "Write something…" |
-| **Tasks**, **Notes** | a project's two tabs (and the Inbox's) | Show tasks, Show notes |
+| **Tasks**, **Notes** | a project's two tabs | Show tasks, Show notes |
 | **Section** | `note_section`: a group of a project's notes, such as Cake or Planning permission ([ADR-0011](adrs/0011-sort-notes-into-sections.md)) | New section, Delete section, Move up, Move down; "Untitled section" |
 | **Unsorted** | notes in no section (`section_id` null) | "New notes land here."; an empty section: "Drag notes here." |
 | **Files** | a note's attachments: photos and other files | Add files, Take a photo, Remove; "Not saved online yet"; "… isn't here yet: it arrives once it's saved online."; "Nothing on this device opens …" |
