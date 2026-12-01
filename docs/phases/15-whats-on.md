@@ -1,8 +1,8 @@
 # Phase 15. What's on
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-12-01
-- **Finished:** —
+- **Finished:** 2026-12-01
 
 ## Goal
 
@@ -63,15 +63,15 @@ This is GTD's split between what has to happen on a day and what you choose to d
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with table-driven tests for the groups, a task both due and picked, what Choose for today suggests and lists (leaving out Someday, done and someone else's tasks), leftovers after one day and after a weekend, picking a task with nobody making it yours, and Everyone / Just me. The smoke script and `sync-e2e` still pass.
-- [ ] Choose for today opens from What's on and ⌘K, as a sheet on the phone and a panel on the Mac, with Suggested first and then each area and project. Tapping (or Space) ticks and unticks, the count follows, Done (or Enter, or Back) closes it, and the ticked tasks are in Today.
-- [ ] What's on replaces Me everywhere people see it. Today shows overdue, due today and picked tasks, and Coming up shows This week and Later.
-- [ ] A task can be picked and unpicked from its menu, its page, ⌘K, D and (on the phone) a swipe left in Coming up. The pick shows on your other device and, in a shared space, on the other person's Everyone view, but never on their Just me.
-- [ ] In a shared space, picking a task with nobody makes it yours, and picking someone else's leaves it theirs.
-- [ ] The morning after unfinished picks, a line at the top says how many are left from yesterday. Keep all puts them in Today. Choose opens the sheet with them suggested, and lets go of any left unticked. Ignored leftovers are gone a day later.
-- [ ] New task on What's on adds a task picked for today with no due date, unless you give it one.
-- [ ] On your own, What's on shows no Everyone / Just me and no photos.
-- [ ] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
+- [x] `bun run check` passes, with table-driven tests for the groups, a task both due and picked, what Choose for today suggests and lists (leaving out Someday, done and someone else's tasks), leftovers after one day and after a weekend, picking a task with nobody making it yours, and Everyone / Just me. The smoke script and `sync-e2e` still pass.
+- [x] Choose for today opens from What's on and ⌘K, as a sheet on the phone and a panel on the Mac, with Suggested first and then each area and project. Tapping (or Space) ticks and unticks, the count follows, Done (or Enter, or Back) closes it, and the ticked tasks are in Today.
+- [x] What's on replaces Me everywhere people see it. Today shows overdue, due today and picked tasks, and Coming up shows This week and Later.
+- [x] A task can be picked and unpicked from its menu, its page, ⌘K, D and (on the phone) a swipe left in Coming up. The pick shows on your other device and, in a shared space, on the other person's Everyone view, but never on their Just me.
+- [x] In a shared space, picking a task with nobody makes it yours, and picking someone else's leaves it theirs.
+- [x] The morning after unfinished picks, a line at the top says how many are left from yesterday. Keep all puts them in Today. Choose opens the sheet with them suggested, and lets go of any left unticked. Ignored leftovers are gone a day later.
+- [x] New task on What's on adds a task picked for today with no due date, unless you give it one.
+- [x] On your own, What's on shows no Everyone / Just me and no photos.
+- [x] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
 
 ## Risks and open questions
 
@@ -83,4 +83,8 @@ This is GTD's split between what has to happen on a day and what you choose to d
 
 ## Outcome
 
-Filled in when the phase ends.
+Built as planned ([ADR-0028](../adrs/0028-keep-todays-picks-per-person.md)): picks are rows of their own (`today_pick`, schema version 11), grouped by pure functions in core (`today.ts`). Me became What's on, with Today, Coming up and Everyone / Just me; Choose for today, Do today and Not today from a task's menu, its page, ⌘K, D and a swipe left; leftovers from yesterday with Keep all and Choose; and New task starting picked for today.
+
+All criteria passed: checked by `bun run check`, the smoke script and `sync-e2e`, and tested by the human on the Mac and the phone.
+
+Changed from the plan after testing on the phone: Choose for today fills the screen on a phone rather than rising from the bottom; Everyone / Just me are shadcn's segmented tabs, as are every other choice of views; a task's day is written the same way on every row (Today, Tomorrow, the weekday, then "31 Dec"), and What's on leaves it off a task due today. A picked task keeps its due date, as intended: the date is the deadline, picking only says you'll do it today.

@@ -1,8 +1,8 @@
 # Phase 14. Who's doing it
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-12-01
-- **Finished:** —
+- **Finished:** 2026-12-01
 
 ## Goal
 
@@ -33,12 +33,12 @@ It comes before What's on because What's on's Everyone / Just me means nothing u
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with table-driven tests for reading who's doing a task (a member, nobody, someone no longer in the space) and for when assignees show (one member, two, back to one). The smoke script and `sync-e2e` still pass.
-- [ ] In a space with only you, nothing anywhere mentions who's doing a task: no property, menu item, ⌘K entry, key, pill or photo.
-- [ ] Once a second person joins, a task can be given to either of you, or to Anyone, from its page, its menu, ⌘K and A. The person's photo shows on its row, on the Mac and the phone, and the change shows on the other device.
-- [ ] New task on Me offers Who's doing it in a shared space, starting on Anyone.
-- [ ] A task given to someone who then leaves the space reads as Anyone.
-- [ ] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
+- [x] `bun run check` passes, with table-driven tests for reading who's doing a task (a member, nobody, someone no longer in the space) and for when assignees show (one member, two, back to one). The smoke script and `sync-e2e` still pass.
+- [x] In a space with only you, nothing anywhere mentions who's doing a task: no property, menu item, ⌘K entry, key, pill or photo.
+- [x] Once a second person joins, a task can be given to either of you, or to Anyone, from its page, its menu, ⌘K and A. The person's photo shows on its row, on the Mac and the phone, and the change shows on the other device.
+- [x] New task on Me offers Who's doing it in a shared space, starting on Anyone.
+- [x] A task given to someone who then leaves the space reads as Anyone.
+- [x] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
 
 ## Risks and open questions
 
@@ -48,4 +48,6 @@ It comes before What's on because What's on's Everyone / Just me means nothing u
 
 ## Outcome
 
-Filled in when the phase ends.
+Built as planned ([ADR-0027](../adrs/0027-give-each-task-one-person-or-nobody.md)): `assignee_id` on a task, schema version 10, and the rules for reading and showing it in core (`assignee.ts`). In a shared space a task can be given to someone or Anyone from its page, its menu, ⌘K, A and New task, and their photo shows on its row; in a space with only you none of it shows.
+
+All criteria passed: checked by `bun run check`, the smoke script and `sync-e2e`, and tested by the human on the Mac and the phone. A bug found in testing: Give to… sat inside the Project submenu by mistake and couldn't open, fixed in its own commit. On a phone the right-click menu is now reached by a press and hold let go without moving.

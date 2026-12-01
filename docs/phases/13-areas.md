@@ -1,8 +1,8 @@
 # Phase 13. Areas
 
-- **Status:** In progress
+- **Status:** Done
 - **Started:** 2026-12-01
-- **Finished:** —
+- **Finished:** 2026-12-01
 
 ## Goal
 
@@ -41,13 +41,13 @@ This phase comes now for two reasons. Most daily use is life admin, which fits b
 
 ## Acceptance criteria
 
-- [ ] `bun run check` passes, with table-driven tests for reading the kind (missing, unknown, area, project), for switching keeping status, dates and links, for Everyday's id and kind, and for the last-one rule across both kinds. The smoke script and `sync-e2e` still pass.
-- [ ] The sidebar shows Areas above Projects. Each group reorders by dragging, and an empty group hides its heading.
-- [ ] An area's page has no status, dates, waiting-on pills or Timeline view, and the space timeline leaves areas out. Its tasks with due dates still show on Me.
-- [ ] Turning a project with a status and dates into an area and back brings both back, on the Mac and the phone, and the switch shows on the other device.
-- [ ] A new space starts with Everyday, an area, on one device or two at once, without a second copy. The last area or project can't be deleted.
-- [ ] The pickers, Search and the Bin show areas first, and say area where they say project.
-- [ ] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
+- [x] `bun run check` passes, with table-driven tests for reading the kind (missing, unknown, area, project), for switching keeping status, dates and links, for Everyday's id and kind, and for the last-one rule across both kinds. The smoke script and `sync-e2e` still pass.
+- [x] The sidebar shows Areas above Projects. Each group reorders by dragging, and an empty group hides its heading.
+- [x] An area's page has no status, dates, waiting-on pills or Timeline view, and the space timeline leaves areas out. Its tasks with due dates still show on Me.
+- [x] Turning a project with a status and dates into an area and back brings both back, on the Mac and the phone, and the switch shows on the other device.
+- [x] A new space starts with Everyday, an area, on one device or two at once, without a second copy. The last area or project can't be deleted.
+- [x] The pickers, Search and the Bin show areas first, and say area where they say project.
+- [x] Everything reads well in Black, White and a light and a dark gradient, by keyboard and by touch.
 
 ## Risks and open questions
 
@@ -57,4 +57,8 @@ This phase comes now for two reasons. Most daily use is life admin, which fits b
 
 ## Outcome
 
-Filled in when the phase ends.
+Built as planned in core, the store and the app ([ADR-0026](../adrs/0026-keep-areas-and-projects-in-one-table.md)): an area is a project with `kind` set to `area`, schema version 9. The sidebar shows Areas above Projects; an area's page has no status, dates, waiting on or timeline, and the space timeline and its scheduling leave areas out. Turn into an area or a project is in the right-click menu, the page's ⋯ menu and ⌘K, and keeps status, dates and links stored. New spaces start with the area Everyday.
+
+All criteria passed: checked by `bun run check`, the smoke script and `sync-e2e`, and tested by the human on the Mac and the phone. One change from the plan: the Areas heading always shows, even with no areas, so its + can be reached; Projects hides when empty as planned.
+
+What was learnt: a device running a build from before areas skipped the `kind` change, but still moved its place in the log past it, so once updated it never picked the change up. That led to reading the whole log again after an update ([ADR-0029](../adrs/0029-read-the-whole-log-again-after-an-update.md)).
