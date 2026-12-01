@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { formatDay, fromPickerDate, toPickerDate } from "@/lib/day";
+import { PROPERTY } from "@/lib/pill";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -45,7 +46,8 @@ export function DatePicker({ value, onChange, label, placeholder = "Set date", n
           data-tap
           aria-label={value ? `${label}: ${formatDay(value, today)}` : `${label}: none`}
           className={cn(
-            "flex h-6 shrink-0 items-center gap-2 rounded px-1.5 hover:bg-muted",
+            PROPERTY,
+            "px-1.5",
             value ? (late ? "text-destructive" : "") : "text-muted-foreground",
             className,
           )}

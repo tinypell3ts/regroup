@@ -1,5 +1,6 @@
 import { Minus, OctagonAlert, SignalHigh, SignalLow, SignalMedium, type LucideIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PROPERTY } from "@/lib/pill";
 import { cn } from "@/lib/utils";
 
 // As stored (PRIORITIES in core): 0 is no priority, then 1 (urgent) to 4 (low).
@@ -26,7 +27,7 @@ export function PriorityMenu({ priority, onChange, withLabel }: { priority: numb
       <DropdownMenuTrigger
         data-tap
         aria-label={`Priority: ${priorityOf(priority)?.label}`}
-        className={cn("flex h-6 shrink-0 items-center gap-2 rounded hover:bg-muted", withLabel ? "px-1.5" : "w-6 justify-center")}
+        className={cn(PROPERTY, withLabel ? "px-1.5" : "w-6 justify-center")}
       >
         <PriorityIcon priority={priority} />
         {withLabel && priorityOf(priority)?.label}

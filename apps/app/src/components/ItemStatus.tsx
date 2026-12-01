@@ -1,6 +1,7 @@
 import { ITEM_STATUSES, shownItemStatus, type ItemStatus } from "@regroup/core";
 import { Circle, CircleCheck, CircleDashed, CircleDot, type LucideIcon } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PROPERTY } from "@/lib/pill";
 import { cn } from "@/lib/utils";
 
 export const itemStatuses: Record<ItemStatus, { label: string; Icon: LucideIcon; className: string }> = {
@@ -27,7 +28,7 @@ export function ItemStatusMenu({ status, onChange, withLabel }: { status: string
       <DropdownMenuTrigger
         data-tap
         aria-label={`Status: ${current}`}
-        className={cn("flex h-6 shrink-0 items-center gap-2 rounded hover:bg-muted", withLabel ? "px-1.5" : "w-6 justify-center")}
+        className={cn(PROPERTY, withLabel ? "px-1.5" : "w-6 justify-center")}
       >
         <ItemStatusIcon status={status} />
         {withLabel && current}
