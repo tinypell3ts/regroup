@@ -182,6 +182,11 @@ html.gradient [data-slot="sidebar"][data-mobile="true"] {
     min-width: 3rem;
     min-height: 3rem;
   }
+  /* A button with words in it grows taller, so it gets wider too, and is
+     never a tall square around a short word like "Done". */
+  [data-tap][data-slot="button"]:not([data-size^="icon"]) {
+    padding-inline: 1rem;
+  }
   /* The rows of open menus and lists, too. */
   [role="option"],
   [role="menuitem"],
