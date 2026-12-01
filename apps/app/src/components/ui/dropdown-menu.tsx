@@ -4,13 +4,21 @@ import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"
 import { useClosesOnBack } from "@/lib/back"
 import { CheckIcon, ChevronRightIcon } from "lucide-react"
 
+// The menu's open state, for its trigger to open it on a tap.
+const MenuOpen = React.createContext<{ open: boolean; onOpenChange: (open: boolean) => void } | undefined>(undefined)
+
 function DropdownMenu({
   open,
   defaultOpen,
   onOpenChange,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
-  return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} {...useClosesOnBack(open, defaultOpen, onOpenChange)} />
+  const state = useClosesOnBack(open, defaultOpen, onOpenChange)
+  return (
+    <MenuOpen.Provider value={state}>
+      <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} {...state} />
+    </MenuOpen.Provider>
+  )
 }
 
 function DropdownMenuPortal({
@@ -21,12 +29,32 @@ function DropdownMenuPortal({
   )
 }
 
+// Radix opens a menu as soon as a finger touches its trigger, before it's
+// known whether the finger is tapping, scrolling or swiping the row. A
+// finger opens it on the tap instead, once it lifts without moving away,
+// as Radix's Select does; a mouse still opens it on press.
 function DropdownMenuTrigger({
+  onPointerDown,
+  onClick,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) {
+  const menu = React.useContext(MenuOpen)
+  const touched = React.useRef(false)
   return (
     <DropdownMenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
+      onPointerDown={(e) => {
+        onPointerDown?.(e)
+        touched.current = e.pointerType !== "mouse"
+        // Stops Radix opening it now.
+        if (touched.current) e.preventDefault()
+      }}
+      onClick={(e) => {
+        onClick?.(e)
+        if (!touched.current || e.defaultPrevented || !menu) return
+        touched.current = false
+        menu.onOpenChange(!menu.open)
+      }}
       {...props}
     />
   )
