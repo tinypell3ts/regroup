@@ -1,7 +1,7 @@
 # Phase 16. Faster cold start
 
-- **Status:** Proposed
-- **Started:** —
+- **Status:** In progress
+- **Started:** 2026-12-01
 - **Finished:** —
 
 ## Goal
