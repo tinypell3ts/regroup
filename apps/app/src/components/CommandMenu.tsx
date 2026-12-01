@@ -1,5 +1,5 @@
 import type { Project } from "@regroup/core";
-import { ArrowRightLeft, ChartGantt, Inbox, LayoutList, ListTodo, Moon, NotebookPen, Palette, StickyNote, Sun, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, UserRound, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRightLeft, ChartGantt, LayoutList, ListTodo, Moon, NotebookPen, Palette, StickyNote, Sun, LogIn, LogOut, Plus, Scan, SquarePen, Trash2, UserPlus, UserRound, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Account } from "@/components/AccountMenu";
 import { ItemStatusIcon } from "@/components/ItemStatus";
@@ -28,8 +28,8 @@ type Props = {
 
 const mod = isMacOS ? "⌘" : "Ctrl+";
 
-// ⌘K (Ctrl+K elsewhere), from anywhere: go to a project, the Inbox or
-// the Bin, find a task or note by its title, or do something.
+// ⌘K (Ctrl+K elsewhere), from anywhere: go to Me, a project, the
+// timeline or the Bin, find a task or note by its title, or do something.
 export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: Props) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -213,10 +213,6 @@ export function CommandMenu({ projects, onSelect, onFind, account, noteOpen }: P
                 <ChartGantt />
                 Timeline
               </CommandItem>
-              <CommandItem onSelect={() => go({ kind: "no-project" })}>
-                <Inbox />
-                Inbox
-              </CommandItem>
               <CommandItem onSelect={() => go({ kind: "trash" })}>
                 <Trash2 />
                 Bin
@@ -239,10 +235,12 @@ function Found({ projects, onFind }: FoundProps) {
     return { items, notes };
   }, []);
   if (!found) return null;
-  const placeOf = (projectId: string | null) => (projectId === null ? "Inbox" : projects.find((p) => p.id === projectId)?.title || "Untitled project");
-  // A task in a deleted project is out of sight, so it isn't found either.
+  const placeOf = (projectId: string | null) => projects.find((p) => p.id === projectId)?.title || "Untitled project";
+  // A task or note in a deleted project (or, on its way to the Bin, in
+  // none) is out of sight, so it isn't found either.
   const shown = new Set(projects.map((p) => p.id));
-  const items = found.items.filter((item) => item.projectId === null || shown.has(item.projectId));
+  const items = found.items.filter((item) => item.projectId !== null && shown.has(item.projectId));
+  const notes = found.notes.filter((note) => note.projectId !== null && shown.has(note.projectId));
   return (
     <>
       <CommandGroup heading="Tasks">
@@ -255,7 +253,7 @@ function Found({ projects, onFind }: FoundProps) {
         ))}
       </CommandGroup>
       <CommandGroup heading="Notes">
-        {found.notes.map((note) => (
+        {notes.map((note) => (
           <CommandItem key={note.id} value={`${noteName(note) ?? ""} ${placeOf(note.projectId)} ${note.id}`} onSelect={() => onFind({ kind: "note", id: note.id }, note.projectId)}>
             <StickyNote />
             <span className="min-w-0 flex-1 truncate">{noteName(note) ?? "Untitled"}</span>

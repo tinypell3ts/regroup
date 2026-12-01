@@ -19,7 +19,7 @@ import { useStoreQuery } from "@/lib/use-store-query";
 type Props = {
   noteId: string;
   onOpenTask: (id: string) => void;
-  /** Goes back to a project, or the Inbox (null), and to one of its sections if given. */
+  /** Goes back to a project (or Me, for a note in none), and to one of its sections if given. */
   onOpenProject: (id: string | null, sectionId?: string) => void;
   onClose: () => void;
 };
@@ -40,7 +40,7 @@ export function NoteDetail({ noteId, onOpenTask, onOpenProject, onClose }: Props
   const section = sections?.find((s) => s.id === note?.sectionId);
 
   const crumbs = [
-    { label: project?.title || "Inbox", onClick: () => onOpenProject(project?.id ?? null) },
+    { label: project ? project.title || "Untitled project" : "Me", onClick: () => onOpenProject(project?.id ?? null) },
     ...(project && section ? [{ label: section.name || "Untitled section", onClick: () => onOpenProject(project.id, section.id) }] : []),
     { label: note ? noteName(note) || "Untitled" : "Deleted note" },
   ];

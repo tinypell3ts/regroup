@@ -25,7 +25,7 @@ type Props = {
   onOpen: (id: string) => void;
   /** Opens one of its notes. */
   onOpenNote: (id: string) => void;
-  /** Goes back to a project, or the Inbox (null). */
+  /** Goes back to a project (or Me, for a task in none). */
   onOpenProject: (id: string | null) => void;
   onClose: () => void;
 };
@@ -50,7 +50,7 @@ export function ItemDetail({ itemId, onOpen, onOpenNote, onOpenProject, onClose 
   const project = projects.find((p) => p.id === item?.projectId);
 
   const crumbs = [
-    { label: project?.title || "Inbox", onClick: () => onOpenProject(project?.id ?? null) },
+    { label: project ? project.title || "Untitled project" : "Me", onClick: () => onOpenProject(project?.id ?? null) },
     ...(parent ? [{ label: parent.title || "Untitled", onClick: () => onOpen(parent.id) }] : []),
     { label: item ? item.title || "Untitled" : "Deleted task" },
   ];

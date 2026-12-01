@@ -31,11 +31,11 @@ export function showNotes(): void {
 }
 
 /**
- * Which tab a project (or the Inbox) shows, and the commands that switch
+ * Which tab a project shows, and the commands that switch
  * it: 1 and 2, C (a new task is on Tasks), S (a new section is on Notes)
  * and N, which makes a note here and opens it.
  */
-export function useTab(projectId: string | null, onOpenNote: (id: string) => void): [Tab, (tab: Tab) => void] {
+export function useTab(projectId: string, onOpenNote: (id: string) => void): [Tab, (tab: Tab) => void] {
   const [tab, setTab] = useState<Tab>(savedTab);
   const pick = (next: Tab) => {
     setTab(next);
@@ -48,8 +48,7 @@ export function useTab(projectId: string | null, onOpenNote: (id: string) => voi
   useEffect(() => onCommand("show-tasks", () => pick("tasks")), []);
   useEffect(() => onCommand("show-notes", () => pick("notes")), []);
   useEffect(() => onCommand("new-item", () => pick("tasks")), []);
-  // The Inbox has no sections.
-  useEffect(() => onCommand("new-section", () => projectId !== null && pick("notes")), [projectId]);
+  useEffect(() => onCommand("new-section", () => pick("notes")), []);
   useEffect(
     () =>
       onCommand("new-note", () => {

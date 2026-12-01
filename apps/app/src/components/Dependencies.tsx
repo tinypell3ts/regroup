@@ -15,7 +15,7 @@ export function Dependencies({ item, onOpen }: Props) {
   const projectTitle = new Map(projects.map((p) => [p.id, p.title ?? "Untitled project"]));
   // Where a task is, when it isn't in this one's project.
   const place = (other: Item) =>
-    other.projectId === item.projectId ? undefined : other.projectId ? projectTitle.get(other.projectId) : "Inbox";
+    other.projectId === item.projectId || other.projectId === null ? undefined : projectTitle.get(other.projectId);
   const things = items.map((other) => ({
     id: other.id,
     title: other.title || "Untitled",

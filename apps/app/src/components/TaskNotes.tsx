@@ -85,8 +85,8 @@ export function TaskNotes({ item, onOpenNote }: Props) {
 const SECTION_ICON = <LayoutList className="size-4 text-muted-foreground" />;
 const NOTE_ICON = <StickyNote className="size-4 shrink-0 text-muted-foreground" />;
 
-/** Which project something is in, by name, or the Inbox. */
+/** Which project something is in, by name; nothing for none (on its way to the Bin). */
 function placeName(projects: readonly Project[], projectId: string | null): string {
-  if (projectId === null) return "Inbox";
+  if (projectId === null) return "";
   return projects.find((p) => p.id === projectId)?.title || "Untitled project";
 }

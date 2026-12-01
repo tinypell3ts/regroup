@@ -31,8 +31,7 @@ const groupOf = (item: Item): ItemStatus => shownItemStatus(item.status) ?? "bac
 let refocus: string | undefined;
 
 type Props = {
-  /** The project, or null for items in no project. */
-  projectId: string | null;
+  projectId: string;
   /** The item open, if any. */
   openId: string | undefined;
   onOpen: (id: string) => void;

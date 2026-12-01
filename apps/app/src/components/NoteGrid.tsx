@@ -25,7 +25,7 @@ import { hostOf, noteName } from "@/lib/note-names";
 import { useStoreQuery } from "@/lib/use-store-query";
 import { cn } from "@/lib/utils";
 
-type Props = { projectId: string | null; openId: string | undefined; onOpen: (id: string) => void };
+type Props = { projectId: string; openId: string | undefined; onOpen: (id: string) => void };
 
 // After a keyboard move redraws the grid, focus goes back to the card moved.
 let refocus: string | undefined;
@@ -42,9 +42,9 @@ const collisions: CollisionDetection = (args) => {
   return under.length > 0 ? under : closestCenter(args);
 };
 
-// A project's notes (or the Inbox's) as cards: each its title, the start
-// of its words and where its link goes. A project's notes are sorted into
-// its sections, after Unsorted, where new notes land; the Inbox has none.
+// A project's notes as cards: each its title, the start of its words and
+// where its link goes, sorted into its sections, after Unsorted, where new
+// notes land.
 // Cards are dragged into another place, or moved one along with Alt and
 // an arrow key.
 export function NoteGrid({ projectId, openId, onOpen }: Props) {
@@ -56,7 +56,7 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
   const cards = useStoreQuery(
     async (store) => {
       const notes = await store.notes(projectId);
-      const sections = projectId ? await store.noteSections(projectId) : [];
+      const sections = await store.noteSections(projectId);
       const ids = notes.map((n) => n.id);
       return { notes, sections, previews: await store.notePreviews(ids), photos: await store.notePictures(ids), fresh: await store.unseen("note", ids) };
     },
@@ -118,12 +118,10 @@ export function NoteGrid({ projectId, openId, onOpen }: Props) {
           <Plus />
           New note
         </Button>
-        {projectId && (
-          <Button data-tap variant="ghost" size="sm" title="New section (S)" onClick={() => runCommand("new-section")}>
-            <Plus />
-            Section
-          </Button>
-        )}
+        <Button data-tap variant="ghost" size="sm" title="New section (S)" onClick={() => runCommand("new-section")}>
+          <Plus />
+          Section
+        </Button>
       </div>
       {notes.length === 0 && sections.length === 0 ? (
         <p className="py-8 text-center text-muted-foreground">No notes yet. Keep ideas, links and research here.</p>

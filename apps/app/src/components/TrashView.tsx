@@ -36,7 +36,7 @@ export function TrashView() {
                 )}
                 <span className="min-w-0 truncate">{thing.title || "Untitled"}</span>
                 <span className="min-w-0 truncate text-muted-foreground">
-                  {thing.kind === "project" ? "with its tasks and notes" : thing.parentTitle ? `in ${thing.parentTitle}` : thing.projectTitle ? `in ${thing.projectTitle}` : "in the Inbox"}
+                  {thing.kind === "project" ? "with its tasks and notes" : thing.parentTitle ? `in ${thing.parentTitle}` : thing.projectTitle ? `in ${thing.projectTitle}` : ""}
                 </span>
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground">{ago(thing.deletedAt)}</span>
                 <Button variant="ghost" size="sm" onClick={() => void change((store) => store.restore(thing.kind, thing.id))}>

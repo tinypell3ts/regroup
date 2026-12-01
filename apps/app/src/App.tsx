@@ -6,7 +6,6 @@ import { BackButton } from "@/components/BackButton";
 import { CommandMenu } from "@/components/CommandMenu";
 import { ItemDetail } from "@/components/ItemDetail";
 import { MeView } from "@/components/MeView";
-import { NoProjectView } from "@/components/NoProjectView";
 import { NoteDetail } from "@/components/NoteDetail";
 import { ProfileDialog } from "@/components/ProfileDialog";
 import { ProjectView } from "@/components/ProjectView";
@@ -148,9 +147,10 @@ export function App({ account }: { account: Account }) {
     setPicked(next);
     closeAll();
   };
-  // Back to a project (or the Inbox), and to one of its sections of notes if given.
+  // Back to a project, and to one of its sections of notes if given. (A
+  // task or note in no project is only on its way to the Bin: back to Me.)
   const openProject = (id: string | null, sectionId?: string) => {
-    flushSync(() => select(id === null ? { kind: "no-project" } : { kind: "project", id }));
+    flushSync(() => select(placeOf(id)));
     if (sectionId === undefined) return;
     showNotes();
     // Once the Notes tab is showing.
@@ -165,7 +165,7 @@ export function App({ account }: { account: Account }) {
           projects={projects}
           onSelect={select}
           onFind={(found, projectId) => {
-            const there: View = projectId === null ? { kind: "no-project" } : { kind: "project", id: projectId };
+            const there = placeOf(projectId);
             open(found);
             if (!sameView(there, view)) pageScroll.current = 0;
             setPicked(there);
@@ -179,7 +179,7 @@ export function App({ account }: { account: Account }) {
         <SaveToRegroup
           projects={projects}
           onSaved={(projectId) => {
-            select(projectId === null ? { kind: "no-project" } : { kind: "project", id: projectId });
+            select({ kind: "project", id: projectId });
             showNotes();
           }}
         />
@@ -202,7 +202,7 @@ export function App({ account }: { account: Account }) {
               <TrashView />
             ) : view.kind === "timeline" ? (
               <SpaceTimeline onOpen={(id) => select({ kind: "project", id })} />
-            ) : view.kind === "project" ? (
+            ) : (
               // Empty for the moment between making a project and the list showing it.
               project && (
                 <ProjectView
@@ -214,8 +214,6 @@ export function App({ account }: { account: Account }) {
                   onOpenProject={openProject}
                 />
               )
-            ) : (
-              <NoProjectView openId={openItem} onOpen={setOpenItem} openNoteId={openNote} onOpenNote={setOpenNote} />
             )}
           </div>
         </SidebarInset>
@@ -223,6 +221,9 @@ export function App({ account }: { account: Account }) {
     </TooltipProvider>
   );
 }
+
+// Where a task or note is: its project's page, or Me for one in none.
+const placeOf = (projectId: string | null): View => (projectId === null ? { kind: "me" } : { kind: "project", id: projectId });
 
 // Commands that act on the project page, not on an open task or note.
 const PAGE_COMMANDS: ReadonlySet<Command> = new Set<Command>(["new-item", "new-note", "new-section", "toggle-timeline", "show-tasks", "show-notes"]);

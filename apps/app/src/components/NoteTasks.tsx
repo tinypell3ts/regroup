@@ -42,7 +42,7 @@ export function NoteTasks({ note, onOpenTask }: Props) {
     title: task.title || "Untitled",
     icon: <ItemStatusIcon status={task.status} />,
     finished: isFinished(task.status),
-    place: task.projectId === note.projectId ? undefined : (projects.find((p) => p.id === task.projectId)?.title ?? "Inbox"),
+    place: task.projectId === note.projectId ? undefined : (projects.find((p) => p.id === task.projectId)?.title ?? undefined),
   });
   const ownIds = new Set(own.map((t) => t.id));
   const viaSection = throughSection.filter((t) => !ownIds.has(t.id));

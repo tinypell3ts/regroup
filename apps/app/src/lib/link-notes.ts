@@ -20,8 +20,8 @@ export async function linkNote(noteId: string, url: string): Promise<void> {
   }
 }
 
-/** A new note in a project (or the Inbox) from a link. */
-export async function makeLinkNote(projectId: string | null, url: string): Promise<string> {
+/** A new note in a project from a link. */
+export async function makeLinkNote(projectId: string, url: string): Promise<string> {
   const id = await change((store) => store.addNote(projectId));
   void linkNote(id, url);
   return id;

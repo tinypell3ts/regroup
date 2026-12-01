@@ -40,7 +40,7 @@ export function MeView({ onOpen }: { onOpen: (id: string) => void }) {
   const groups = dueGroups(shown, today);
   const parents = new Map(items.map((item) => [item.id, item.title || "Untitled"]));
   const whereOf = (item: Item) => {
-    const place = item.projectId === null ? "Inbox" : (titles.get(item.projectId) ?? "");
+    const place = item.projectId === null ? "" : (titles.get(item.projectId) ?? "");
     return item.parentItemId ? `${place} › ${parents.get(item.parentItemId) ?? ""}` : place;
   };
   const greeting = greetingAt(new Date().getHours());
