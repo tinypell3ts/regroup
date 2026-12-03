@@ -31,6 +31,10 @@ apple-native-keyring-store = { version = "1", features = ["keychain"] }
 [target.'cfg(target_os = "android")'.dependencies]
 android-native-keyring-store = "1"
 
+[target.'cfg(target_os = "windows")'.dependencies]
+# Credential Manager; search (and the regex it pulls in) isn't needed.
+windows-native-keyring-store = { version = "1", default-features = false }
+
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

@@ -4,7 +4,7 @@ use keyring_core::{CredentialStore, Entry, Error};
 use tauri::State;
 
 // The session token, in the operating system's own store of secrets: the
-// login keychain on macOS; on Android, the app's private preferences,
+// login keychain on macOS; Credential Manager on Windows; on Android, the app's private preferences,
 // encrypted with a key that never leaves the Android Keystore. Never in
 // SQLite or the web view's storage, where anything that can read the
 // app's files could copy it.
@@ -23,7 +23,9 @@ pub fn platform_store() -> Result<Arc<CredentialStore>, String> {
     return Ok(apple_native_keyring_store::keychain::Store::new().map_err(|e| e.to_string())?);
     #[cfg(target_os = "android")]
     return Ok(android_native_keyring_store::Store::new().map_err(|e| e.to_string())?);
-    #[cfg(not(any(target_os = "macos", target_os = "android")))]
+    #[cfg(target_os = "windows")]
+    return Ok(windows_native_keyring_store::Store::new().map_err(|e| e.to_string())?);
+    #[cfg(not(any(target_os = "macos", target_os = "android", target_os = "windows")))]
     return Err("this platform has no keychain support yet".into());
 }
 
